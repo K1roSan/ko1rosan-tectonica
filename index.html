@@ -564,7 +564,7 @@
     #battle3dWrap {
       position: relative;
       width: 100%;
-      height: 144px;
+      height: 132px;
       border-radius: 6px;
       overflow: hidden;
       border: 1px solid #334155;
@@ -1022,15 +1022,15 @@
         </div>
       </div>
 
-      <!-- 5. ターン制戦闘（FF 3DS風 3Dステージ対応） -->
-      <div id="modal-battle" class="dq-box sub-modal" style="max-width:600px; padding:12px 14px;">
-        <div class="modal-header" style="margin-bottom:8px; padding-bottom:6px;">
+      <!-- 5. ターン制戦闘（クラシックJRPG 2Dバトル） -->
+      <div id="modal-battle" class="dq-box sub-modal" style="max-width:600px; padding:10px 14px;">
+        <div class="modal-header" style="margin-bottom:6px; padding-bottom:5px;">
           <span class="modal-title" id="battleTitle">魔物があらわれた！</span>
-          <span id="battleTurnInfo" style="font-size:11px; color:#94a3b8;">32bit 2.5Dバトル</span>
+          <span id="battleTurnInfo" style="font-size:11px; color:#94a3b8;">ターン制バトル</span>
         </div>
         <div class="battle-stage">
           <div id="battle3dWrap">
-            <canvas id="battle3dCanvas" width="560" height="148"></canvas>
+            <canvas id="battle3dCanvas" width="560" height="132"></canvas>
           </div>
           <canvas id="battleEnemyCanvas" width="104" height="104" style="display:none;"></canvas>
           <div class="battle-hud-overlay">
@@ -1586,7 +1586,7 @@
     function processTownTileset(img, label) {
       const out = {};
       out.brickFloor = sliceGridCell(img, 10, 10, 2, 7, 1, 1, 0.02);
-      out.stoneRoad  = sliceGridCell(img, 10, 10, 4, 2, 1, 1, 0.02);
+      out.stoneRoad  = sliceGridCell(img, 10, 10, 0, 7, 1, 1, 0.02);
       out.fountain   = removeOuterSampledBg(sliceGridCell(img, 10, 10, 0, 4, 1, 1, 0.02), 'light');
       out.lamp       = removeOuterSampledBg(sliceGridCell(img, 10, 10, 1, 5, 1, 1, 0.02), 'light');
       out.stallRed   = removeOuterSampledBg(sliceGridCell(img, 10, 10, 1, 3, 1, 1, 0.02), 'light');
@@ -2805,23 +2805,23 @@
     function createEmbedded3DEngine(canvas) {
       if (!canvas) return null;
       const g = canvas.getContext('2d');
-      let active = false, clk = 0, pOff = 0, eOff = 0, shake = 0, curOpts = {};
+      let active = false, clk = 0, eOffY = 0, shake = 0, curOpts = {};
       const tick = () => {
         if (!active) return;
         clk += 0.04;
-        pOff *= 0.82; eOff *= 0.82;
-        const w = canvas.width || 560, h = canvas.height || 148, hor = h * 0.52;
+        eOffY *= 0.8;
+        const w = canvas.width || 560, h = canvas.height || 132, hor = h * 0.54;
         g.save();
         g.imageSmoothingEnabled = false;
         if (shake > 0) { shake--; g.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10); }
         g.fillStyle = '#1e3a8a'; g.fillRect(0, 0, w, hor);
+        g.fillStyle = '#166534'; g.fillRect(0, hor, w, h - hor);
         if (curOpts.groundTex) {
-          for (let y = hor; y < h; y += 24) for (let x = 0; x < w; x += 48) g.drawImage(curOpts.groundTex, x, y, 48, 24);
-        } else {
-          g.fillStyle = '#365314'; g.fillRect(0, hor, w, h - hor);
+          g.globalAlpha = 0.35;
+          for (let y = hor; y < h; y += 22) for (let x = 0; x < w; x += 48) g.drawImage(curOpts.groundTex, x, y, 48, 22);
+          g.globalAlpha = 1;
         }
-        if (curOpts.playerCanvas) g.drawImage(curOpts.playerCanvas, w * 0.27 - 36 + pOff, h * 0.64 - 36 - Math.abs(Math.sin(clk * 2)) * 3, 72, 72);
-        if (curOpts.enemyCanvas) g.drawImage(curOpts.enemyCanvas, w * 0.73 - 46 + eOff, h * 0.56 - 46 - Math.sin(clk * 2) * 4, 92, 92);
+        if (curOpts.enemyCanvas) g.drawImage(curOpts.enemyCanvas, w * 0.5 - 46, h * 0.54 - 46 + eOffY - Math.sin(clk * 2) * 3, 92, 92);
         g.restore();
         requestAnimationFrame(tick);
       };
@@ -2829,9 +2829,9 @@
         ready: true,
         start(opts) { curOpts = opts; active = true; tick(); },
         stop() { active = false; },
-        playPlayerAttack() { pOff = 150; shake = 10; },
-        playPlayerMagic() { shake = 12; },
-        playEnemyAttack() { eOff = -150; shake = 12; },
+        playPlayerAttack() { eOffY = -10; shake = 10; },
+        playPlayerMagic() { eOffY = -10; shake = 12; },
+        playEnemyAttack() { eOffY = 12; shake = 12; },
         playVictory() {}
       };
     }
@@ -2842,7 +2842,7 @@
         return;
       }
       const ghBase = (localStorage.getItem(GITHUB_BASE_KEY) || DEFAULT_GITHUB_BASE).replace(/assets\/?$/, '');
-      const bust = `?v=${Date.now()}`;
+      const bust = `?v=20261212_2d_${Date.now()}`;
       const candidates = [`./js/battle_3ds.js${bust}`, `${ghBase}js/battle_3ds.js${bust}`];
 
       const tryScript = (idx) => {
@@ -2956,7 +2956,7 @@
       if (battle3dEngine && battle3dEngine.ready) {
         wrap3d.style.display = 'block';
         fallback2d.style.display = 'none';
-        document.getElementById('battleTurnInfo').textContent = '32bit 2.5Dバトル';
+        document.getElementById('battleTurnInfo').textContent = 'ターン制バトル';
         const curBiome = state.mode === 'dungeon'
           ? 'dungeon'
           : (state.world[state.player.wy]?.[state.player.wx]?.biome || 'grass');
