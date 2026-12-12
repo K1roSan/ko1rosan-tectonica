@@ -308,7 +308,7 @@
           </button>
           <button class="menu-card" id="open-party">
             <strong>なかま・従魔編成</strong>
-            <span>最大3人パーティ編成・スカウトした従魔の管理</span>
+            <span>最大4人パーティ編成・仲間と別れる・従魔管理</span>
           </button>
           <button class="menu-card" id="open-map">
             <strong>魔法の地図 [Tab]</strong>
@@ -425,15 +425,15 @@
     <div id="modal-party" class="modal-backdrop">
       <div class="dq-box sub-modal">
         <div class="modal-head">
-          <h3>なかま・従魔パーティ編成（最大3人）</h3>
+          <h3>なかま・従魔パーティ編成（最大4人）</h3>
           <button class="close-btn" data-close>もどる [Esc]</button>
         </div>
         <div style="font-size:12px;color:#cbd5e1;">
-          現在のバトルパーティ（主人公＋同行メンバー2名まで）
+          現在のバトルパーティ（主人公＋同行メンバー3名まで）
         </div>
         <div id="party-active-list"></div>
         <div style="font-size:12px;color:#7dd3fc;margin-top:4px;">
-          待機中の仲間・契約した従魔（戦闘中の「スカウト」で増やせます）
+          待機中の仲間・契約した従魔（別れた仲間は王都の元の場所へ戻ります）
         </div>
         <div id="party-roster-list"></div>
       </div>
@@ -947,15 +947,30 @@
     }
 
     function loadSheet(key, relPaths, processor) {
+      const isSandboxPreview =
+        window.location.protocol === 'about:' ||
+        window.location.protocol === 'blob:' ||
+        window.location.hostname.includes('googleusercontent') ||
+        window.location.hostname.includes('gemini');
+
       const candidates = [];
       relPaths.forEach(p => {
-        candidates.push({ url: `./assets/${p}`, label: `ローカル (${p})` });
+        if (!isSandboxPreview) {
+          candidates.push({ url: `./assets/${p}`, label: `ローカル (${p})` });
+        }
         candidates.push({ url: `${DEFAULT_GITHUB_BASE}${p}`, label: `GitHub (${p})` });
       });
 
       let idx = 0;
+      let retried = false;
       const tryNext = () => {
         if (idx >= candidates.length) {
+          if (!retried) {
+            retried = true;
+            idx = 0;
+            setTimeout(tryNext, 600);
+            return;
+          }
           setAssetStatus(key, '未検出 (代替描画)', false);
           return;
         }
@@ -967,7 +982,7 @@
           catch (e) { console.warn(`[Asset Error] ${key}:`, e); tryNext(); }
         };
         img.onerror = tryNext;
-        img.src = cand.url + (cand.url.includes('?') ? '&' : '?') + 'v=20261213_json1';
+        img.src = cand.url + (cand.url.includes('?') ? '&' : '?') + 'v=20261213_beastfix';
       };
       tryNext();
     }
@@ -979,15 +994,15 @@
       loadSheet('town',       ['maps/map_town_01.jpg', 'maps/map_town_01.png'], processTownTileset);
       loadSheet('dungeon',    ['maps/map_dungeon_01.jpg', 'maps/map_dungeon_01.png'], processDungeonTileset);
       loadSheet('char',       ['chars/char_human_m_6x4_01.png', 'chars/char_human_m_6x4_01.jpg'], processCharacterTileset);
-      loadSheet('char-beast', ['chars/char_beast_mf.jpg', 'chars/char_beast_mf.jpeg', 'chars/char_beast_mf.png'],
+      loadSheet('char-beast', ['chars/char_beast_mf.jpg', 'chars/char_beast_mf.png', 'chars/char_beast_mf.jpeg', 'chars/char_beast_mf.JPG', 'chars/char_beast_6x4_01.png', 'chars/char_beast_6x4_01.jpg'],
         (img, lbl) => processDualRaceSheet(img, 'beast_m', 'beast_f', 'char-beast', lbl));
-      loadSheet('char-elf',   ['chars/char_elf_mf.jpg', 'chars/char_elf_mf.jpeg', 'chars/char_elf_mf.png'],
+      loadSheet('char-elf',   ['chars/char_elf_mf.jpg', 'chars/char_elf_mf.png', 'chars/char_elf_mf.jpeg', 'chars/char_elf_mf.JPG'],
         (img, lbl) => processDualRaceSheet(img, 'elf_m', 'elf_f', 'char-elf', lbl));
-      loadSheet('char-dwarf', ['chars/char_dwarf_mf.jpg', 'chars/char_dwarf_mf.jpeg', 'chars/char_dwarf_mf.png'],
+      loadSheet('char-dwarf', ['chars/char_dwarf_mf.jpg', 'chars/char_dwarf_mf.png', 'chars/char_dwarf_mf.jpeg', 'chars/char_dwarf_mf.JPG'],
         (img, lbl) => processDualRaceSheet(img, 'dwarf_m', 'dwarf_f', 'char-dwarf', lbl));
-      loadSheet('char-royal', ['chars/char_royal_mf.jpg', 'chars/char_royal_mf.jpeg', 'chars/char_royal_mf.png'],
+      loadSheet('char-royal', ['chars/char_royal_mf.jpg', 'chars/char_royal_mf.png', 'chars/char_royal_mf.jpeg', 'chars/char_royal_mf.JPG'],
         (img, lbl) => processDualRaceSheet(img, 'king', 'princess', 'char-royal', lbl));
-      loadSheet('char-human', ['chars/char_human_mf.jpg', 'chars/char_human_mf.jpeg', 'chars/char_human_mf.png'],
+      loadSheet('char-human', ['chars/char_human_mf.jpg', 'chars/char_human_mf.png', 'chars/char_human_mf.jpeg', 'chars/char_human_mf.JPG'],
         (img, lbl) => processDualRaceSheet(img, 'human_m', 'human_f', 'char-human', lbl));
       loadSheet('mon',        ['monsters/mon_fantasy_4x4_01.png', 'monsters/mon_fantasy_4x4_01.jpg'], processMonsterTileset);
     }
@@ -1252,8 +1267,9 @@
         { id: 'blacksmith', name: '鍛冶師ボルグ（ドワーフ）', speaker: '鍛冶師ボルグ', outfit: 'dwarf_m', x: 9, y: 43, dir: 'down', wander: false, actionType: 'shop',
           dialog: 'ガハハ！よく来たな兄ちゃん！いい鉄の匂いがするだろ？\n俺の打った一級品の武具、どれを持っていくんだい！',
           shopItems: [{ kind: 'weapon', id: 'iron_sword' }, { kind: 'weapon', id: 'silver_blade' }, { kind: 'armor', id: 'iron_mail' }] },
-        { id: 'dwarf_f_hilda', name: '酒場のヒルダ（ドワーフ）', speaker: '酒場のヒルダ', outfit: 'dwarf_f', x: 11, y: 52, dir: 'down', wander: true, actionType: 'talk',
-          dialog: 'おや、あんた顔色がちょっと冴えないねぇ！ちゃんと飯は食ってるかい？\n迷宮に潜るなら、あたしの特製エールと鍛冶街の防具でしっかり腹ごしらえしてから行きなよ！' },
+        { id: 'dwarf_f_hilda', name: '酒場のヒルダ（ドワーフ女）', speaker: '酒場のヒルダ', outfit: 'dwarf_f', x: 11, y: 52, dir: 'down', wander: true, actionType: 'recruit', declineLabel: 'また飲み来るよ',
+          dialog: 'おや、あんた顔色がちょっと冴えないねぇ！ちゃんと飯は食ってるかい？\n迷宮へ行くなら、あたしの戦槌（ウォーハンマー）で前衛を任せてみなよ！',
+          recruit: { id: 'hilda', name: '酒場のヒルダ', role: 'warrior', isMonster: false, hp: 128, maxHp: 128, mp: 24, maxMp: 24, atk: 22, def: 12, skill: { name: '剛腕ハンマー', mp: 6, mult: 1.75 } } },
         { id: 'guild', name: 'ギルド受付', outfit: 'human_m', x: 9, y: 55, dir: 'up', wander: false, actionType: 'guild' },
         { id: 'ally_gain', name: '剣士ガイン（人間）', speaker: '剣士ガイン', outfit: 'knight', x: 11, y: 51, dir: 'down', wander: false, actionType: 'recruit',
           dialog: 'おい、あんた流転の大地へ挑むんだろう？\n一人じゃ無茶だぜ。腕利きが必要なら俺の剣を貸してやるよ！',
@@ -1265,24 +1281,24 @@
         { id: 'mage_shop', name: '魔導書店員', outfit: 'mage', x: 54, y: 43, dir: 'down', wander: false, actionType: 'shop',
           dialog: '秘伝の魔導書と回復薬を取り揃えています。魔法の熟練度が上がると、魔方陣もより壮大になりますよ。',
           shopItems: [{ kind: 'spell', id: 'blizzard', price: 180 }, { kind: 'armor', id: 'mage_robe' }, { kind: 'potion', price: 40 }] },
-        { id: 'ally_lydia', name: '魔導士リディア（人間）', speaker: '魔導士リディア', outfit: 'mage', x: 35, y: 35, dir: 'left', wander: true, actionType: 'recruit',
+        { id: 'ally_lydia', name: '魔導士リディア（人間女）', speaker: '魔導士リディア', outfit: 'human_f', x: 35, y: 35, dir: 'left', wander: true, actionType: 'recruit',
           dialog: 'ねえ、迷宮の調査に私も連れて行ってくれない？\n回復も攻撃魔法も得意だから、きっと役に立てるわ！',
-          recruit: { id: 'lydia', name: '魔導士リディア', role: 'mage', isMonster: false, hp: 85, maxHp: 85, mp: 45, maxMp: 45, atk: 16, def: 7, spells: ['fire', 'blizzard', 'heal'] } },
+          recruit: { id: 'lydia', name: '魔導士リディア', role: 'mage', isMonster: false, hp: 88, maxHp: 88, mp: 48, maxMp: 48, atk: 16, def: 7, spells: ['fire', 'blizzard', 'heal'] } },
         { id: 'elf_m_silvas', name: '森の賢者シルヴァス（エルフ）', speaker: 'シルヴァス', outfit: 'elf_m', x: 10, y: 27, dir: 'right', wander: true, actionType: 'recruit', declineLabel: '森の話を聞くだけ',
           dialog: '……ふむ。人の子よ、大地のエーテルが深く揺らいでいるのを感じるか？\n三百年の時を経ても、これほどのうねりは稀有なものだ。\n良ければ私の弓と精霊魔法で、君の旅を見届けよう。',
           recruit: { id: 'silvas', name: '賢者シルヴァス', role: 'mage', isMonster: false, hp: 92, maxHp: 92, mp: 52, maxMp: 52, atk: 18, def: 8, spells: ['blizzard', 'heal'] } },
-        { id: 'elf_f_eliana', name: '巫女エリアーナ（エルフ）', speaker: '巫女エリアーナ', outfit: 'elf_f', x: 16, y: 26, dir: 'left', wander: true, actionType: 'talk',
-          dialog: '星々の導きが、あなたに穏やかに降り注ぎますように……。\n古の迷宮の奥では、大地に縛られた精霊たちが静かに嘆いているの。\nどうか澄んだ心で、この世界を歩んでくださいね。' },
+        { id: 'elf_f_eliana', name: '巫女エリアーナ（エルフ女）', speaker: '巫女エリアーナ', outfit: 'elf_f', x: 16, y: 26, dir: 'left', wander: true, actionType: 'recruit', declineLabel: '祈りを聞くだけ',
+          dialog: '星々の導きが、あなたに穏やかに降り注ぎますように……。\n古の迷宮の奥では、大地に縛られた精霊たちが静かに嘆いているの。\nよろしければ、わたくしの癒やしと星魔法であなたの旅路をお守りさせてください。',
+          recruit: { id: 'eliana', name: '巫女エリアーナ', role: 'mage', isMonster: false, hp: 90, maxHp: 90, mp: 56, maxMp: 56, atk: 15, def: 8, spells: ['heal', 'blizzard'] } },
         { id: 'elf_f_luna', name: '星詠みリュナ（エルフ）', speaker: '星詠みリュナ', outfit: 'elf_f_silver', x: 15, y: 29, dir: 'right', wander: true, actionType: 'talk',
           dialog: '魔法の熟練度を高めれば、古代ルーンの魔方陣が二重・三重に目覚めるはずよ。' },
         { id: 'beast_m_garou', name: '狼狩人ガロウ（獣人）', speaker: '狼狩人ガロウ', outfit: 'beast_m', x: 47, y: 27, dir: 'down', wander: true, actionType: 'recruit', declineLabel: 'また今度だ',
           dialog: 'グルル……おい、あんた中々いい匂い……いや、強い気配を纏ってるじゃねぇか。\n俺の鼻はごまかせねぇ。でかい獲物を狩りに行くなら、俺にも噛ませろよ！',
           recruit: { id: 'garou', name: '狼狩人ガロウ', role: 'warrior', isMonster: false, hp: 122, maxHp: 122, mp: 24, maxMp: 24, atk: 24, def: 9, skill: { name: '烈風爪', mp: 6, mult: 1.8 } } },
-        { id: 'beast_f_myao', name: '斥候ミャオ（猫獣人）', speaker: '斥候ミャオ', outfit: 'beast_f', x: 52, y: 26, dir: 'left', wander: true, actionType: 'talk',
-          dialog: 'にゃはっ！こんにゃ広い王都、走り回るだけでワクワクするにゃ！\nそうそう、戦闘中に「スカウト」を使うと弱った魔物と友達になれるらしいにゃん！\nあたしも強い従魔を連れて歩いてみたいにゃ〜！' },
-        { id: 'beast_f_mike', name: '薬草使いミケ（猫獣人）', speaker: '薬草使いミケ', outfit: 'beast_f', x: 45, y: 29, dir: 'right', wander: true, actionType: 'talk',
-          dialog: 'にゃん♪ 薬草の香りは落ち着くにゃ〜。\n迷宮へ行くなら、回復手段をしっかり準備してから出発するにゃよ！' },
-        { id: 'beast_m_volf', name: '闘士ヴォルフ（狼獣人）', speaker: '闘士ヴォルフ', outfit: 'beast_m', x: 49, y: 24, dir: 'down', wander: false, actionType: 'recruit', declineLabel: '今はいい',
+        { id: 'beast_f_myao', name: '斥候ミャオ（猫獣人女）', speaker: '斥候ミャオ', outfit: 'beast_f', x: 52, y: 26, dir: 'left', wander: true, actionType: 'recruit', declineLabel: 'また今度にゃ',
+          dialog: 'にゃはっ！こんにゃ広い王都、走り回るだけでワクワクするにゃ！\nあんた、これから外の世界や迷宮に行くのかにゃ？あたしの素早い短剣さばき、連れていくと便利だにゃん！',
+          recruit: { id: 'myao', name: '斥候ミャオ', role: 'warrior', isMonster: false, hp: 102, maxHp: 102, mp: 28, maxMp: 28, atk: 23, def: 8, skill: { name: '疾風二連撃', mp: 5, mult: 1.75 } } },
+        { id: 'beast_m_volf', name: '闘士ヴォルフ（狼獣人）', speaker: '闘士ヴォルフ', outfit: 'beast_m', x: 45, y: 29, dir: 'right', wander: true, actionType: 'recruit', declineLabel: 'また今度だ',
           dialog: 'オオッ！俺の鍛え上げた牙と爪、この大地でも負ける気はしねぇ！\n腕試しといこうぜ、相棒になるならいつでも声をかけな！',
           recruit: { id: 'volf', name: '闘士ヴォルフ', role: 'warrior', isMonster: false, hp: 130, maxHp: 130, mp: 20, maxMp: 20, atk: 25, def: 11, skill: { name: '猛狼連撃', mp: 6, mult: 1.85 } } },
         { id: 'beast_f_tama', name: '旅商人タマ（猫獣人）', speaker: '旅商人タマ', outfit: 'beast_f', x: 54, y: 30, dir: 'left', wander: true, actionType: 'talk',
@@ -1389,10 +1405,16 @@
     }
 
     function fetchExternalJson(relPath, onSuccess) {
-      const candidates = [
-        { url: `./data/${relPath}`, label: `ローカル (data/${relPath})` },
-        { url: `${DEFAULT_DATA_GITHUB_BASE}${relPath}`, label: `GitHub (data/${relPath})` }
-      ];
+      const isSandboxPreview =
+        window.location.protocol === 'about:' ||
+        window.location.protocol === 'blob:' ||
+        window.location.hostname.includes('googleusercontent') ||
+        window.location.hostname.includes('gemini');
+      const candidates = [];
+      if (!isSandboxPreview) {
+        candidates.push({ url: `./data/${relPath}`, label: `ローカル (data/${relPath})` });
+      }
+      candidates.push({ url: `${DEFAULT_DATA_GITHUB_BASE}${relPath}`, label: `GitHub (data/${relPath})` });
       let idx = 0;
       const tryNext = () => {
         if (idx >= candidates.length) return;
@@ -2135,13 +2157,68 @@
 
     function recruitMember(member, npcId = null) {
       if (isAlreadyRecruited(member.id)) { showToast(`${member.name}はすでに仲間です`); return; }
-      if (state.player.party.length < 2) { state.player.party.push(member); showToast(`${member.name}がパーティに加わった！`); }
-      else { state.player.roster.push(member); showToast(`${member.name}が待機メンバーに加わった！`); }
+      const entry = { ...member, npcId: npcId || member.npcId || null };
+      if (state.player.party.length < 3) {
+        state.player.party.push(entry);
+        showToast(`${entry.name}がパーティに加わった！`);
+      } else {
+        state.player.roster.push(entry);
+        showToast(`${entry.name}が待機メンバーに加わった！（編成画面で交代可能）`);
+      }
       if (npcId && state.local?.npcs) {
         const npc = state.local.npcs.find(n => n.id === npcId);
         if (npc) { npc.fading = true; npc.wander = false; npc.moving = false; }
       }
       updateHud();
+    }
+
+    function restoreNpcToTown(member) {
+      if (!member || member.isMonster || !state.local) return false;
+      const defs = state.local.npcDefs || [];
+      const def = defs.find(d => (member.npcId && d.id === member.npcId) || d.recruit?.id === member.id);
+      if (!def) return false;
+
+      const existing = state.local.npcs.find(n => n.id === def.id);
+      if (existing) {
+        existing.gone = false;
+        existing.fading = false;
+        existing.alpha = 1;
+        existing.moving = false;
+        existing.moveProg = 0;
+        existing.x = def.x; existing.y = def.y;
+        existing.rx = def.x; existing.ry = def.y;
+        existing.fromX = def.x; existing.fromY = def.y;
+        existing.dir = def.dir || 'down';
+        existing.wander = !!def.wander;
+        return true;
+      }
+      const revived = createNpcRuntime(def);
+      if (revived) {
+        state.local.npcs.push(revived);
+        return true;
+      }
+      return false;
+    }
+
+    function dismissMember(memberId) {
+      let removed = null;
+      const pIdx = state.player.party.findIndex(m => m.id === memberId);
+      if (pIdx >= 0) {
+        removed = state.player.party.splice(pIdx, 1)[0];
+      } else {
+        const rIdx = state.player.roster.findIndex(m => m.id === memberId);
+        if (rIdx >= 0) removed = state.player.roster.splice(rIdx, 1)[0];
+      }
+      if (!removed) return;
+
+      const returnedToTown = restoreNpcToTown(removed);
+      updateHud();
+      renderPartyModal();
+      if (returnedToTown) {
+        showToast(`${removed.name}と別れた（${state.local.name}の元の場所へ戻った）`);
+      } else {
+        showToast(`${removed.name}と別れた`);
+      }
     }
 
     function openModal(id) {
@@ -2227,24 +2304,61 @@
       const actEl = document.getElementById('party-active-list');
       const rosEl = document.getElementById('party-roster-list');
       actEl.innerHTML = `<div class="list-item"><span><strong>主人公</strong> (HP ${state.player.hp}/${state.player.maxHp})</span><span style="color:#fbbf24;">リーダー</span></div>`;
+
+      const makeDismissBtn = (m) => {
+        const btn = document.createElement('button');
+        btn.className = 'close-btn';
+        btn.style.borderColor = '#f87171';
+        btn.style.color = '#fecaca';
+        btn.textContent = '別れる';
+        let armed = false;
+        btn.onclick = () => {
+          if (!armed) {
+            armed = true;
+            btn.textContent = '本当に別れる';
+            btn.style.background = '#991b1b';
+            setTimeout(() => {
+              if (armed) {
+                armed = false;
+                btn.textContent = '別れる';
+                btn.style.background = '';
+              }
+            }, 3000);
+            return;
+          }
+          dismissMember(m.id);
+        };
+        return btn;
+      };
+
       state.player.party.forEach((m, i) => {
         const row = document.createElement('div'); row.className = 'list-item';
         row.innerHTML = `<span>${m.isMonster ? '[従魔] ' : ''}<strong>${m.name}</strong> (HP ${m.hp}/${m.maxHp} / 攻${m.atk})</span>`;
-        const btn = document.createElement('button'); btn.className = 'close-btn'; btn.textContent = '待機へ';
-        btn.onclick = () => { state.player.party.splice(i, 1); state.player.roster.push(m); updateHud(); renderPartyModal(); };
-        row.appendChild(btn); actEl.appendChild(row);
+        const btns = document.createElement('div');
+        btns.style.cssText = 'display:flex;gap:6px;';
+        const btnWait = document.createElement('button'); btnWait.className = 'close-btn'; btnWait.textContent = '待機へ';
+        btnWait.onclick = () => { state.player.party.splice(i, 1); state.player.roster.push(m); updateHud(); renderPartyModal(); };
+        btns.appendChild(btnWait);
+        btns.appendChild(makeDismissBtn(m));
+        row.appendChild(btns);
+        actEl.appendChild(row);
       });
 
       rosEl.innerHTML = state.player.roster.length ? '' : '<div style="font-size:12px;color:#64748b;">待機メンバーはまだいません</div>';
       state.player.roster.forEach((m, i) => {
         const row = document.createElement('div'); row.className = 'list-item';
         row.innerHTML = `<span>${m.isMonster ? '[従魔] ' : ''}<strong>${m.name}</strong> (HP ${m.hp}/${m.maxHp} / 攻${m.atk})</span>`;
-        const btn = document.createElement('button'); btn.className = 'choice-btn'; btn.style.padding = '4px 10px'; btn.textContent = '同行させる';
-        btn.onclick = () => {
-          if (state.player.party.length >= 2) { showToast('同行メンバーは最大2名までです'); return; }
+        const btns = document.createElement('div');
+        btns.style.cssText = 'display:flex;gap:6px;';
+        const btnJoin = document.createElement('button'); btnJoin.className = 'choice-btn'; btnJoin.style.padding = '4px 10px'; btnJoin.textContent = '同行させる';
+        btnJoin.onclick = () => {
+          if (state.player.party.length >= 3) { showToast('同行メンバーは最大3名（計4人パーティ）までです'); return; }
           state.player.roster.splice(i, 1); state.player.party.push(m); updateHud(); renderPartyModal();
         };
-        row.appendChild(btn); rosEl.appendChild(row);
+        btns.appendChild(btnJoin);
+        btns.appendChild(makeDismissBtn(m));
+        row.appendChild(btns);
+        rosEl.appendChild(row);
       });
     }
 
