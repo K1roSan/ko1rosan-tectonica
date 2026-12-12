@@ -1,1 +1,2238 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>流転の大地 - Aether Tectonica</title>
+  <style>
+    :root {
+      --dq-bg: rgba(10, 18, 38, 0.94);
+      --dq-border: #e2e8f0;
+      --dq-gold: #fbbf24;
+      --dq-hp: #22c55e;
+      --dq-mp: #38bdf8;
+      --dq-danger: #ef4444;
+      --dq-sub: #94a3b8;
+    }
 
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at center, #0f172a 0%, #020617 100%);
+      color: #f8fafc;
+      font-family: "Hiragino Kaku Gothic ProN", "Meiryo", "Inter", sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 840px;
+      aspect-ratio: 800 / 480;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85), 0 0 0 2px #334155;
+      background: #020617;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    .dq-box {
+      background: var(--dq-bg);
+      border: 2px solid var(--dq-border);
+      border-radius: 8px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.72), inset 0 0 0 2px #1e293b;
+      color: #f8fafc;
+    }
+
+    /* トップ左: コンパクトHUD */
+    #hud-status {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 8px 12px;
+      min-width: 215px;
+      font-size: 12px;
+      line-height: 1.45;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--dq-gold);
+      font-weight: bold;
+      margin-bottom: 4px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+      padding-bottom: 2px;
+    }
+
+    .bar-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 2px 0;
+    }
+
+    .bar-track {
+      flex: 1;
+      height: 8px;
+      background: #1e293b;
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid #475569;
+    }
+
+    .bar-fill {
+      height: 100%;
+      transition: width 0.2s ease;
+    }
+
+    .hud-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: #cbd5e1;
+      margin-top: 4px;
+      gap: 6px;
+    }
+
+    .coin-strip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .inline-icon {
+      width: 14px;
+      height: 14px;
+      vertical-align: middle;
+      image-rendering: pixelated;
+      border-radius: 2px;
+    }
+
+    .hud-quest {
+      font-size: 10.5px;
+      color: #fde68a;
+      margin-top: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 225px;
+    }
+
+    /* トップ右 */
+    #hud-top-right {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      display: flex;
+      gap: 6px;
+      z-index: 10;
+    }
+
+    /* ボトム右 */
+    #hud-actions {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      display: flex;
+      gap: 6px;
+      z-index: 10;
+    }
+
+    .hud-btn {
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      color: #f8fafc;
+      border: 1.5px solid #94a3b8;
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5);
+      transition: transform 0.1s, border-color 0.15s, background 0.15s;
+    }
+
+    .hud-btn:hover {
+      border-color: var(--dq-gold);
+      background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
+    }
+
+    .hud-btn:active {
+      transform: translateY(1px);
+    }
+
+    .hud-btn.primary {
+      background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
+      border-color: #93c5fd;
+    }
+
+    .hud-btn.gold {
+      border-color: var(--dq-gold);
+      color: var(--dq-gold);
+    }
+
+    /* 仮想十字キー */
+    #dpad-overlay {
+      display: none;
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      width: 126px;
+      height: 126px;
+      z-index: 15;
+    }
+
+    #dpad-overlay.active {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 4px;
+    }
+
+    .dpad-btn {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1.5px solid #94a3b8;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 16px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .dpad-btn:active {
+      background: rgba(59, 130, 246, 0.85);
+      border-color: var(--dq-gold);
+    }
+
+    /* 会話・メッセージボックス */
+    #dialog-box {
+      display: none;
+      position: absolute;
+      bottom: 52px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 88%;
+      max-width: 680px;
+      padding: 14px 18px;
+      z-index: 30;
+    }
+
+    #dialog-box.active {
+      display: block;
+    }
+
+    #dialog-speaker {
+      color: var(--dq-gold);
+      font-weight: bold;
+      font-size: 14px;
+      margin-bottom: 6px;
+    }
+
+    #dialog-text {
+      font-size: 13.5px;
+      line-height: 1.6;
+      min-height: 44px;
+      white-space: pre-wrap;
+    }
+
+    #dialog-choices {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    #dialog-hint {
+      text-align: right;
+      font-size: 11px;
+      color: var(--dq-sub);
+      margin-top: 6px;
+    }
+
+    /* モーダル */
+    .modal-backdrop {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.75);
+      z-index: 40;
+      justify-content: center;
+      align-items: center;
+      padding: 14px;
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .sub-modal {
+      display: none;
+      width: 100%;
+      max-width: 700px;
+      max-height: 92%;
+      overflow-y: auto;
+      padding: 16px;
+    }
+
+    .sub-modal.active {
+      display: block;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1.5px solid rgba(255, 255, 255, 0.2);
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+
+    .modal-title {
+      color: var(--dq-gold);
+      font-size: 15px;
+      font-weight: bold;
+    }
+
+    .btn-close {
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #64748b;
+      border-radius: 5px;
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .btn-close:hover {
+      border-color: var(--dq-gold);
+    }
+
+    .card {
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+
+    /* メインメニュー */
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .menu-item-btn {
+      padding: 12px;
+      text-align: left;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1.5px solid #475569;
+      border-radius: 8px;
+      color: #f8fafc;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .menu-item-btn:hover {
+      border-color: var(--dq-gold);
+      background: rgba(51, 65, 85, 0.9);
+    }
+
+    .menu-item-btn .m-title {
+      font-weight: bold;
+      color: var(--dq-gold);
+      font-size: 14px;
+      margin-bottom: 3px;
+    }
+
+    .menu-item-btn .m-desc {
+      font-size: 11px;
+      color: #cbd5e1;
+    }
+
+    /* アセットローダー */
+    .drop-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .drop-zone {
+      border: 1.5px dashed #64748b;
+      border-radius: 8px;
+      padding: 8px 10px;
+      text-align: center;
+      cursor: pointer;
+      background: rgba(15, 23, 42, 0.65);
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: var(--dq-gold);
+      background: rgba(30, 58, 138, 0.35);
+    }
+
+    .drop-preview {
+      display: none;
+      max-width: 100%;
+      max-height: 50px;
+      margin: 6px auto 2px;
+      border-radius: 4px;
+      border: 1px solid #475569;
+      object-fit: contain;
+    }
+
+    /* 装備・見た目画面 */
+    .equip-layout {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .preview-box {
+      width: 148px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1.5px solid #475569;
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    #charPreviewCanvas {
+      background: radial-gradient(circle, #1e293b 0%, #0f172a 100%);
+      border-radius: 6px;
+      border: 1px solid #334155;
+    }
+
+    .equip-icons-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-top: 2px;
+    }
+
+    .equip-icon-slot {
+      width: 32px;
+      height: 32px;
+      background: #0f172a;
+      border: 1px solid #64748b;
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .equip-icon-slot img {
+      width: 26px;
+      height: 26px;
+      image-rendering: pixelated;
+    }
+
+    .form-grid {
+      flex: 1;
+      min-width: 240px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .form-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 12px;
+    }
+
+    .form-row label {
+      color: #cbd5e1;
+      font-size: 11px;
+    }
+
+    select, input[type="text"], textarea {
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #64748b;
+      border-radius: 5px;
+      padding: 6px 8px;
+      font-family: inherit;
+      font-size: 12px;
+    }
+
+    .btn-mini {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #64748b;
+      border-radius: 4px;
+      padding: 4px 8px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .btn-mini:hover {
+      border-color: var(--dq-gold);
+    }
+
+    .stat-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      padding: 3px 0;
+    }
+
+    /* もちものリスト */
+    .item-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 8px;
+    }
+
+    .item-card {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-size: 12px;
+    }
+
+    .item-card img {
+      width: 30px;
+      height: 30px;
+      image-rendering: pixelated;
+      flex-shrink: 0;
+    }
+
+    /* 熟練度リスト */
+    .mastery-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12px;
+    }
+
+    .mastery-row:last-child {
+      border-bottom: none;
+    }
+
+    /* 戦闘画面 */
+    .battle-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: linear-gradient(180deg, #0f172a 0%, #1e293b 65%, #14532d 100%);
+      border: 1.5px solid #475569;
+      border-radius: 8px;
+      padding: 8px;
+      margin-bottom: 10px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #battle3dWrap {
+      position: relative;
+      width: 100%;
+      height: 215px;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid #334155;
+      background: #020617;
+    }
+
+    #battle3dCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #battleEnemyCanvas {
+      width: 124px;
+      height: 124px;
+      image-rendering: pixelated;
+      transition: transform 0.12s ease;
+    }
+
+    .battle-hud-overlay {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 6px;
+      padding: 4px 8px;
+      background: rgba(2, 6, 23, 0.78);
+      border: 1px solid #334155;
+      border-radius: 6px;
+    }
+
+    #battleEnemyCanvas {
+      width: 124px;
+      height: 124px;
+      image-rendering: pixelated;
+      transition: transform 0.12s ease;
+    }
+
+    #battleLog {
+      height: 82px;
+      overflow-y: auto;
+      background: rgba(2, 6, 23, 0.85);
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 12px;
+      line-height: 1.5;
+      margin-bottom: 10px;
+    }
+
+    .battle-cmds {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+
+    /* 地図 */
+    #worldMapCanvas {
+      display: block;
+      margin: 0 auto;
+      border: 2px solid #475569;
+      border-radius: 6px;
+      cursor: crosshair;
+      max-width: 100%;
+    }
+
+    /* ビジュアル・グリッドマッパー */
+    .mapper-layout {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: flex-start;
+    }
+
+    #mapperCanvas {
+      width: 340px;
+      height: 340px;
+      max-width: 100%;
+      border: 2px solid #64748b;
+      border-radius: 6px;
+      cursor: crosshair;
+      background: #020617;
+      image-rendering: pixelated;
+    }
+
+    .mapper-slots {
+      flex: 1;
+      min-width: 240px;
+      max-height: 340px;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .mapper-slot-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1.5px solid #334155;
+      border-radius: 6px;
+      color: #f8fafc;
+      font-size: 11px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .mapper-slot-btn.active {
+      border-color: var(--dq-gold);
+      background: rgba(37, 99, 235, 0.35);
+    }
+
+    .mapper-slot-thumb {
+      width: 24px;
+      height: 24px;
+      border: 1px solid #475569;
+      border-radius: 3px;
+      image-rendering: pixelated;
+      background: #020617;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 600px) {
+      #hud-status {
+        min-width: 165px;
+        font-size: 11px;
+        padding: 6px 8px;
+      }
+      .hud-btn {
+        padding: 5px 8px;
+        font-size: 11px;
+      }
+      .drop-grid-4 {
+        grid-template-columns: 1fr;
+      }
+      .battle-cmds {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <canvas id="gameCanvas" width="800" height="480"></canvas>
+
+    <!-- トップ左: コンパクトHUD -->
+    <div id="hud-status" class="dq-box">
+      <div class="hud-header">
+        <span id="hudLocation">王都アエテルナ</span>
+        <span id="hudTick" style="font-size:11px; color:#94a3b8;">Tick:0</span>
+      </div>
+      <div class="bar-row">
+        <span style="width:22px; color:var(--dq-hp); font-weight:bold;">HP</span>
+        <div class="bar-track"><div id="barHp" class="bar-fill" style="background:var(--dq-hp); width:100%;"></div></div>
+        <span id="hudHpText" style="width:52px; text-align:right; font-size:11px;">100/100</span>
+      </div>
+      <div class="bar-row">
+        <span style="width:22px; color:var(--dq-mp); font-weight:bold;">MP</span>
+        <div class="bar-track"><div id="barMp" class="bar-fill" style="background:var(--dq-mp); width:100%;"></div></div>
+        <span id="hudMpText" style="width:52px; text-align:right; font-size:11px;">50/50</span>
+      </div>
+      <div class="hud-meta">
+        <span id="hudMoney" class="coin-strip">金0 銀2 銅50</span>
+        <span id="hudSp" style="color:var(--dq-gold); font-weight:bold;">SP:10</span>
+      </div>
+      <div id="hudQuest" class="hud-quest">依頼: 街道の魔物討伐 (0/3)</div>
+    </div>
+
+    <!-- トップ右: 画像セット読込 -->
+    <div id="hud-top-right">
+      <button class="hud-btn gold" id="btnOpenMapper">グリッド調整 [G]</button>
+      <button class="hud-btn primary" id="btnOpenAssets">画像セット読込 [I]</button>
+    </div>
+
+    <!-- ボトム右: アクションバー -->
+    <div id="hud-actions">
+      <button class="hud-btn" id="btnToggleDpad">十字キー</button>
+      <button class="hud-btn" id="btnOpenMap">地図 [Tab]</button>
+      <button class="hud-btn gold" id="btnInteract">しらべる [Enter]</button>
+      <button class="hud-btn gold" id="btnOpenMenu">メニュー [M]</button>
+    </div>
+
+    <!-- 仮想十字キー -->
+    <div id="dpad-overlay">
+      <div></div>
+      <button class="dpad-btn" data-dir="up">▲</button>
+      <div></div>
+      <button class="dpad-btn" data-dir="left">◀</button>
+      <button class="dpad-btn" id="dpadCenter" style="font-size:11px;">決定</button>
+      <button class="dpad-btn" data-dir="right">▶</button>
+      <div></div>
+      <button class="dpad-btn" data-dir="down">▼</button>
+      <div></div>
+    </div>
+
+    <!-- 会話ボックス -->
+    <div id="dialog-box" class="dq-box">
+      <div id="dialog-speaker">システム</div>
+      <div id="dialog-text"></div>
+      <div id="dialog-choices"></div>
+      <div id="dialog-hint">[Enter / Space / クリック で進む]</div>
+    </div>
+
+    <!-- モーダル群 -->
+    <div id="modal-backdrop" class="modal-backdrop">
+
+      <!-- 0. メインメニュー -->
+      <div id="modal-menu" class="dq-box sub-modal">
+        <div class="modal-header">
+          <span class="modal-title">流転の大地 - メインメニュー</span>
+          <button class="btn-close" data-close>とじる [Esc]</button>
+        </div>
+        <div class="menu-grid">
+          <button class="menu-item-btn" data-open="equip">
+            <div class="m-title">そうび・見た目</div>
+            <div class="m-desc">ハイブリッド着せ替え・武器耐久・種族転生</div>
+          </button>
+          <button class="menu-item-btn" data-open="items">
+            <div class="m-title">もちもの・図鑑</div>
+            <div class="m-desc">ポーション・鉄鉱石・魔導書・アイテムアイコン</div>
+          </button>
+          <button class="menu-item-btn" data-open="status">
+            <div class="m-title">つよさ・熟練度</div>
+            <div class="m-desc">FF2風の熟練度・放置減衰確認・SP投資</div>
+          </button>
+          <button class="menu-item-btn" data-open="map">
+            <div class="m-title">魔法の地図 [Tab]</div>
+            <div class="m-desc">大陸移動・地殻変動・目的地ピン</div>
+          </button>
+          <button class="menu-item-btn" data-open="assets">
+            <div class="m-title">画像セット読込 [I]</div>
+            <div class="m-desc">GitHub 7シート自動連携・個別URL/ドロップ</div>
+          </button>
+          <button class="menu-item-btn" data-open="save">
+            <div class="m-title">セーブ・データ移行</div>
+            <div class="m-desc">ブラウザ保存・Base64コードで引継ぎ</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- 1. 画像セット読込（7シート・GitHub連携） -->
+      <div id="modal-assets" class="dq-box sub-modal">
+        <div class="modal-header">
+          <span class="modal-title">GitHub 32bit アセット管理（7シート自動連携）</span>
+          <button class="btn-close" data-close>もどる [Esc]</button>
+        </div>
+        <div class="drop-grid-4">
+          <div class="drop-zone" id="dropMapZone">
+            <div style="color:var(--dq-gold); font-size:12px; font-weight:bold;">① 地形 (maps/map_terrain_4x4.jpg)</div>
+            <div style="font-size:10.5px; color:#94a3b8;">4×4 地形シート（10×10互換）</div>
+            <img id="mapDropPreview" class="drop-preview" alt="map">
+            <div id="mapAssetStatus" style="font-size:10.5px; color:#60a5fa; margin-top:3px;">読込待機中...</div>
+            <input type="file" id="fileMapSheet" accept="image/*" style="display:none;">
+          </div>
+          <div class="drop-zone" id="dropObjZone">
+            <div style="color:var(--dq-gold); font-size:12px; font-weight:bold;">② オブジェクト (maps/map_objects_4x4.jpg)</div>
+            <div style="font-size:10.5px; color:#94a3b8;">4×4 城・村・洞窟・橋・宝箱（自動透過）</div>
+            <img id="objDropPreview" class="drop-preview" alt="obj">
+            <div id="objAssetStatus" style="font-size:10.5px; color:#60a5fa; margin-top:3px;">読込待機中...</div>
+            <input type="file" id="fileObjSheet" accept="image/*" style="display:none;">
+          </div>
+          <div class="drop-zone" id="dropTownZone">
+            <div style="color:var(--dq-gold); font-size:12px; font-weight:bold;">③ 街並み (maps/map_town_01.jpg)</div>
+            <div style="font-size:10.5px; color:#94a3b8;">10×10 建物・噴水・市場・装飾</div>
+            <img id="townDropPreview" class="drop-preview" alt="town">
+            <div id="townAssetStatus" style="font-size:10.5px; color:#60a5fa; margin-top:3px;">読込待機中...</div>
+            <input type="file" id="fileTownSheet" accept="image/*" style="display:none;">
+          </div>
+          <div class="drop-zone" id="dropDungeonZone">
+            <div style="color:var(--dq-gold); font-size:12px; font-weight:bold;">④ 迷宮 (maps/map_dungeon_01.jpg)</div>
+            <div style="font-size:10.5px; color:#94a3b8;">10×10 地下ダンジョン・階段・魔法陣</div>
+            <img id="dungeonDropPreview" class="drop-preview" alt="dungeon">
+            <div id="dungeonAssetStatus" style="font-size:10.5px; color:#60a5fa; margin-top:3px;">読込待機中...</div>
+            <input type="file" id="fileDungeonSheet" accept="image/*" style="display:none;">
+          </div>
+          <div class="drop-zone" id="dropCharZone">
+            <div style="color:var(--dq-gold); font-size:12px; font-weight:bold;">⑤ キャラ (chars/char_human_m_6x4_01.png)</div>
+            <div style="font-size:10.5px; color:#94a3b8;">6×4 歩行アニメ＆自動透過</div>
+            <img id="charDropPreview" class="drop-preview" alt="char">
+            <div id="charAssetStatus" style="font-size:10.5px; color:#60a5fa; margin-top:3px;">読込待機中...</div>
+            <input type="file" id="fileCharSheet" accept="image/*" style="display:none;">
+          </div>
+          <div class="drop-zone" id="dropMonZone">
+            <div style="color:var(--dq-gold); font-size:12px; font-weight:bold;">⑥ 魔物 (monsters/mon_fantasy_4x4_01.png)</div>
+            <div style="font-size:10.5px; color:#94a3b8;">4×4 ファンタジーモンスター16種</div>
+            <img id="monDropPreview" class="drop-preview" alt="mon">
+            <div id="monAssetStatus" style="font-size:10.5px; color:#60a5fa; margin-top:3px;">読込待機中...</div>
+            <input type="file" id="fileMonSheet" accept="image/*" style="display:none;">
+          </div>
+          <div class="drop-zone" id="dropItemZone">
+            <div style="color:var(--dq-gold); font-size:12px; font-weight:bold;">⑦ アイテム (items/item_core_4x4_01.png)</div>
+            <div style="font-size:10.5px; color:#94a3b8;">4×4 装備・魔導書・貨幣アイコン16種</div>
+            <img id="itemDropPreview" class="drop-preview" alt="item">
+            <div id="itemAssetStatus" style="font-size:10.5px; color:#60a5fa; margin-top:3px;">読込待機中...</div>
+            <input type="file" id="fileItemSheet" accept="image/*" style="display:none;">
+          </div>
+        </div>
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; flex-wrap:wrap; gap:6px;">
+            <span style="font-size:12px; color:var(--dq-gold); font-weight:bold;">GitHub Raw ベースURL（K1roSan/ko1rosan-tectonica）</span>
+            <label style="font-size:11px; color:#cbd5e1;">キャラ配列:
+              <select id="selCharLayout" style="padding:3px 6px; font-size:11px;">
+                <option value="6x4">6×4 歩行版 (下/右/上)</option>
+                <option value="4x4">4×4 基本版 (下/左/右/上)</option>
+              </select>
+            </label>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <input type="text" id="inputGithubBase" style="flex:1; min-width:220px;" value="https://raw.githubusercontent.com/K1roSan/ko1rosan-tectonica/main/assets/">
+            <button class="hud-btn primary" id="btnLoadGithubAssets" style="font-size:11px;">GitHubから再読込</button>
+            <button class="hud-btn gold" id="btnAssetsToMapper" style="font-size:11px;">グリッド座標指定を開く</button>
+            <button class="hud-btn" id="btnResetAssets" style="font-size:11px;">キャッシュ消去</button>
+          </div>
+          <div id="githubStatus" style="font-size:11px; color:#94a3b8; margin-top:5px;">
+            ※ 新しい画像をGitHubへ上書きしたら「GitHubから再読込」を押してください。
+          </div>
+        </div>
+      </div>
+
+      <!-- 1.5 ビジュアル・グリッドマッパー（座標指定ツール） -->
+      <div id="modal-mapper" class="dq-box sub-modal" style="max-width:740px;">
+        <div class="modal-header">
+          <span class="modal-title">ビジュアル・グリッドマッパー（マス目クリックで座標指定）</span>
+          <button class="btn-close" data-close>もどる [Esc]</button>
+        </div>
+        <div class="card" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between;">
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+            <label style="font-size:11px;">グリッド規格:
+              <select id="selMapperGrid" style="padding:3px 6px; font-size:11px;">
+                <option value="10">10×10 (旧ワールドシート)</option>
+                <option value="4">4×4 (新・地形シート)</option>
+              </select>
+            </label>
+            <label style="font-size:11px;">枠線カット:
+              <input type="range" id="rangeMapperInset" min="0" max="12" value="4" style="width:70px; vertical-align:middle;">
+              <span id="mapperInsetVal">4%</span>
+            </label>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn-mini" id="btnPreset4x4" style="border-color:var(--dq-gold); color:var(--dq-gold);">4×4 地形プリセット適用</button>
+            <button class="btn-mini" id="btnPreset10x10">10×10 プリセットに戻す</button>
+          </div>
+        </div>
+        <div class="mapper-layout">
+          <div>
+            <canvas id="mapperCanvas" width="400" height="400"></canvas>
+            <div id="mapperHint" style="font-size:11px; color:#cbd5e1; margin-top:4px;">
+              右から役割を選び、左の画像マスをクリックすると即座に割り当てられます。
+            </div>
+          </div>
+          <div class="mapper-slots" id="mapperSlotList"></div>
+        </div>
+        <div class="card" style="margin-top:10px; display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+          <button class="btn-mini" id="btnExportTileCfg">設定JSONコピー</button>
+          <button class="btn-mini" id="btnImportTileCfg">設定JSON読込</button>
+          <input type="text" id="inputTileCfgJson" style="flex:1; min-width:180px; font-size:11px;" placeholder="tileset_config JSON（共有・GitHub保存用）">
+          <span id="mapperStatusMsg" style="font-size:11px; color:#4ade80;"></span>
+        </div>
+      </div>
+
+      <!-- 2. そうび・見た目 -->
+      <div id="modal-equip" class="dq-box sub-modal">
+        <div class="modal-header">
+          <span class="modal-title">そうび・見た目（ハイブリッド着せ替え）</span>
+          <button class="btn-close" data-close>もどる [Esc]</button>
+        </div>
+        <div class="equip-layout">
+          <div class="preview-box">
+            <canvas id="charPreviewCanvas" width="112" height="112"></canvas>
+            <div id="previewLabel" style="font-size:11px; color:var(--dq-gold); text-align:center;">旅人の服 / 人間</div>
+            <div class="equip-icons-row">
+              <div class="equip-icon-slot" title="装備武器"><img id="equipWeaponIcon" alt="weapon"></div>
+              <div class="equip-icon-slot" title="装備防具"><img id="equipArmorIcon" alt="armor"></div>
+              <div class="equip-icon-slot" title="補助盾"><img id="equipShieldIcon" alt="shield"></div>
+            </div>
+            <div style="display:flex; gap:4px;">
+              <button class="btn-mini" id="btnRotatePreview">回転</button>
+              <button class="btn-mini" id="btnWalkPreview">歩行:ON</button>
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="form-row">
+              <label>体防具（ベース衣装＋材質カラー＋防御力）</label>
+              <select id="selArmor"></select>
+            </div>
+            <div class="form-row">
+              <label>装備武器（耐久0でも壊れない・威力30%低下）</label>
+              <select id="selWeapon"></select>
+            </div>
+            <div class="form-row">
+              <label>種族（転生の書でいつでも変更可）</label>
+              <select id="selRace">
+                <option value="human">人間</option>
+                <option value="elf">エルフ</option>
+                <option value="dwarf">ドワーフ</option>
+                <option value="beast">獣人</option>
+                <option value="slime">スライム</option>
+                <option value="dragon">ドラゴン</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label>性別</label>
+              <select id="selGender">
+                <option value="male">男性</option>
+                <option value="female">女性</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="stat-line">
+            <span>装備防具の防御補正</span>
+            <span id="equipDefenseText" style="color:#60a5fa; font-weight:bold;">防御 +2</span>
+          </div>
+          <div class="stat-line">
+            <span>装備武器の耐久度</span>
+            <span id="equipDurabilityText" style="color:var(--dq-hp); font-weight:bold;">100 / 100 (実効威力 100%)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2.5 もちもの・アイテム -->
+      <div id="modal-items" class="dq-box sub-modal">
+        <div class="modal-header">
+          <span class="modal-title">もちもの・所持アイテム</span>
+          <button class="btn-close" data-close>もどる [Esc]</button>
+        </div>
+        <div class="item-grid" id="inventoryGrid"></div>
+      </div>
+
+      <!-- 3. つよさ・熟練度 -->
+      <div id="modal-status" class="dq-box sub-modal">
+        <div class="modal-header">
+          <span class="modal-title">つよさ・熟練度（FF2風成長＆放置減衰）</span>
+          <button class="btn-close" data-close>もどる [Esc]</button>
+        </div>
+        <div class="card">
+          <div class="stat-line">
+            <span>残りスキルポイント (SP)</span>
+            <span id="statusSpVal" style="color:var(--dq-gold); font-weight:bold; font-size:14px;">10 SP</span>
+          </div>
+          <div style="font-size:11px; color:var(--dq-sub);">
+            ※ 10 Tick以上使わない技能は徐々に減衰します（下限は過去最高の30%）。再使用時は「錆落とし補正」で2倍速で回復します。
+          </div>
+        </div>
+        <div class="card" id="masteryListContainer"></div>
+      </div>
+
+      <!-- 5. ターン制戦闘（FF 3DS風 3Dステージ対応） -->
+      <div id="modal-battle" class="dq-box sub-modal" style="max-width:600px;">
+        <div class="modal-header">
+          <span class="modal-title" id="battleTitle">魔物があらわれた！</span>
+          <span id="battleTurnInfo" style="font-size:11px; color:#94a3b8;">3DS 3Dバトル</span>
+        </div>
+        <div class="battle-stage">
+          <div id="battle3dWrap">
+            <canvas id="battle3dCanvas" width="560" height="220"></canvas>
+          </div>
+          <canvas id="battleEnemyCanvas" width="124" height="124" style="display:none;"></canvas>
+          <div class="battle-hud-overlay">
+            <div>
+              <div id="battleEnemyName" style="font-weight:bold; color:var(--dq-gold); font-size:13px;">ブルースライム</div>
+              <div style="display:flex; align-items:center; gap:8px; margin-top:3px;">
+                <div class="bar-track" style="width:150px;">
+                  <div id="battleEnemyHpBar" class="bar-fill" style="background:var(--dq-danger); width:100%;"></div>
+                </div>
+                <span id="battleEnemyHpText" style="font-size:11px; color:#cbd5e1;">HP 35 / 35</span>
+              </div>
+            </div>
+            <div style="text-align:right; font-size:11px;">
+              <div style="color:#4ade80; font-weight:bold;" id="battlePlayerHpMirror">HP 100/100</div>
+              <div style="color:#38bdf8;" id="battlePlayerMpMirror">MP 50/50</div>
+            </div>
+          </div>
+        </div>
+        <div id="battleLog"></div>
+        <div id="battleSubBar" style="display:none; gap:6px; flex-wrap:wrap; margin-bottom:8px;"></div>
+        <div class="battle-cmds">
+          <button class="hud-btn gold" id="btnBattleAtk">こうげき</button>
+          <button class="hud-btn primary" id="btnBattleMagic">まほう</button>
+          <button class="hud-btn" id="btnBattleDef">ぼうぎょ</button>
+          <button class="hud-btn" id="btnBattleItem">どうぐ</button>
+          <button class="hud-btn" id="btnBattleRun">にげる</button>
+        </div>
+      </div>
+
+      <!-- 6. セーブ・移行 -->
+      <div id="modal-save" class="dq-box sub-modal">
+        <div class="modal-header">
+          <span class="modal-title">セーブ・データ移行（Base64 / LocalStorage）</span>
+          <button class="btn-close" data-close>もどる [Esc]</button>
+        </div>
+        <div class="card" style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="hud-btn primary" id="btnSaveLocal">ブラウザにセーブ</button>
+          <button class="hud-btn" id="btnLoadLocal">セーブからロード</button>
+          <button class="hud-btn gold" id="btnExportJson">移行コード出力</button>
+          <button class="hud-btn" id="btnImportJson">移行コード読込</button>
+        </div>
+        <textarea id="saveJsonArea" rows="5" style="width:100%; font-family:monospace; font-size:11px;" placeholder="ここにBase64移行コード（またはJSON）が表示されます"></textarea>
+        <div id="saveStatusMsg" style="font-size:11px; color:#4ade80; margin-top:6px;"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    'use strict';
+
+    // =========================================================================
+    // 1. アセット設定 (ASSET_MANIFEST) & マスターデータ
+    // =========================================================================
+    const WORLD_W = 64;
+    const WORLD_H = 64;
+    const LOCAL_SIZE = 36;
+    const TILE_PX = 40;
+    const VIEW_W = 20;
+    const VIEW_H = 12;
+
+    const SAVE_KEY = 'ruten_aether_tectonica_save_v4';
+    const GITHUB_BASE_KEY = 'ruten_aether_tectonica_gh_base';
+    const TILE_CFG_KEY = 'ruten_aether_tectonica_tile_cfg_v1';
+    const DEFAULT_GITHUB_BASE = 'https://raw.githubusercontent.com/K1roSan/ko1rosan-tectonica/main/assets/';
+
+    const TILE_SLOT_LABELS = {
+      grass1:      '草原①',
+      grass2:      '草原②/花草',
+      forestDeep:  '森(内部)',
+      forestEdge:  '森(縁/針葉)',
+      roadPure:    '石畳/道',
+      desert1:     '砂漠①',
+      desert2:     '荒地/砂漠②',
+      deepSea:     '深海',
+      shallowSea:  '浅海',
+      riverWater:  '川の水面',
+      mountain:    '岩山',
+      snowMt:      '雪山',
+      volcano:     '活火山',
+      bridgeStone: '石橋',
+      bridgeWood:  '木の橋',
+      village:     '村',
+      cave:        '洞窟入口',
+      castle:      '王都の城'
+    };
+
+    const TILE_PRESETS = {
+      grid10: {
+        grid: 10,
+        inset: 0.04,
+        slots: {
+          grass1:      { col: 0, row: 0, w: 1, h: 1, darkBg: false },
+          grass2:      { col: 1, row: 0, w: 1, h: 1, darkBg: false },
+          forestDeep:  { col: 0, row: 5, w: 1, h: 1, darkBg: false },
+          forestEdge:  { col: 2, row: 5, w: 1, h: 1, darkBg: false },
+          roadPure:    { col: 6, row: 0, w: 1, h: 1, darkBg: false },
+          desert1:     { col: 0, row: 7, w: 1, h: 1, darkBg: false },
+          desert2:     { col: 2, row: 7, w: 1, h: 1, darkBg: false },
+          deepSea:     { col: 0, row: 3, w: 1, h: 1, darkBg: false },
+          shallowSea:  { col: 2, row: 3, w: 1, h: 1, darkBg: false },
+          riverWater:  { col: 8, row: 3, w: 1, h: 1, darkBg: false },
+          mountain:    { col: 0, row: 6, w: 1, h: 1, darkBg: false },
+          snowMt:      { col: 5, row: 6, w: 1, h: 1, darkBg: false },
+          volcano:     { col: 8, row: 6, w: 1, h: 1, darkBg: false },
+          bridgeStone: { col: 7, row: 1, w: 1, h: 1, darkBg: false },
+          bridgeWood:  { col: 8, row: 1, w: 1, h: 1, darkBg: false },
+          village:     { col: 0, row: 8, w: 1, h: 1, darkBg: false },
+          cave:        { col: 4, row: 8, w: 1, h: 2, darkBg: false },
+          castle:      { col: 6, row: 8, w: 2, h: 2, darkBg: false }
+        }
+      },
+      // 先ほど生成した4x4地形シート（map_terrain_4x4.jpg）完全対応プリセット
+      grid4: {
+        grid: 4,
+        inset: 0.03,
+        slots: {
+          grass1:      { col: 0, row: 0, w: 1, h: 1, darkBg: false },
+          grass2:      { col: 1, row: 0, w: 1, h: 1, darkBg: false },
+          forestDeep:  { col: 2, row: 0, w: 1, h: 1, darkBg: false },
+          forestEdge:  { col: 3, row: 0, w: 1, h: 1, darkBg: false },
+          roadPure:    { col: 1, row: 1, w: 1, h: 1, darkBg: false },
+          desert1:     { col: 2, row: 1, w: 1, h: 1, darkBg: false },
+          desert2:     { col: 3, row: 1, w: 1, h: 1, darkBg: false },
+          deepSea:     { col: 0, row: 2, w: 1, h: 1, darkBg: false },
+          shallowSea:  { col: 1, row: 2, w: 1, h: 1, darkBg: false },
+          riverWater:  { col: 1, row: 2, w: 1, h: 1, darkBg: false },
+          mountain:    { col: 0, row: 3, w: 1, h: 1, darkBg: true  },
+          snowMt:      { col: 2, row: 3, w: 1, h: 1, darkBg: true  },
+          volcano:     { col: 3, row: 3, w: 1, h: 1, darkBg: true  },
+          bridgeStone: { col: 1, row: 1, w: 1, h: 1, darkBg: false },
+          bridgeWood:  { col: 0, row: 1, w: 1, h: 1, darkBg: false },
+          village:     { col: 0, row: 1, w: 1, h: 1, darkBg: false },
+          cave:        { col: 1, row: 3, w: 1, h: 1, darkBg: true  },
+          castle:      { col: 1, row: 1, w: 1, h: 1, darkBg: false }
+        }
+      }
+    };
+
+    const ASSET_MANIFEST = {
+      map: {
+        idbKey: 'map_overworld_01_v2',
+        relPaths: ['./assets/maps/map_terrain_4x4.jpg', './assets/maps/map_overworld_01.jpg', './assets/map_overworld_01.jpg'],
+        ghPaths: ['maps/map_terrain_4x4.jpg', 'maps/map_overworld_01.jpg', 'map_overworld_01.jpg']
+      },
+      obj: {
+        idbKey: 'map_objects_4x4_v1',
+        relPaths: ['./assets/maps/map_objects_4x4.jpg', './assets/maps/map_objects_4x4.png', './assets/map_objects_4x4.jpg', './assets/map_objects_4x4.png'],
+        ghPaths: ['maps/map_objects_4x4.jpg', 'maps/map_objects_4x4.png', 'map_objects_4x4.jpg', 'map_objects_4x4.png']
+      },
+      town: {
+        idbKey: 'map_town_01',
+        relPaths: ['./assets/maps/map_town_01.jpg', './assets/map_town_01.jpg'],
+        ghPaths: ['maps/map_town_01.jpg', 'map_town_01.jpg']
+      },
+      dungeon: {
+        idbKey: 'map_dungeon_01',
+        relPaths: ['./assets/maps/map_dungeon_01.jpg', './assets/map_dungeon_01.jpg'],
+        ghPaths: ['maps/map_dungeon_01.jpg', 'map_dungeon_01.jpg']
+      },
+      char: {
+        idbKey: 'char_human_m_6x4_01',
+        relPaths: ['./assets/chars/char_human_m_6x4_01.png'],
+        ghPaths: ['chars/char_human_m_6x4_01.png']
+      },
+      mon: {
+        idbKey: 'mon_fantasy_4x4_01',
+        relPaths: ['./assets/monsters/mon_fantasy_4x4_01.png'],
+        ghPaths: ['monsters/mon_fantasy_4x4_01.png']
+      },
+      item: {
+        idbKey: 'item_core_4x4_01',
+        relPaths: ['./assets/items/item_core_4x4_01.png'],
+        ghPaths: ['items/item_core_4x4_01.png']
+      }
+    };
+
+    const WEAPON_DEFS = {
+      steel_sword: { id: 'steel_sword', name: '鋼の剣', type: 'sword', baseAtk: 16, iconIdx: 0 },
+      oak_staff:   { id: 'oak_staff',   name: '樫の魔杖', type: 'staff', baseAtk: 11, iconIdx: 1 },
+      hunter_bow:  { id: 'hunter_bow',  name: '狩人の弓', type: 'bow',   baseAtk: 14, iconIdx: 2 }
+    };
+
+    const ARMOR_DEFS = {
+      traveler_cloth: { id: 'traveler_cloth', name: '旅人の服',       outfit: 'traveler', def: 2,  filter: 'none', iconIdx: 5 },
+      iron_knight:    { id: 'iron_knight',    name: '鉄の騎士鎧',     outfit: 'knight',   def: 6,  filter: 'none', iconIdx: 4 },
+      gold_paladin:   { id: 'gold_paladin',   name: '黄金の聖鎧',     outfit: 'knight',   def: 10, filter: 'sepia(0.8) saturate(2.8) hue-rotate(-10deg) brightness(1.06)', iconIdx: 4 },
+      dark_knight:    { id: 'dark_knight',    name: '漆黒の魔鎧',     outfit: 'knight',   def: 12, filter: 'brightness(0.55) contrast(1.35) saturate(1.4) hue-rotate(220deg)', iconIdx: 4 },
+      forest_mage:    { id: 'forest_mage',    name: '翠緑の魔導ローブ', outfit: 'mage',   def: 4,  filter: 'none', iconIdx: 5 },
+      crimson_mage:   { id: 'crimson_mage',   name: '紅蓮の魔導ローブ', outfit: 'mage',   def: 6,  filter: 'hue-rotate(-115deg) saturate(1.85) brightness(1.05)', iconIdx: 5 },
+      frost_mage:     { id: 'frost_mage',     name: '蒼氷の魔導ローブ', outfit: 'mage',   def: 6,  filter: 'hue-rotate(95deg) saturate(1.5) brightness(1.08)', iconIdx: 5 },
+      forest_ranger:  { id: 'forest_ranger',  name: '森人の軽装鎧',   outfit: 'ranger',   def: 5,  filter: 'none', iconIdx: 4 },
+      mithril_ranger: { id: 'mithril_ranger', name: 'ミスリル軽装鎧', outfit: 'ranger',   def: 9,  filter: 'hue-rotate(105deg) saturate(0.75) brightness(1.22)', iconIdx: 4 }
+    };
+
+    const SPELL_DEFS = {
+      fireball: { id: 'fireball', name: 'ファイア',   mp: 6,  power: 24, type: 'damage', skill: 'fire', desc: '敵に炎の魔法ダメージ' },
+      heal:     { id: 'heal',     name: 'ヒール',     mp: 5,  power: 38, type: 'heal',   skill: 'heal', desc: '自分のHPを回復する' },
+      blizzard: { id: 'blizzard', name: 'ブリザード', mp: 10, power: 38, type: 'damage', skill: 'fire', desc: '敵に氷雪の大ダメージ' }
+    };
+
+    const ITEM_DEFS = {
+      hp_potion:    { id: 'hp_potion',    name: 'HPポーション',  iconIdx: 6,  usable: true,  desc: 'HPを45回復する' },
+      mp_potion:    { id: 'mp_potion',    name: 'MPポーション',  iconIdx: 7,  usable: true,  desc: 'MPを25回復する' },
+      spellbook:    { id: 'spellbook',    name: '古の魔導書',    iconIdx: 8,  usable: false, desc: '魔法の知恵が記された書物' },
+      iron_ore:     { id: 'iron_ore',     name: '鉄鉱石',        iconIdx: 9,  usable: false, desc: '鍛冶修理や橋の建設に使う' },
+      treasure_key: { id: 'treasure_key', name: '古い宝箱の鍵',  iconIdx: 13, usable: false, desc: '迷宮の封印を開く鍵' },
+      lantern:      { id: 'lantern',      name: '冒険ランタン',  iconIdx: 14, usable: false, desc: '地下ダンジョンの視界を広げる' },
+      map_scroll:   { id: 'map_scroll',   name: '魔法の地図巻物', iconIdx: 15, usable: false, desc: '大陸の地殻変動を映し出す' }
+    };
+
+    const MONSTER_DEFS = [
+      { idx: 0,  name: 'ブルースライム',   hp: 34,  atk: 8,  copper: 22, sp: 2, biomes: ['grass', 'forest'] },
+      { idx: 1,  name: 'ゴブリン盗賊',     hp: 44,  atk: 11, copper: 32, sp: 3, biomes: ['grass', 'forest'] },
+      { idx: 2,  name: 'フォレストウルフ', hp: 50,  atk: 13, copper: 38, sp: 3, biomes: ['forest', 'grass'] },
+      { idx: 3,  name: 'ジャイアントバット', hp: 42, atk: 12, copper: 34, sp: 3, biomes: ['forest', 'mountain'] },
+      { idx: 4,  name: 'スケルトン戦士',   hp: 62,  atk: 15, copper: 48, sp: 4, biomes: ['desert', 'mountain'] },
+      { idx: 5,  name: 'オークブルート',   hp: 76,  atk: 17, copper: 58, sp: 5, biomes: ['forest', 'mountain'] },
+      { idx: 6,  name: 'ストーンゴーレム', hp: 96,  atk: 20, copper: 75, sp: 6, biomes: ['mountain', 'desert'] },
+      { idx: 7,  name: '炎の精霊',         hp: 84,  atk: 22, copper: 80, sp: 6, biomes: ['desert', 'volcano'] },
+      { idx: 8,  name: 'ダークナイト',     hp: 112, atk: 24, copper: 98, sp: 7, biomes: ['mountain', 'volcano'] },
+      { idx: 9,  name: 'ミミック',         hp: 88,  atk: 21, copper: 110, sp: 6, biomes: ['desert'] },
+      { idx: 10, name: 'ワイバーン',       hp: 128, atk: 26, copper: 130, sp: 8, biomes: ['mountain', 'snow'] },
+      { idx: 11, name: 'レッドドラゴン',   hp: 168, atk: 31, copper: 210, sp: 12, biomes: ['volcano'] },
+      { idx: 12, name: '氷の精霊',         hp: 94,  atk: 22, copper: 92, sp: 7, biomes: ['snow'] },
+      { idx: 13, name: '大蜘蛛',           hp: 64,  atk: 15, copper: 52, sp: 4, biomes: ['forest'] },
+      { idx: 14, name: 'リッチ魔導師',     hp: 135, atk: 28, copper: 160, sp: 10, biomes: ['snow', 'volcano'] },
+      { idx: 15, name: 'シャドウデーモン', hp: 156, atk: 30, copper: 190, sp: 11, biomes: ['volcano'] }
+    ];
+
+    const RACE_LABELS = {
+      human: '人間', elf: 'エルフ', dwarf: 'ドワーフ',
+      beast: '獣人', slime: 'スライム', dragon: 'ドラゴン'
+    };
+
+    const QUEST_LIST = [
+      { id: 'q1', title: '街道の魔物討伐', target: 3, rewardCopper: 180, rewardSp: 5 },
+      { id: 'q2', title: '辺境の脅威掃討', target: 5, rewardCopper: 350, rewardSp: 8 },
+      { id: 'q3', title: '迷宮深層の調査', target: 7, rewardCopper: 600, rewardSp: 12 }
+    ];
+
+    // ダンジョン各階の1対1階段ペア定義（B1F下り(16,16) ⇄ B2F上り(16,16)、B2F下り(3,16) ⇄ B3F上り(3,16)）
+    const DUNGEON_STAIR_LINKS = {
+      1: { up: { x: 3,  y: 3  }, upSpawn: { x: 3,  y: 4  }, down: { x: 16, y: 16 }, downSpawn: { x: 15, y: 16 } },
+      2: { up: { x: 16, y: 16 }, upSpawn: { x: 15, y: 16 }, down: { x: 3,  y: 16 }, downSpawn: { x: 4,  y: 16 } },
+      3: { up: { x: 3,  y: 16 }, upSpawn: { x: 4,  y: 16 }, warp: { x: 16, y: 3  } }
+    };
+
+    // =========================================================================
+    // 9. 32bitモンスター対応 ターン制戦闘システム（js/battle_3ds.js 連携）
+    // =========================================================================
+    let battle3dEngine = null;
+
+    function loadExternalBattleModule() {
+      if (typeof window.Battle3DSEngine !== 'undefined') {
+        initBattle3DEngine();
+        return;
+      }
+      const ghBase = (localStorage.getItem(GITHUB_BASE_KEY) || DEFAULT_GITHUB_BASE).replace(/assets\/?$/, '');
+      const candidates = ['./js/battle_3ds.js', `${ghBase}js/battle_3ds.js`];
+
+      const tryScript = (idx) => {
+        if (idx >= candidates.length) return;
+        const s = document.createElement('script');
+        s.src = candidates[idx];
+        s.onload = () => initBattle3DEngine();
+        s.onerror = () => tryScript(idx + 1);
+        document.body.appendChild(s);
+      };
+      tryScript(0);
+    }
+
+    function initBattle3DEngine() {
+      if (battle3dEngine || typeof window.Battle3DSEngine === 'undefined') return;
+      const c3d = document.getElementById('battle3dCanvas');
+      if (c3d) {
+        battle3dEngine = new window.Battle3DSEngine(c3d);
+      }
+    }
+
+    function getPlayerBattleSprite() {
+      const pArmor = ARMOR_DEFS[state.player.armorId] || ARMOR_DEFS.traveler_cloth;
+      if (state.assets.charReady && state.assets.charFrames?.[pArmor.outfit]) {
+        const frames = state.assets.charFrames[pArmor.outfit];
+        if (state.assets.charLayout === '4x4') {
+          return { canvas: frames[1] || frames[0], filter: pArmor.filter, flipX: false };
+        }
+        return { canvas: frames[2] || frames[0], filter: pArmor.filter, flipX: true };
+      }
+      return { canvas: null, filter: 'none', flipX: false };
+    }
+
+    function pickBiomeMonster() {
+      if (state.mode === 'dungeon') {
+        const f = state.dungeon.floor;
+        const dungeonPools = {
+          1: [3, 4, 5, 13],
+          2: [6, 7, 8, 9, 12],
+          3: [10, 11, 14, 15]
+        };
+        const ids = dungeonPools[f] || dungeonPools[1];
+        const pickIdx = ids[Math.floor(Math.random() * ids.length)];
+        return MONSTER_DEFS[pickIdx] || MONSTER_DEFS[0];
+      }
+      const cell = state.world[state.player.wy]?.[state.player.wx];
+      const biome = cell ? cell.biome : 'grass';
+      const pool = MONSTER_DEFS.filter(m => m.biomes.includes(biome));
+      const candidates = pool.length > 0 ? pool : MONSTER_DEFS;
+      return candidates[Math.floor(Math.random() * candidates.length)];
+    }
+
+    function drawBattleEnemy() {
+      const bc = document.getElementById('battleEnemyCanvas');
+      const bg = bc.getContext('2d');
+      bg.clearRect(0, 0, bc.width, bc.height);
+      const mon = state.battle.enemy;
+      if (!mon) return;
+      if (state.assets.monReady && state.assets.monSprites[mon.idx]) {
+        bg.drawImage(state.assets.monSprites[mon.idx], 0, 0, bc.width, bc.height);
+      } else {
+        bg.fillStyle = '#38bdf8';
+        bg.beginPath();
+        bg.arc(62, 68, 36, 0, Math.PI * 2);
+        bg.fill();
+      }
+    }
+
+    function addBattleLog(msg) {
+      const log = document.getElementById('battleLog');
+      log.innerHTML += `<div>${msg}</div>`;
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function updateBattleUi() {
+      const b = state.battle;
+      if (!b.enemy) return;
+      document.getElementById('battleEnemyName').textContent = b.enemy.name;
+      document.getElementById('battleEnemyHpText').textContent = `HP ${b.enemyHp} / ${b.enemyMaxHp}`;
+      document.getElementById('battleEnemyHpBar').style.width = `${Math.max(0, (b.enemyHp / b.enemyMaxHp) * 100)}%`;
+      document.getElementById('battlePlayerHpMirror').textContent = `HP ${state.player.hp}/${state.player.maxHp}`;
+      document.getElementById('battlePlayerMpMirror').textContent = `MP ${state.player.mp}/${state.player.maxMp}`;
+      updateHud();
+    }
+
+    function startBattle() {
+      clearKeys();
+      initBattle3DEngine();
+      const mon = pickBiomeMonster();
+      state.battle = {
+        active: true,
+        enemy: mon,
+        enemyHp: mon.hp,
+        enemyMaxHp: mon.hp,
+        defending: false,
+        busy: false
+      };
+      document.getElementById('battleLog').innerHTML = '';
+      document.getElementById('battleSubBar').style.display = 'none';
+      addBattleLog(`${mon.name} があらわれた！`);
+      drawBattleEnemy();
+
+      const wrap3d = document.getElementById('battle3dWrap');
+      const fallback2d = document.getElementById('battleEnemyCanvas');
+      if (battle3dEngine && battle3dEngine.ready) {
+        wrap3d.style.display = 'block';
+        fallback2d.style.display = 'none';
+        document.getElementById('battleTurnInfo').textContent = 'FF 3DS 3Dバトル';
+        const curBiome = state.mode === 'dungeon'
+          ? 'dungeon'
+          : (state.world[state.player.wy]?.[state.player.wx]?.biome || 'grass');
+        const pSpr = getPlayerBattleSprite();
+        battle3dEngine.start({
+          biome: curBiome,
+          playerCanvas: pSpr.canvas,
+          playerFilter: pSpr.filter,
+          playerFlipX: pSpr.flipX,
+          enemyCanvas: state.assets.monReady ? state.assets.monSprites[mon.idx] : null
+        });
+      } else {
+        wrap3d.style.display = 'none';
+        fallback2d.style.display = 'block';
+        document.getElementById('battleTurnInfo').textContent = 'ターン制バトル';
+      }
+
+      updateBattleUi();
+      openModal('battle');
+    }
+
+    function endBattle(victory) {
+      const b = state.battle;
+      const p = state.player;
+      b.busy = true;
+      if (victory) {
+        if (battle3dEngine && battle3dEngine.ready) battle3dEngine.playVictory();
+        p.copper += b.enemy.copper;
+        p.sp += b.enemy.sp;
+        p.questKills++;
+        if (Math.random() < 0.45) {
+          p.items.iron_ore = (p.items.iron_ore || 0) + 1;
+          addBattleLog(`${b.enemy.name}を倒した！銅貨${b.enemy.copper}枚・${b.enemy.sp}SP・鉄鉱石×1を獲得！`);
+        } else {
+          addBattleLog(`${b.enemy.name}を倒した！銅貨${b.enemy.copper}枚・${b.enemy.sp}SPを獲得！`);
+        }
+        updateHud();
+      }
+      setTimeout(() => {
+        if (battle3dEngine) battle3dEngine.stop();
+        state.battle.active = false;
+        state.battle.busy = false;
+        state.player.safeSteps = 6;
+        state.player.encGauge = 0;
+        clearKeys();
+        closeAllModals();
+      }, 950);
+    }
+
+    function enemyTurn() {
+      const b = state.battle;
+      const p = state.player;
+      if (!b.active || b.enemyHp <= 0) return;
+      const armorDef = (ARMOR_DEFS[p.armorId]?.def || 2);
+      let dmg = Math.max(1, b.enemy.atk - armorDef + Math.floor(Math.random() * 5) - 2);
+      if (b.defending) dmg = Math.max(1, Math.floor(dmg * 0.45));
+      p.hp = Math.max(0, p.hp - dmg);
+      if (battle3dEngine && battle3dEngine.ready) battle3dEngine.playEnemyAttack(dmg);
+      addBattleLog(`${b.enemy.name} のこうげき！ ${dmg} のダメージを受けた！`);
+      b.defending = false;
+      updateBattleUi();
+
+      if (p.hp <= 0) {
+        addBattleLog('力尽きてしまった…王都アエテルナへ運ばれた。');
+        setTimeout(() => {
+          if (battle3dEngine) battle3dEngine.stop();
+          p.hp = p.maxHp;
+          p.mp = p.maxMp;
+          state.mode = 'local';
+          state.local.x = 17; state.local.y = 22;
+          state.local.rx = 17; state.local.ry = 22;
+          state.battle.active = false;
+          state.battle.busy = false;
+          clearKeys();
+          closeAllModals();
+          updateHud();
+        }, 1200);
+      } else {
+        b.busy = false;
+      }
+    }
+
+    function battleAction(type, subId) {
+      const b = state.battle;
+      const p = state.player;
+      if (!b.active || b.busy) return;
+      document.getElementById('battleSubBar').style.display = 'none';
+      b.busy = true;
+      b.defending = false;
+
+      if (type === 'attack') {
+        const wDef = WEAPON_DEFS[p.weaponId];
+        const mVal = p.mastery[wDef.type]?.val || 1;
+        const factor = getWeaponPowerFactor(p.weaponId);
+        const dmg = Math.max(2, Math.round((wDef.baseAtk + mVal * 3.5) * factor + Math.random() * 4));
+        b.enemyHp = Math.max(0, b.enemyHp - dmg);
+        p.durability[p.weaponId] = Math.max(0, (p.durability[p.weaponId] ?? 100) - 2);
+        trainMastery(wDef.type, 0.25);
+        if (battle3dEngine && battle3dEngine.ready) battle3dEngine.playPlayerAttack(dmg);
+        addBattleLog(`${wDef.name}で攻撃！ ${b.enemy.name}に ${dmg} のダメージ！`);
+      } else if (type === 'magic') {
+        const sp = SPELL_DEFS[subId];
+        if (!sp || p.mp < sp.mp) {
+          addBattleLog('MPが足りない！');
+          b.busy = false;
+          return;
+        }
+        p.mp -= sp.mp;
+        const mVal = p.mastery[sp.skill]?.val || 1;
+        trainMastery(sp.skill, 0.3);
+        if (sp.type === 'heal') {
+          const heal = Math.round(sp.power + mVal * 5);
+          p.hp = Math.min(p.maxHp, p.hp + heal);
+          if (battle3dEngine && battle3dEngine.ready) battle3dEngine.playPlayerMagic(subId, heal, true);
+          addBattleLog(`${sp.name}を唱えた！ HPが ${heal} 回復した！`);
+        } else {
+          const dmg = Math.round(sp.power + mVal * 5 + Math.random() * 5);
+          b.enemyHp = Math.max(0, b.enemyHp - dmg);
+          if (battle3dEngine && battle3dEngine.ready) battle3dEngine.playPlayerMagic(subId, dmg, false);
+          addBattleLog(`${sp.name}を唱えた！ ${b.enemy.name}に ${dmg} のダメージ！`);
+        }
+      } else if (type === 'defend') {
+        b.defending = true;
+        addBattleLog('身を固めて防御している！');
+      } else if (type === 'item') {
+        if (subId === 'hp_potion' && (p.items.hp_potion || 0) > 0) {
+          p.items.hp_potion--;
+          p.hp = Math.min(p.maxHp, p.hp + 45);
+          if (battle3dEngine && battle3dEngine.ready) battle3dEngine.playPlayerMagic('heal', 45, true);
+          addBattleLog('HPポーションを使った！ HPが45回復した！');
+        } else if (subId === 'mp_potion' && (p.items.mp_potion || 0) > 0) {
+          p.items.mp_potion--;
+          p.mp = Math.min(p.maxMp, p.mp + 25);
+          if (battle3dEngine && battle3dEngine.ready) battle3dEngine.playPlayerMagic('blizzard', 25, true);
+          addBattleLog('MPポーションを使った！ MPが25回復した！');
+        } else {
+          addBattleLog('使えるアイテムがない！');
+          b.busy = false;
+          return;
+        }
+      } else if (type === 'run') {
+        if (Math.random() < 0.72) {
+          addBattleLog('うまく逃げ切った！');
+          endBattle(false);
+          return;
+        } else {
+          addBattleLog('逃げられなかった！');
+        }
+      }
+
+      updateBattleUi();
+      if (b.enemyHp <= 0) {
+        endBattle(true);
+      } else {
+        setTimeout(enemyTurn, 480);
+      }
+    }
+
+    function battleAction(type, subId) {
+      const b = state.battle;
+      const p = state.player;
+      if (!b.active || b.busy) return;
+      document.getElementById('battleSubBar').style.display = 'none';
+      b.busy = true;
+      b.defending = false;
+
+      if (type === 'attack') {
+        const wDef = WEAPON_DEFS[p.weaponId];
+        const mVal = p.mastery[wDef.type]?.val || 1;
+        const factor = getWeaponPowerFactor(p.weaponId);
+        const dmg = Math.max(2, Math.round((wDef.baseAtk + mVal * 3.5) * factor + Math.random() * 4));
+        b.enemyHp = Math.max(0, b.enemyHp - dmg);
+        p.durability[p.weaponId] = Math.max(0, (p.durability[p.weaponId] ?? 100) - 2);
+        trainMastery(wDef.type, 0.25);
+        addBattleLog(`${wDef.name}で攻撃！ ${b.enemy.name}に ${dmg} のダメージ！`);
+      } else if (type === 'magic') {
+        const sp = SPELL_DEFS[subId];
+        if (!sp || p.mp < sp.mp) {
+          addBattleLog('MPが足りない！');
+          b.busy = false;
+          return;
+        }
+        p.mp -= sp.mp;
+        const mVal = p.mastery[sp.skill]?.val || 1;
+        trainMastery(sp.skill, 0.3);
+        if (sp.type === 'heal') {
+          const heal = Math.round(sp.power + mVal * 5);
+          p.hp = Math.min(p.maxHp, p.hp + heal);
+          addBattleLog(`${sp.name}を唱えた！ HPが ${heal} 回復した！`);
+        } else {
+          const dmg = Math.round(sp.power + mVal * 5 + Math.random() * 5);
+          b.enemyHp = Math.max(0, b.enemyHp - dmg);
+          addBattleLog(`${sp.name}を唱えた！ ${b.enemy.name}に ${dmg} のダメージ！`);
+        }
+      } else if (type === 'defend') {
+        b.defending = true;
+        addBattleLog('身を固めて防御している！');
+      } else if (type === 'item') {
+        if (subId === 'hp_potion' && (p.items.hp_potion || 0) > 0) {
+          p.items.hp_potion--;
+          p.hp = Math.min(p.maxHp, p.hp + 45);
+          addBattleLog('HPポーションを使った！ HPが45回復した！');
+        } else if (subId === 'mp_potion' && (p.items.mp_potion || 0) > 0) {
+          p.items.mp_potion--;
+          p.mp = Math.min(p.maxMp, p.mp + 25);
+          addBattleLog('MPポーションを使った！ MPが25回復した！');
+        } else {
+          addBattleLog('使えるアイテムがない！');
+          b.busy = false;
+          return;
+        }
+      } else if (type === 'run') {
+        if (Math.random() < 0.72) {
+          addBattleLog('うまく逃げ切った！');
+          endBattle(false);
+          return;
+        } else {
+          addBattleLog('逃げられなかった！');
+        }
+      }
+
+      updateBattleUi();
+      if (b.enemyHp <= 0) {
+        endBattle(true);
+      } else {
+        setTimeout(enemyTurn, 420);
+      }
+    }
+
+    // =========================================================================
+    // 10. UI・モーダル・地図・セーブ管理
+    // =========================================================================
+    function updateHud() {
+      const p = state.player;
+      let locText = '流転の大地';
+      if (state.mode === 'local') locText = state.local.name;
+      else if (state.mode === 'dungeon') locText = `${state.dungeon.name} B${state.dungeon.floor}F`;
+      document.getElementById('hudLocation').textContent = locText;
+      document.getElementById('hudTick').textContent = `Tick:${p.tick}`;
+      document.getElementById('barHp').style.width = `${(p.hp / p.maxHp) * 100}%`;
+      document.getElementById('hudHpText').textContent = `${p.hp}/${p.maxHp}`;
+      document.getElementById('barMp').style.width = `${(p.mp / p.maxMp) * 100}%`;
+      document.getElementById('hudMpText').textContent = `${p.mp}/${p.maxMp}`;
+      document.getElementById('hudMoney').innerHTML = formatCoinsHtml(p.copper);
+      document.getElementById('hudSp').textContent = `SP:${p.sp}`;
+
+      const q = QUEST_LIST[p.questIdx % QUEST_LIST.length];
+      document.getElementById('hudQuest').textContent = `依頼: ${q.title} (${Math.min(p.questKills, q.target)}/${q.target})`;
+    }
+
+    function openModal(name) {
+      clearKeys();
+      state.ui.activeModal = name;
+      document.getElementById('modal-backdrop').classList.add('active');
+      document.querySelectorAll('.sub-modal').forEach(el => el.classList.remove('active'));
+      const target = document.getElementById(`modal-${name}`);
+      if (target) target.classList.add('active');
+
+      if (name === 'equip') renderEquipModal();
+      else if (name === 'items') renderItemsModal();
+      else if (name === 'status') renderStatusModal();
+      else if (name === 'map') renderWorldMapModal();
+      else if (name === 'mapper') renderMapperModal();
+    }
+
+    function closeAllModals() {
+      if (state.battle.active) return;
+      state.ui.activeModal = null;
+      document.getElementById('modal-backdrop').classList.remove('active');
+      document.querySelectorAll('.sub-modal').forEach(el => el.classList.remove('active'));
+    }
+
+    function renderEquipModal() {
+      const p = state.player;
+      const selArmor = document.getElementById('selArmor');
+      const selWeapon = document.getElementById('selWeapon');
+      selArmor.innerHTML = '';
+      for (const a of Object.values(ARMOR_DEFS)) {
+        const opt = document.createElement('option');
+        opt.value = a.id;
+        opt.textContent = `${a.name} (防+${a.def})`;
+        if (a.id === p.armorId) opt.selected = true;
+        selArmor.appendChild(opt);
+      }
+      selWeapon.innerHTML = '';
+      for (const w of Object.values(WEAPON_DEFS)) {
+        const opt = document.createElement('option');
+        opt.value = w.id;
+        opt.textContent = `${w.name} (攻+${w.baseAtk} / 耐久${p.durability[w.id] ?? 100})`;
+        if (w.id === p.weaponId) opt.selected = true;
+        selWeapon.appendChild(opt);
+      }
+      document.getElementById('selRace').value = p.race;
+      document.getElementById('selGender').value = p.gender;
+
+      const armor = ARMOR_DEFS[p.armorId] || ARMOR_DEFS.traveler_cloth;
+      const weapon = WEAPON_DEFS[p.weaponId] || WEAPON_DEFS.steel_sword;
+      const dur = p.durability[p.weaponId] ?? 100;
+      const pct = Math.round(getWeaponPowerFactor(p.weaponId) * 100);
+      document.getElementById('previewLabel').textContent = `${armor.name} / ${RACE_LABELS[p.race] || '人間'}`;
+      document.getElementById('equipDefenseText').textContent = `防御 +${armor.def}`;
+      document.getElementById('equipDurabilityText').textContent = `${dur} / 100 (実効威力 ${pct}%)`;
+      document.getElementById('equipDurabilityText').style.color = dur <= 20 ? 'var(--dq-danger)' : 'var(--dq-hp)';
+
+      if (state.assets.itemReady) {
+        document.getElementById('equipWeaponIcon').src = state.assets.itemUrls[weapon.iconIdx] || '';
+        document.getElementById('equipArmorIcon').src = state.assets.itemUrls[armor.iconIdx] || '';
+        document.getElementById('equipShieldIcon').src = state.assets.itemUrls[3] || '';
+      }
+      renderEquipPreviewCanvas();
+    }
+
+    // ビジュアル・グリッドマッパー描画
+    function renderMapperModal() {
+      const cfg = state.tileMapCfg;
+      const grid = cfg.grid || 10;
+      document.getElementById('selMapperGrid').value = String(grid);
+      const insetPct = Math.round((cfg.inset ?? 0.04) * 100);
+      document.getElementById('rangeMapperInset').value = insetPct;
+      document.getElementById('mapperInsetVal').textContent = `${insetPct}%`;
+
+      const mc = document.getElementById('mapperCanvas');
+      const mg = mc.getContext('2d');
+      mg.clearRect(0, 0, mc.width, mc.height);
+
+      if (state.assets.mapImg) {
+        mg.drawImage(state.assets.mapImg, 0, 0, mc.width, mc.height);
+      } else {
+        mg.fillStyle = '#0f172a';
+        mg.fillRect(0, 0, mc.width, mc.height);
+        mg.fillStyle = '#94a3b8';
+        mg.font = '14px sans-serif';
+        mg.fillText('マップ画像が未読込です', 110, 200);
+      }
+
+      const cellW = mc.width / grid;
+      const cellH = mc.height / grid;
+
+      // グリッド線と座標番号
+      mg.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+      mg.lineWidth = 1;
+      mg.font = grid <= 4 ? 'bold 14px monospace' : '10px monospace';
+      for (let r = 0; r < grid; r++) {
+        for (let c = 0; c < grid; c++) {
+          const x = c * cellW;
+          const y = r * cellH;
+          mg.strokeRect(x, y, cellW, cellH);
+          mg.fillStyle = 'rgba(2, 6, 23, 0.65)';
+          mg.fillRect(x + 2, y + 2, grid <= 4 ? 36 : 24, grid <= 4 ? 18 : 13);
+          mg.fillStyle = '#fde047';
+          mg.fillText(`${c},${r}`, x + 4, y + (grid <= 4 ? 15 : 12));
+        }
+      }
+
+      // 現在選択中スロットのハイライト枠
+      const curSlot = cfg.slots[state.ui.mapperSelectedSlot];
+      if (curSlot) {
+        mg.strokeStyle = '#ef4444';
+        mg.lineWidth = 3;
+        mg.strokeRect(curSlot.col * cellW + 1.5, curSlot.row * cellH + 1.5, (curSlot.w || 1) * cellW - 3, (curSlot.h || 1) * cellH - 3);
+      }
+
+      // 右側の役割ボタン一覧
+      const list = document.getElementById('mapperSlotList');
+      list.innerHTML = '';
+      for (const [key, label] of Object.entries(TILE_SLOT_LABELS)) {
+        const s = cfg.slots[key];
+        if (!s) continue;
+        const btn = document.createElement('button');
+        btn.className = 'mapper-slot-btn' + (state.ui.mapperSelectedSlot === key ? ' active' : '');
+        const thumbUrl = state.assets.tiles[key] ? state.assets.tiles[key].toDataURL('image/png') : '';
+        btn.innerHTML = `
+          ${thumbUrl ? `<img class="mapper-slot-thumb" src="${thumbUrl}" alt="${label}">` : '<div class="mapper-slot-thumb"></div>'}
+          <div>
+            <div style="font-weight:bold; color:${state.ui.mapperSelectedSlot === key ? '#fbbf24' : '#f8fafc'};">${label}</div>
+            <div style="font-size:10px; color:#94a3b8;">(${s.col}, ${s.row})${s.darkBg ? ' 透過' : ''}</div>
+          </div>
+        `;
+        btn.onclick = () => {
+          state.ui.mapperSelectedSlot = key;
+          renderMapperModal();
+        };
+        list.appendChild(btn);
+      }
+    }
+
+    function renderEquipPreviewCanvas() {
+      if (state.ui.activeModal !== 'equip') return;
+      const pc = document.getElementById('charPreviewCanvas');
+      const pg = pc.getContext('2d');
+      pg.clearRect(0, 0, pc.width, pc.height);
+      const dirs = ['down', 'right', 'up', 'left'];
+      const dir = dirs[state.ui.previewDirIdx % 4];
+      const armor = ARMOR_DEFS[state.player.armorId] || ARMOR_DEFS.traveler_cloth;
+      drawCharacterSprite(pg, 16, 16, armor.outfit, dir, state.ui.previewWalk, 80, armor.filter);
+    }
+
+    function renderItemsModal() {
+      const grid = document.getElementById('inventoryGrid');
+      grid.innerHTML = '';
+      for (const [id, count] of Object.entries(state.player.items)) {
+        if (count <= 0) continue;
+        const def = ITEM_DEFS[id];
+        if (!def) continue;
+        const card = document.createElement('div');
+        card.className = 'item-card';
+        const iconHtml = state.assets.itemReady ? `<img src="${state.assets.itemUrls[def.iconIdx]}" alt="${def.name}">` : '';
+        card.innerHTML = `
+          ${iconHtml}
+          <div style="flex:1;">
+            <div style="font-weight:bold; color:var(--dq-gold);">${def.name} ×${count}</div>
+            <div style="font-size:10.5px; color:#94a3b8;">${def.desc}</div>
+          </div>
+        `;
+        if (def.usable) {
+          const btn = document.createElement('button');
+          btn.className = 'btn-mini';
+          btn.textContent = '使う';
+          btn.onclick = () => {
+            if (id === 'hp_potion') state.player.hp = Math.min(state.player.maxHp, state.player.hp + 45);
+            if (id === 'mp_potion') state.player.mp = Math.min(state.player.maxMp, state.player.mp + 25);
+            state.player.items[id]--;
+            updateHud();
+            renderItemsModal();
+          };
+          card.appendChild(btn);
+        }
+        grid.appendChild(card);
+      }
+    }
+
+    function renderStatusModal() {
+      const p = state.player;
+      document.getElementById('statusSpVal').textContent = `${p.sp} SP`;
+      const container = document.getElementById('masteryListContainer');
+      container.innerHTML = '';
+      for (const [key, m] of Object.entries(p.mastery)) {
+        const row = document.createElement('div');
+        row.className = 'mastery-row';
+        const rusted = m.val < m.peak ? '<span style="color:#f59e0b; font-size:10px; margin-left:4px;">(錆落とし2倍)</span>' : '';
+        row.innerHTML = `
+          <div>
+            <strong>${m.label}</strong> Lv.${m.val.toFixed(2)} ${rusted}
+            <div style="font-size:10px; color:#94a3b8;">過去最高: Lv.${m.peak.toFixed(2)}</div>
+          </div>
+        `;
+        const btn = document.createElement('button');
+        btn.className = 'btn-mini';
+        btn.textContent = 'SP+1 強化';
+        btn.disabled = p.sp <= 0;
+        btn.onclick = () => {
+          if (p.sp <= 0) return;
+          p.sp--;
+          trainMastery(key, 0.5);
+          updateHud();
+          renderStatusModal();
+        };
+        row.appendChild(btn);
+        container.appendChild(row);
+      }
+    }
+
+    function renderWorldMapModal() {
+      const mc = document.getElementById('worldMapCanvas');
+      const mg = mc.getContext('2d');
+      const scale = mc.width / WORLD_W;
+      const colors = {
+        deepSea: '#1e3a8a', shallowSea: '#2563eb', river: '#38bdf8',
+        grass: '#4d8b31', forest: '#166534', desert: '#d97706',
+        mountain: '#78716c', snow: '#e2e8f0', volcano: '#b91c1c'
+      };
+      for (let y = 0; y < WORLD_H; y++) {
+        for (let x = 0; x < WORLD_W; x++) {
+          const cell = state.world[y][x];
+          mg.fillStyle = cell.bridge ? '#fde047' : (colors[cell.biome] || '#4d8b31');
+          mg.fillRect(x * scale, y * scale, scale, scale);
+        }
+      }
+      for (const poi of state.pois) {
+        mg.fillStyle = poi.type === 'capital' ? '#fbbf24' : (poi.type === 'cave' ? '#c084fc' : '#fb923c');
+        mg.fillRect(poi.x * scale - 2, poi.y * scale - 2, scale + 4, scale + 4);
+      }
+      if (state.pin) {
+        mg.strokeStyle = '#fff';
+        mg.lineWidth = 2;
+        mg.beginPath();
+        mg.arc(state.pin.x * scale + scale / 2, state.pin.y * scale + scale / 2, 6, 0, Math.PI * 2);
+        mg.stroke();
+      }
+      mg.fillStyle = '#ef4444';
+      mg.beginPath();
+      mg.arc(state.player.wx * scale + scale / 2, state.player.wy * scale + scale / 2, 4, 0, Math.PI * 2);
+      mg.fill();
+    }
+
+    function encodeSaveBase64(obj) {
+      const json = JSON.stringify(obj);
+      const bytes = new TextEncoder().encode(json);
+      let bin = '';
+      bytes.forEach(b => { bin += String.fromCharCode(b); });
+      return btoa(bin);
+    }
+
+    function decodeSaveBase64(str) {
+      const trimmed = str.trim();
+      if (trimmed.startsWith('{')) return JSON.parse(trimmed);
+      const bin = atob(trimmed);
+      const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+      return JSON.parse(new TextDecoder().decode(bytes));
+    }
+
+    function applySaveData(data) {
+      if (!data || !data.player) throw new Error('無効なセーブデータ');
+      Object.assign(state.player, data.player);
+      state.player.bridges = state.player.bridges || {};
+      state.player.openedChests = state.player.openedChests || {};
+      state.player.rx = state.player.wx;
+      state.player.ry = state.player.wy;
+      recomputeBiomes();
+      updateHud();
+    }
+
+    // =========================================================================
+    // 11. イベントバインド＆メインループ
+    // =========================================================================
+    function bindEvents() {
+      const setupDrop = (zoneId, inputId, type) => {
+        const zone = document.getElementById(zoneId);
+        const inp = document.getElementById(inputId);
+        zone.onclick = () => inp.click();
+        inp.onchange = (e) => {
+          const f = e.target.files?.[0];
+          if (f) loadImageFromBlob(f, type, f.name, true);
+        };
+        zone.ondragover = (e) => { e.preventDefault(); zone.classList.add('dragover'); };
+        zone.ondragleave = () => zone.classList.remove('dragover');
+        zone.ondrop = (e) => {
+          e.preventDefault();
+          zone.classList.remove('dragover');
+          const f = e.dataTransfer?.files?.[0];
+          if (f) loadImageFromBlob(f, type, f.name, true);
+        };
+      };
+
+      setupDrop('dropMapZone', 'fileMapSheet', 'map');
+      setupDrop('dropObjZone', 'fileObjSheet', 'obj');
+      setupDrop('dropTownZone', 'fileTownSheet', 'town');
+      setupDrop('dropDungeonZone', 'fileDungeonSheet', 'dungeon');
+      setupDrop('dropCharZone', 'fileCharSheet', 'char');
+      setupDrop('dropMonZone', 'fileMonSheet', 'mon');
+      setupDrop('dropItemZone', 'fileItemSheet', 'item');
+
+      document.getElementById('selCharLayout').onchange = (e) => {
+        state.assets.charLayout = e.target.value;
+        if (lastCharImg) processCharSheet(lastCharImg, lastCharLabel);
+      };
+
+      document.getElementById('btnLoadGithubAssets').onclick = () => loadAssetsFromGithub(true);
+      document.getElementById('btnResetAssets').onclick = async () => {
+        await idbClearAll();
+        state.assets.mapReady = false;
+        state.assets.objReady = false;
+        state.assets.townReady = false;
+        state.assets.dungeonReady = false;
+        state.assets.charReady = false;
+        state.assets.monReady = false;
+        state.assets.itemReady = false;
+        for (const t of ['map', 'obj', 'town', 'dungeon', 'char', 'mon', 'item']) {
+          document.getElementById(`${t}AssetStatus`).textContent = 'キャッシュ消去済（再読込待機）';
+          document.getElementById(`${t}AssetStatus`).style.color = '#60a5fa';
+          document.getElementById(`${t}DropPreview`).style.display = 'none';
+        }
+        updateHud();
+      };
+
+      document.getElementById('btnOpenAssets').onclick = () => openModal('assets');
+      document.getElementById('btnOpenMapper').onclick = () => openModal('mapper');
+      document.getElementById('btnAssetsToMapper').onclick = () => openModal('mapper');
+      document.getElementById('btnOpenMenu').onclick = () => openModal('menu');
+      document.getElementById('btnOpenMap').onclick = () => openModal('map');
+      document.getElementById('btnInteract').onclick = () => interact();
+      document.getElementById('btnToggleDpad').onclick = () => {
+        document.getElementById('dpad-overlay').classList.toggle('active');
+      };
+      document.getElementById('dialog-box').onclick = (e) => {
+        if (e.target.tagName === 'BUTTON') return;
+        if (state.dialog.choices.length === 0) closeDialog();
+      };
+      document.querySelectorAll('[data-close]').forEach(btn => {
+        btn.onclick = () => closeAllModals();
+      });
+      document.querySelectorAll('[data-open]').forEach(btn => {
+        btn.onclick = () => openModal(btn.dataset.open);
+      });
+
+      // 装備・見た目操作
+      document.getElementById('selArmor').onchange = (e) => {
+        state.player.armorId = e.target.value;
+        renderEquipModal();
+      };
+      document.getElementById('selWeapon').onchange = (e) => {
+        state.player.weaponId = e.target.value;
+        renderEquipModal();
+      };
+      document.getElementById('selRace').onchange = (e) => {
+        state.player.race = e.target.value;
+        renderEquipModal();
+      };
+      document.getElementById('selGender').onchange = (e) => {
+        state.player.gender = e.target.value;
+        renderEquipModal();
+      };
+      document.getElementById('btnRotatePreview').onclick = () => {
+        state.ui.previewDirIdx = (state.ui.previewDirIdx + 1) % 4;
+        renderEquipPreviewCanvas();
+      };
+      document.getElementById('btnWalkPreview').onclick = (e) => {
+        state.ui.previewWalk = !state.ui.previewWalk;
+        e.target.textContent = `歩行:${state.ui.previewWalk ? 'ON' : 'OFF'}`;
+      };
+
+      // 戦闘コマンド
+      document.getElementById('btnBattleAtk').onclick = () => battleAction('attack');
+      document.getElementById('btnBattleDef').onclick = () => battleAction('defend');
+      document.getElementById('btnBattleRun').onclick = () => battleAction('run');
+      document.getElementById('btnBattleMagic').onclick = () => {
+        const bar = document.getElementById('battleSubBar');
+        bar.innerHTML = '';
+        state.player.spells.forEach(spId => {
+          const sp = SPELL_DEFS[spId];
+          if (!sp) return;
+          const btn = document.createElement('button');
+          btn.className = 'btn-mini';
+          btn.textContent = `${sp.name} (MP${sp.mp})`;
+          btn.onclick = () => battleAction('magic', spId);
+          bar.appendChild(btn);
+        });
+        bar.style.display = 'flex';
+      };
+      document.getElementById('btnBattleItem').onclick = () => {
+        const bar = document.getElementById('battleSubBar');
+        bar.innerHTML = '';
+        for (const id of ['hp_potion', 'mp_potion']) {
+          const cnt = state.player.items[id] || 0;
+          if (cnt <= 0) continue;
+          const btn = document.createElement('button');
+          btn.className = 'btn-mini';
+          btn.textContent = `${ITEM_DEFS[id].name} ×${cnt}`;
+          btn.onclick = () => battleAction('item', id);
+          bar.appendChild(btn);
+        }
+        if (!bar.children.length) {
+          bar.innerHTML = '<span style="font-size:11px; color:#94a3b8;">使えるどうぐがありません</span>';
+        }
+        bar.style.display = 'flex';
+      };
+
+      // 魔法の地図ピン設置
+      document.getElementById('worldMapCanvas').onclick = (e) => {
+        const rect = e.target.getBoundingClientRect();
+        const x = clamp(Math.floor(((e.clientX - rect.left) / rect.width) * WORLD_W), 0, WORLD_W - 1);
+        const y = clamp(Math.floor(((e.clientY - rect.top) / rect.height) * WORLD_H), 0, WORLD_H - 1);
+        state.pin = { x, y };
+        document.getElementById('mapPinInfo').textContent = `ピン: (${x}, ${y})`;
+        renderWorldMapModal();
+      };
+
+      // グリッドマッパー操作
+      document.getElementById('selMapperGrid').onchange = (e) => {
+        state.tileMapCfg.grid = Number(e.target.value);
+        saveTileMapConfig();
+        rebuildMapTilesFromConfig();
+      };
+      document.getElementById('rangeMapperInset').oninput = (e) => {
+        state.tileMapCfg.inset = Number(e.target.value) / 100;
+        saveTileMapConfig();
+        rebuildMapTilesFromConfig();
+      };
+      document.getElementById('btnPreset4x4').onclick = () => {
+        state.tileMapCfg = JSON.parse(JSON.stringify(TILE_PRESETS.grid4));
+        saveTileMapConfig();
+        rebuildMapTilesFromConfig();
+        document.getElementById('mapperStatusMsg').textContent = '4×4 地形プリセットを適用しました！';
+      };
+      document.getElementById('btnPreset10x10').onclick = () => {
+        state.tileMapCfg = JSON.parse(JSON.stringify(TILE_PRESETS.grid10));
+        saveTileMapConfig();
+        rebuildMapTilesFromConfig();
+        document.getElementById('mapperStatusMsg').textContent = '10×10 プリセットに戻しました！';
+      };
+      document.getElementById('mapperCanvas').onclick = (e) => {
+        const rect = e.target.getBoundingClientRect();
+        const grid = state.tileMapCfg.grid || 10;
+        const col = clamp(Math.floor(((e.clientX - rect.left) / rect.width) * grid), 0, grid - 1);
+        const row = clamp(Math.floor(((e.clientY - rect.top) / rect.height) * grid), 0, grid - 1);
+        const slot = state.tileMapCfg.slots[state.ui.mapperSelectedSlot];
+        if (slot) {
+          slot.col = col;
+          slot.row = row;
+          saveTileMapConfig();
+          rebuildMapTilesFromConfig();
+          document.getElementById('mapperStatusMsg').textContent = `${TILE_SLOT_LABELS[state.ui.mapperSelectedSlot]} を (${col}, ${row}) に設定しました！`;
+        }
+      };
+      document.getElementById('btnExportTileCfg').onclick = () => {
+        const inp = document.getElementById('inputTileCfgJson');
+        inp.value = JSON.stringify(state.tileMapCfg);
+        inp.select();
+        try { document.execCommand('copy'); } catch (_) {}
+        document.getElementById('mapperStatusMsg').textContent = '設定JSONをコピーしました！';
+      };
+      document.getElementById('btnImportTileCfg').onclick = () => {
+        try {
+          const parsed = JSON.parse(document.getElementById('inputTileCfgJson').value);
+          if (parsed && parsed.grid && parsed.slots) {
+            state.tileMapCfg = parsed;
+            saveTileMapConfig();
+            rebuildMapTilesFromConfig();
+            document.getElementById('mapperStatusMsg').textContent = '設定JSONを読み込みました！';
+          }
+        } catch (_) {
+          document.getElementById('mapperStatusMsg').textContent = 'JSON形式が正しくありません。';
+        }
+      };
+
+      // セーブ操作
+      document.getElementById('btnSaveLocal').onclick = () => {
+        try {
+          localStorage.setItem(SAVE_KEY, JSON.stringify({ player: state.player }));
+          document.getElementById('saveStatusMsg').textContent = 'ブラウザにセーブしました！';
+        } catch (_) {
+          document.getElementById('saveStatusMsg').textContent = 'セーブに失敗しました。';
+        }
+      };
+      document.getElementById('btnLoadLocal').onclick = () => {
+        try {
+          const raw = localStorage.getItem(SAVE_KEY);
+          if (!raw) { document.getElementById('saveStatusMsg').textContent = '保存データが見つかりません。'; return; }
+          applySaveData(JSON.parse(raw));
+          document.getElementById('saveStatusMsg').textContent = 'セーブデータをロードしました！';
+        } catch (_) {
+          document.getElementById('saveStatusMsg').textContent = 'ロードに失敗しました。';
+        }
+      };
+      document.getElementById('btnExportJson').onclick = () => {
+        const area = document.getElementById('saveJsonArea');
+        area.value = encodeSaveBase64({ player: state.player });
+        area.select();
+        try { document.execCommand('copy'); } catch (_) {}
+        document.getElementById('saveStatusMsg').textContent = 'Base64移行コードを出力・コピーしました！';
+      };
+      document.getElementById('btnImportJson').onclick = () => {
+        try {
+          const parsed = decodeSaveBase64(document.getElementById('saveJsonArea').value);
+          applySaveData(parsed);
+          document.getElementById('saveStatusMsg').textContent = '移行コードからデータを復元しました！';
+        } catch (_) {
+          document.getElementById('saveStatusMsg').textContent = '移行コードの形式が正しくありません。';
+        }
+      };
+
+      document.querySelectorAll('.dpad-btn[data-dir]').forEach(btn => {
+        const d = btn.dataset.dir;
+        const on = (e) => { e.preventDefault(); state.keys[d] = true; };
+        const off = (e) => { e.preventDefault(); state.keys[d] = false; };
+        btn.addEventListener('mousedown', on);
+        btn.addEventListener('mouseup', off);
+        btn.addEventListener('mouseleave', off);
+        btn.addEventListener('touchstart', on, { passive: false });
+        btn.addEventListener('touchend', off, { passive: false });
+      });
+      document.getElementById('dpadCenter').onclick = () => interact();
+
+      window.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        const k = e.key.toLowerCase();
+        if (k === 'arrowup' || k === 'w') { e.preventDefault(); state.keys.up = true; }
+        else if (k === 'arrowdown' || k === 's') { e.preventDefault(); state.keys.down = true; }
+        else if (k === 'arrowleft' || k === 'a') { e.preventDefault(); state.keys.left = true; }
+        else if (k === 'arrowright' || k === 'd') { e.preventDefault(); state.keys.right = true; }
+        else if (k === 'enter' || k === ' ') { e.preventDefault(); interact(); }
+        else if (k === 'escape') { closeAllModals(); closeDialog(); }
+        else if (k === 'm') { if (state.ui.activeModal === 'menu') closeAllModals(); else openModal('menu'); }
+        else if (k === 'tab') { e.preventDefault(); if (state.ui.activeModal === 'map') closeAllModals(); else openModal('map'); }
+        else if (k === 'i') { if (state.ui.activeModal === 'assets') closeAllModals(); else openModal('assets'); }
+        else if (k === 'g') { if (state.ui.activeModal === 'mapper') closeAllModals(); else openModal('mapper'); }
+      });
+      window.addEventListener('keyup', (e) => {
+        const k = e.key.toLowerCase();
+        if (k === 'arrowup' || k === 'w') state.keys.up = false;
+        else if (k === 'arrowdown' || k === 's') state.keys.down = false;
+        else if (k === 'arrowleft' || k === 'a') state.keys.left = false;
+        else if (k === 'arrowright' || k === 'd') state.keys.right = false;
+      });
+    }
+
+    function gameLoop() {
+      state.animTick++;
+
+      if (state.player.moving) {
+        state.player.moveProg += 0.14;
+        if (state.player.moveProg >= 1) {
+          state.player.moving = false;
+          onStepComplete();
+        } else {
+          const t = state.player.moveProg;
+          if (state.mode === 'world') {
+            state.player.rx = state.player.fromX + (state.player.toX - state.player.fromX) * t;
+            state.player.ry = state.player.fromY + (state.player.toY - state.player.fromY) * t;
+          } else if (state.mode === 'dungeon') {
+            state.dungeon.rx = state.dungeon.fromX + (state.dungeon.toX - state.dungeon.fromX) * t;
+            state.dungeon.ry = state.dungeon.fromY + (state.dungeon.toY - state.dungeon.fromY) * t;
+          } else {
+            state.local.rx = state.local.fromX + (state.local.toX - state.local.fromX) * t;
+            state.local.ry = state.local.fromY + (state.local.toY - state.local.fromY) * t;
+          }
+        }
+      } else if (!state.ui.activeModal && !state.dialog.active && !state.battle.active) {
+        if (state.keys.up) tryStartMove(0, -1, 'up');
+        else if (state.keys.down) tryStartMove(0, 1, 'down');
+        else if (state.keys.left) tryStartMove(-1, 0, 'left');
+        else if (state.keys.right) tryStartMove(1, 0, 'right');
+      }
+
+      updateLocalNpcs();
+      renderGame();
+      renderEquipPreviewCanvas();
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.onload = function () {
+      loadSavedTileMapConfig();
+      initWorld();
+      initCapitalMap();
+      bindEvents();
+      updateHud();
+      bootstrapAssets();
+      loadExternalBattleModule();
+      gameLoop();
+    };
+  </script>
+</body>
+</html>
