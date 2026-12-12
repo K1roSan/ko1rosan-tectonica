@@ -597,13 +597,6 @@
       border-radius: 6px;
     }
 
-    #battleEnemyCanvas {
-      width: 124px;
-      height: 124px;
-      image-rendering: pixelated;
-      transition: transform 0.12s ease;
-    }
-
     #battleLog {
       height: 82px;
       overflow-y: auto;
@@ -1151,7 +1144,6 @@
           castle:      { col: 6, row: 8, w: 2, h: 2, darkBg: false }
         }
       },
-      // 先ほど生成した4x4地形シート（map_terrain_4x4.jpg）完全対応プリセット
       grid4: {
         grid: 4,
         inset: 0.03,
@@ -1223,15 +1215,15 @@
     };
 
     const ARMOR_DEFS = {
-      traveler_cloth: { id: 'traveler_cloth', name: '旅人の服',       outfit: 'traveler', def: 2,  filter: 'none', iconIdx: 5 },
-      iron_knight:    { id: 'iron_knight',    name: '鉄の騎士鎧',     outfit: 'knight',   def: 6,  filter: 'none', iconIdx: 4 },
-      gold_paladin:   { id: 'gold_paladin',   name: '黄金の聖鎧',     outfit: 'knight',   def: 10, filter: 'sepia(0.8) saturate(2.8) hue-rotate(-10deg) brightness(1.06)', iconIdx: 4 },
-      dark_knight:    { id: 'dark_knight',    name: '漆黒の魔鎧',     outfit: 'knight',   def: 12, filter: 'brightness(0.55) contrast(1.35) saturate(1.4) hue-rotate(220deg)', iconIdx: 4 },
-      forest_mage:    { id: 'forest_mage',    name: '翠緑の魔導ローブ', outfit: 'mage',   def: 4,  filter: 'none', iconIdx: 5 },
-      crimson_mage:   { id: 'crimson_mage',   name: '紅蓮の魔導ローブ', outfit: 'mage',   def: 6,  filter: 'hue-rotate(-115deg) saturate(1.85) brightness(1.05)', iconIdx: 5 },
-      frost_mage:     { id: 'frost_mage',     name: '蒼氷の魔導ローブ', outfit: 'mage',   def: 6,  filter: 'hue-rotate(95deg) saturate(1.5) brightness(1.08)', iconIdx: 5 },
-      forest_ranger:  { id: 'forest_ranger',  name: '森人の軽装鎧',   outfit: 'ranger',   def: 5,  filter: 'none', iconIdx: 4 },
-      mithril_ranger: { id: 'mithril_ranger', name: 'ミスリル軽装鎧', outfit: 'ranger',   def: 9,  filter: 'hue-rotate(105deg) saturate(0.75) brightness(1.22)', iconIdx: 4 }
+      traveler_cloth: { id: 'traveler_cloth', name: '旅人の服',         outfit: 'traveler', def: 2,  filter: 'none', iconIdx: 5 },
+      iron_knight:    { id: 'iron_knight',    name: '鉄の騎士鎧',       outfit: 'knight',   def: 6,  filter: 'none', iconIdx: 4 },
+      gold_paladin:   { id: 'gold_paladin',   name: '黄金の聖鎧',       outfit: 'knight',   def: 10, filter: 'sepia(0.8) saturate(2.8) hue-rotate(-10deg) brightness(1.06)', iconIdx: 4 },
+      dark_knight:    { id: 'dark_knight',    name: '漆黒の魔鎧',       outfit: 'knight',   def: 12, filter: 'brightness(0.55) contrast(1.35) saturate(1.4) hue-rotate(220deg)', iconIdx: 4 },
+      forest_mage:    { id: 'forest_mage',    name: '翠緑の魔導ローブ', outfit: 'mage',     def: 4,  filter: 'none', iconIdx: 5 },
+      crimson_mage:   { id: 'crimson_mage',   name: '紅蓮の魔導ローブ', outfit: 'mage',     def: 6,  filter: 'hue-rotate(-115deg) saturate(1.85) brightness(1.05)', iconIdx: 5 },
+      frost_mage:     { id: 'frost_mage',     name: '蒼氷の魔導ローブ', outfit: 'mage',     def: 6,  filter: 'hue-rotate(95deg) saturate(1.5) brightness(1.08)', iconIdx: 5 },
+      forest_ranger:  { id: 'forest_ranger',  name: '森人の軽装鎧',     outfit: 'ranger',   def: 5,  filter: 'none', iconIdx: 4 },
+      mithril_ranger: { id: 'mithril_ranger', name: 'ミスリル軽装鎧',   outfit: 'ranger',   def: 9,  filter: 'hue-rotate(105deg) saturate(0.75) brightness(1.22)', iconIdx: 4 }
     };
 
     const SPELL_DEFS = {
@@ -1280,7 +1272,6 @@
       { id: 'q3', title: '迷宮深層の調査', target: 7, rewardCopper: 600, rewardSp: 12 }
     ];
 
-    // ダンジョン各階の1対1階段ペア定義（B1F下り(16,16) ⇄ B2F上り(16,16)、B2F下り(3,16) ⇄ B3F上り(3,16)）
     const DUNGEON_STAIR_LINKS = {
       1: { up: { x: 3,  y: 3  }, upSpawn: { x: 3,  y: 4  }, down: { x: 16, y: 16 }, downSpawn: { x: 15, y: 16 } },
       2: { up: { x: 16, y: 16 }, upSpawn: { x: 15, y: 16 }, down: { x: 3,  y: 16 }, downSpawn: { x: 4,  y: 16 } },
@@ -1288,7 +1279,1514 @@
     };
 
     // =========================================================================
-    // 9. 32bitモンスター対応 ターン制戦闘システム（js/battle_3ds.js 連携）
+    // 2. ゲーム状態管理 (State) & ユーティリティ
+    // =========================================================================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+
+    const state = {
+      mode: 'local', // 'local' | 'world' | 'dungeon'
+      animTick: 0,
+      keys: { up: false, down: false, left: false, right: false },
+      tileMapCfg: JSON.parse(JSON.stringify(TILE_PRESETS.grid4)),
+      player: {
+        wx: 32, wy: 32,
+        rx: 32, ry: 32,
+        fromX: 32, fromY: 32,
+        toX: 32, toY: 32,
+        moving: false,
+        moveProg: 0,
+        dir: 'down',
+        stepToggle: false,
+        hp: 100, maxHp: 100,
+        mp: 50, maxMp: 50,
+        copper: 250,
+        sp: 10,
+        tick: 0,
+        safeSteps: 6,
+        encGauge: 0,
+        race: 'human',
+        gender: 'male',
+        armorId: 'traveler_cloth',
+        weaponId: 'steel_sword',
+        durability: { steel_sword: 100, oak_staff: 100, hunter_bow: 100 },
+        items: { hp_potion: 3, mp_potion: 2, iron_ore: 2, spellbook: 1, treasure_key: 1, lantern: 1, map_scroll: 1 },
+        spells: ['fireball', 'heal', 'blizzard'],
+        mastery: {
+          sword: { label: '剣術', val: 1.0, peak: 1.0, lastTick: 0 },
+          staff: { label: '杖術', val: 1.0, peak: 1.0, lastTick: 0 },
+          bow:   { label: '弓術', val: 1.0, peak: 1.0, lastTick: 0 },
+          fire:  { label: '攻撃魔法', val: 1.0, peak: 1.0, lastTick: 0 },
+          heal:  { label: '回復魔法', val: 1.0, peak: 1.0, lastTick: 0 }
+        },
+        questIdx: 0,
+        questKills: 0,
+        bridges: {},
+        openedChests: {}
+      },
+      world: [],
+      pois: [],
+      pin: null,
+      local: {
+        name: '王都アエテルナ',
+        x: 17, y: 24,
+        rx: 17, ry: 24,
+        fromX: 17, fromY: 24,
+        toX: 17, toY: 24,
+        map: [],
+        objs: [],
+        npcs: []
+      },
+      dungeon: {
+        name: '古龍の洞窟',
+        floor: 1,
+        x: 3, y: 4,
+        rx: 3, ry: 4,
+        fromX: 3, fromY: 4,
+        toX: 3, toY: 4,
+        size: 20,
+        map: [],
+        objs: []
+      },
+      assets: {
+        mapReady: false,
+        mapImg: null,
+        tiles: {},
+        objReady: false,
+        objTiles: {},
+        townReady: false,
+        townTiles: {},
+        dungeonReady: false,
+        dungeonTiles: {},
+        charReady: false,
+        charLayout: '6x4',
+        charFrames: {},
+        monReady: false,
+        monSprites: [],
+        itemReady: false,
+        itemSprites: [],
+        itemUrls: []
+      },
+      dialog: { active: false, speaker: '', text: '', choices: [], onClose: null },
+      battle: { active: false, enemy: null, enemyHp: 0, enemyMaxHp: 0, defending: false, busy: false },
+      ui: {
+        activeModal: null,
+        previewDirIdx: 0,
+        previewWalk: true,
+        mapperSelectedSlot: 'grass1'
+      }
+    };
+
+    function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+
+    function clearKeys() {
+      state.keys.up = false;
+      state.keys.down = false;
+      state.keys.left = false;
+      state.keys.right = false;
+    }
+
+    function formatCoinsHtml(copper) {
+      const gold = Math.floor(copper / 10000);
+      const rem1 = copper % 10000;
+      const silver = Math.floor(rem1 / 100);
+      const cop = rem1 % 100;
+      if (state.assets.itemReady && state.assets.itemUrls[10]) {
+        return `<img class="inline-icon" src="${state.assets.itemUrls[12]}">${gold} <img class="inline-icon" src="${state.assets.itemUrls[11]}">${silver} <img class="inline-icon" src="${state.assets.itemUrls[10]}">${cop}`;
+      }
+      return `金${gold} 銀${silver} 銅${cop}`;
+    }
+
+    function getWeaponPowerFactor(wId) {
+      const dur = state.player.durability[wId] ?? 100;
+      return dur <= 0 ? 0.7 : 1.0;
+    }
+
+    function trainMastery(skillKey, amount) {
+      const m = state.player.mastery[skillKey];
+      if (!m) return;
+      const rustBonus = m.val < m.peak ? 2.0 : 1.0;
+      m.val = Math.min(20, +(m.val + amount * rustBonus).toFixed(2));
+      if (m.val > m.peak) m.peak = m.val;
+      m.lastTick = state.player.tick;
+    }
+
+    // =========================================================================
+    // 3. IndexedDB & 7シート画像アセット自動ローダー＋背景透過
+    // =========================================================================
+    const IDB_NAME = 'AetherTectonicaAssetsDB_v2';
+    const IDB_STORE = 'blobs';
+    let lastCharImg = null;
+    let lastCharLabel = '';
+
+    function openAssetsDb() {
+      return new Promise((resolve) => {
+        if (!window.indexedDB) return resolve(null);
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    async function idbGetBlob(key) {
+      const db = await openAssetsDb();
+      if (!db) return null;
+      return new Promise((resolve) => {
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const req = tx.objectStore(IDB_STORE).get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    async function idbPutBlob(key, blob) {
+      const db = await openAssetsDb();
+      if (!db) return;
+      return new Promise((resolve) => {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(blob, key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    }
+
+    async function idbClearAll() {
+      const db = await openAssetsDb();
+      if (!db) return;
+      return new Promise((resolve) => {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).clear();
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    }
+
+    function loadSavedTileMapConfig() {
+      try {
+        const raw = localStorage.getItem(TILE_CFG_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.grid && parsed.slots) state.tileMapCfg = parsed;
+        }
+      } catch (_) {}
+    }
+
+    function saveTileMapConfig() {
+      try { localStorage.setItem(TILE_CFG_KEY, JSON.stringify(state.tileMapCfg)); } catch (_) {}
+    }
+
+    function sliceGridCell(img, cols, rows, col, row, wCells = 1, hCells = 1, insetRatio = 0.02) {
+      const cw = img.width / cols;
+      const ch = img.height / rows;
+      const padX = cw * insetRatio;
+      const padY = ch * insetRatio;
+      const sx = col * cw + padX;
+      const sy = row * ch + padY;
+      const sw = cw * wCells - padX * 2;
+      const sh = ch * hCells - padY * 2;
+      const c = document.createElement('canvas');
+      c.width = Math.max(16, Math.round(sw));
+      c.height = Math.max(16, Math.round(sh));
+      const g = c.getContext('2d');
+      g.imageSmoothingEnabled = false;
+      g.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+      return c;
+    }
+
+    // 外周フラッドフィル透過（白・市松模様・黒背景を綺麗に抜く）
+    function removeOuterSampledBg(canvasObj, mode = 'light') {
+      const w = canvasObj.width, h = canvasObj.height;
+      const g = canvasObj.getContext('2d');
+      const imgData = g.getImageData(0, 0, w, h);
+      const d = imgData.data;
+      const visited = new Uint8Array(w * h);
+      const q = new Int32Array(w * h);
+      let head = 0, tail = 0;
+
+      const isBgPixel = (idx) => {
+        const r = d[idx], gr = d[idx + 1], b = d[idx + 2], a = d[idx + 3];
+        if (a < 20) return true;
+        if (mode === 'dark') {
+          return r < 34 && gr < 34 && b < 38;
+        }
+        // 白〜薄グレーの市松模様背景判定
+        const maxC = Math.max(r, gr, b);
+        const minC = Math.min(r, gr, b);
+        return maxC > 185 && (maxC - minC) < 22;
+      };
+
+      const push = (x, y) => {
+        if (x < 0 || y < 0 || x >= w || y >= h) return;
+        const p = y * w + x;
+        if (visited[p]) return;
+        visited[p] = 1;
+        if (isBgPixel(p * 4)) q[tail++] = p;
+      };
+
+      for (let x = 0; x < w; x++) { push(x, 0); push(x, h - 1); }
+      for (let y = 0; y < h; y++) { push(0, y); push(w - 1, y); }
+
+      while (head < tail) {
+        const p = q[head++];
+        d[p * 4 + 3] = 0;
+        const x = p % w, y = (p / w) | 0;
+        push(x - 1, y); push(x + 1, y); push(x, y - 1); push(x, y + 1);
+      }
+      g.putImageData(imgData, 0, 0);
+      return canvasObj;
+    }
+
+    function rebuildMapTilesFromConfig() {
+      const img = state.assets.mapImg;
+      if (!img) return;
+      const cfg = state.tileMapCfg;
+      const grid = cfg.grid || 4;
+      const inset = cfg.inset ?? 0.03;
+      const out = {};
+      for (const [key, s] of Object.entries(cfg.slots)) {
+        const cell = sliceGridCell(img, grid, grid, s.col, s.row, s.w || 1, s.h || 1, inset);
+        out[key] = s.darkBg ? removeOuterSampledBg(cell, 'dark') : cell;
+      }
+      state.assets.tiles = out;
+      if (state.ui.activeModal === 'mapper') renderMapperModal();
+    }
+
+    function processMapTileset(img, label) {
+      state.assets.mapImg = img;
+      // アスペクト比やサイズに関わらず、現在選択中のグリッド規格で切り出し
+      rebuildMapTilesFromConfig();
+      state.assets.mapReady = true;
+      setAssetStatus('map', `読込済: ${label}`);
+    }
+
+    function processObjectTileset(img, label) {
+      const keys = [
+        ['village', 'townHouse', 'castle', 'tavern'],
+        ['cave', 'dungeonGate', 'desertShrine', 'snowFort'],
+        ['well', 'fountain', 'gate', 'watchtower'],
+        ['bridgeWood', 'bridgeStone', 'chest', 'chestOpen']
+      ];
+      const out = {};
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          const cell = sliceGridCell(img, 4, 4, c, r, 1, 1, 0.02);
+          out[keys[r][c]] = removeOuterSampledBg(cell, 'light');
+        }
+      }
+      state.assets.objTiles = out;
+      state.assets.objReady = true;
+      setAssetStatus('obj', `読込済: ${label}`);
+    }
+
+    function processTownTileset(img, label) {
+      const out = {};
+      out.brickFloor = sliceGridCell(img, 10, 10, 2, 7, 1, 1, 0.02);
+      out.stoneRoad  = sliceGridCell(img, 10, 10, 4, 2, 1, 1, 0.02);
+      out.fountain   = removeOuterSampledBg(sliceGridCell(img, 10, 10, 0, 4, 1, 1, 0.02), 'light');
+      out.lamp       = removeOuterSampledBg(sliceGridCell(img, 10, 10, 1, 5, 1, 1, 0.02), 'light');
+      out.stallRed   = removeOuterSampledBg(sliceGridCell(img, 10, 10, 1, 3, 1, 1, 0.02), 'light');
+      out.stallBlue  = removeOuterSampledBg(sliceGridCell(img, 10, 10, 3, 3, 1, 1, 0.02), 'light');
+      out.wagon      = removeOuterSampledBg(sliceGridCell(img, 10, 10, 6, 5, 1, 1, 0.02), 'light');
+      out.armorStand = removeOuterSampledBg(sliceGridCell(img, 10, 10, 7, 6, 1, 1, 0.02), 'light');
+      out.swordRack  = removeOuterSampledBg(sliceGridCell(img, 10, 10, 8, 5, 1, 1, 0.02), 'light');
+      out.barrel     = removeOuterSampledBg(sliceGridCell(img, 10, 10, 2, 8, 1, 1, 0.02), 'light');
+      out.bookshelf  = sliceGridCell(img, 10, 10, 4, 8, 1, 1, 0.02);
+      out.bedBlue    = sliceGridCell(img, 10, 10, 5, 9, 1, 1, 0.02);
+      out.bedRed     = sliceGridCell(img, 10, 10, 7, 9, 1, 1, 0.02);
+      state.assets.townTiles = out;
+      state.assets.townReady = true;
+      setAssetStatus('town', `読込済: ${label}`);
+    }
+
+    function processDungeonTileset(img, label) {
+      const out = {};
+      out.stoneFloor = sliceGridCell(img, 10, 10, 2, 2, 1, 1, 0.02);
+      out.brickFloor = sliceGridCell(img, 10, 10, 4, 3, 1, 1, 0.02);
+      out.wallTorch  = sliceGridCell(img, 10, 10, 4, 5, 1, 1, 0.02);
+      out.wallPlain  = sliceGridCell(img, 10, 10, 5, 5, 1, 1, 0.02);
+      out.stairDown  = sliceGridCell(img, 10, 10, 4, 1, 1, 1, 0.02);
+      out.stairUp    = sliceGridCell(img, 10, 10, 6, 2, 1, 1, 0.02);
+      out.magicHeal  = removeOuterSampledBg(sliceGridCell(img, 10, 10, 1, 6, 1, 1, 0.02), 'dark');
+      out.magicWarp  = removeOuterSampledBg(sliceGridCell(img, 10, 10, 3, 6, 1, 1, 0.02), 'dark');
+      out.slimePool  = sliceGridCell(img, 10, 10, 7, 4, 1, 1, 0.02);
+      out.lavaPool   = sliceGridCell(img, 10, 10, 9, 3, 1, 1, 0.02);
+      state.assets.dungeonTiles = out;
+      state.assets.dungeonReady = true;
+      setAssetStatus('dungeon', `読込済: ${label}`);
+    }
+
+    function processCharSheet(img, label) {
+      lastCharImg = img;
+      lastCharLabel = label;
+      const layout = state.assets.charLayout;
+      const cols = layout === '4x4' ? 4 : 6;
+      const outfits = ['traveler', 'knight', 'mage', 'ranger'];
+      const frames = {};
+      for (let r = 0; r < 4; r++) {
+        frames[outfits[r]] = [];
+        for (let c = 0; c < cols; c++) {
+          const cell = sliceGridCell(img, cols, 4, c, r, 1, 1, 0.01);
+          frames[outfits[r]].push(removeOuterSampledBg(cell, 'light'));
+        }
+      }
+      state.assets.charFrames = frames;
+      state.assets.charReady = true;
+      setAssetStatus('char', `読込済: ${label}`);
+    }
+
+    function processMonsterSheet(img, label) {
+      const list = [];
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          const cell = sliceGridCell(img, 4, 4, c, r, 1, 1, 0.01);
+          list.push(removeOuterSampledBg(cell, 'light'));
+        }
+      }
+      state.assets.monSprites = list;
+      state.assets.monReady = true;
+      setAssetStatus('mon', `読込済: ${label}`);
+    }
+
+    function processItemSheet(img, label) {
+      const list = [];
+      const urls = [];
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          const cell = removeOuterSampledBg(sliceGridCell(img, 4, 4, c, r, 1, 1, 0.02), 'light');
+          list.push(cell);
+          urls.push(cell.toDataURL('image/png'));
+        }
+      }
+      state.assets.itemSprites = list;
+      state.assets.itemUrls = urls;
+      state.assets.itemReady = true;
+      setAssetStatus('item', `読込済: ${label}`);
+      updateHud();
+    }
+
+    function setAssetStatus(type, msg) {
+      const el = document.getElementById(`${type}AssetStatus`);
+      if (el) {
+        el.textContent = msg;
+        el.style.color = '#4ade80';
+      }
+    }
+
+    function handleLoadedImage(img, type, label) {
+      const prevEl = document.getElementById(`${type}DropPreview`);
+      if (prevEl) {
+        prevEl.src = img.src;
+        prevEl.style.display = 'block';
+      }
+      if (type === 'map') processMapTileset(img, label);
+      else if (type === 'obj') processObjectTileset(img, label);
+      else if (type === 'town') processTownTileset(img, label);
+      else if (type === 'dungeon') processDungeonTileset(img, label);
+      else if (type === 'char') processCharSheet(img, label);
+      else if (type === 'mon') processMonsterSheet(img, label);
+      else if (type === 'item') processItemSheet(img, label);
+    }
+
+    async function loadImageFromBlob(blob, type, label, persist = false) {
+      if (persist) {
+        await idbPutBlob(ASSET_MANIFEST[type].idbKey, blob);
+      }
+      return new Promise((resolve) => {
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => {
+          handleLoadedImage(img, type, label);
+          resolve(true);
+        };
+        img.onerror = () => resolve(false);
+        img.src = url;
+      });
+    }
+
+    async function fetchAndLoadAsset(urls, type, label) {
+      for (const u of urls) {
+        try {
+          const res = await fetch(u, { cache: 'no-cache' });
+          if (!res.ok) continue;
+          const blob = await res.blob();
+          const ok = await loadImageFromBlob(blob, type, label, true);
+          if (ok) return true;
+        } catch (_) {}
+      }
+      return false;
+    }
+
+    async function loadAssetsFromGithub(forceNetwork = false) {
+      const baseInput = document.getElementById('inputGithubBase');
+      let base = (baseInput?.value || localStorage.getItem(GITHUB_BASE_KEY) || DEFAULT_GITHUB_BASE).trim();
+      if (!base.endsWith('/')) base += '/';
+      localStorage.setItem(GITHUB_BASE_KEY, base);
+      const ghStatus = document.getElementById('githubStatus');
+      if (ghStatus) ghStatus.textContent = 'GitHubからアセットを取得中...';
+
+      let okCount = 0;
+      for (const [type, meta] of Object.entries(ASSET_MANIFEST)) {
+        if (!forceNetwork) {
+          const cached = await idbGetBlob(meta.idbKey);
+          if (cached && await loadImageFromBlob(cached, type, 'キャッシュ読込', false)) {
+            okCount++;
+            continue;
+          }
+        }
+        const candidates = [
+          ...meta.relPaths,
+          ...meta.ghPaths.map(p => base + p)
+        ];
+        const ok = await fetchAndLoadAsset(candidates, type, 'GitHub連携');
+        if (ok) okCount++;
+        else {
+          const el = document.getElementById(`${type}AssetStatus`);
+          if (el) {
+            el.textContent = '未配置（プロシージャル描画）';
+            el.style.color = '#94a3b8';
+          }
+        }
+      }
+      if (ghStatus) ghStatus.textContent = `7シート中 ${okCount} シートの連携が完了しました！`;
+    }
+
+    async function bootstrapAssets() {
+      const savedBase = localStorage.getItem(GITHUB_BASE_KEY);
+      if (savedBase) {
+        const inp = document.getElementById('inputGithubBase');
+        if (inp) inp.value = savedBase;
+      }
+      await loadAssetsFromGithub(false);
+    }
+
+    // =========================================================================
+    // 4. ワールド生成・プレートテクトニクス・街・地下ダンジョン構築
+    // =========================================================================
+    function isWaterBiome(b) {
+      return b === 'deepSea' || b === 'shallowSea' || b === 'river';
+    }
+
+    function initWorld() {
+      state.world = [];
+      for (let y = 0; y < WORLD_H; y++) {
+        const row = [];
+        for (let x = 0; x < WORLD_W; x++) {
+          const nx = (x - 32) / 26;
+          const ny = (y - 32) / 26;
+          const dist = Math.hypot(nx, ny);
+          const ridge = Math.sin(x * 0.21) * Math.cos(y * 0.19) * 0.28 + Math.sin((x + y) * 0.13) * 0.18;
+          const elev = clamp(0.88 - dist * 0.68 + ridge, 0.05, 1.0);
+          const moist = clamp(0.55 + Math.cos(x * 0.16 - y * 0.14) * 0.35, 0.05, 1.0);
+          const temp = clamp(0.65 - (y / WORLD_H) * 0.45 + Math.sin(x * 0.1) * 0.15, 0.05, 1.0);
+          row.push({ elev, moist, temp, biome: 'grass', bridge: null });
+        }
+        state.world.push(row);
+      }
+
+      state.pois = [
+        { type: 'capital', name: '王都アエテルナ', x: 32, y: 32 },
+        { type: 'village', name: '辺境の村オルガ', x: 22, y: 26 },
+        { type: 'village', name: '港町ソル',       x: 41, y: 37 },
+        { type: 'cave',    name: '古龍の洞窟',     x: 36, y: 26 },
+        { type: 'cave',    name: '忘却の地下迷宮', x: 24, y: 40 }
+      ];
+
+      // POI周辺は平地に整地
+      for (const poi of state.pois) {
+        for (let dy = -2; dy <= 2; dy++) {
+          for (let dx = -2; dx <= 2; dx++) {
+            const wx = poi.x + dx, wy = poi.y + dy;
+            if (state.world[wy]?.[wx]) {
+              state.world[wy][wx].elev = 0.52;
+              state.world[wy][wx].moist = 0.55;
+            }
+          }
+        }
+      }
+      recomputeBiomes();
+    }
+
+    function recomputeBiomes() {
+      for (let y = 0; y < WORLD_H; y++) {
+        for (let x = 0; x < WORLD_W; x++) {
+          const c = state.world[y][x];
+          if (c.elev < 0.24) c.biome = 'deepSea';
+          else if (c.elev < 0.34) c.biome = 'shallowSea';
+          else if (c.elev > 0.86) c.biome = c.temp > 0.62 ? 'volcano' : 'snow';
+          else if (c.elev > 0.74) c.biome = 'mountain';
+          else if (c.moist < 0.32) c.biome = 'desert';
+          else if (c.moist > 0.64) c.biome = 'forest';
+          else c.biome = 'grass';
+          c.bridge = null;
+        }
+      }
+
+      // 河川形成（中央の山脈から南東へ流れる川）
+      let rx = 28, ry = 18;
+      for (let step = 0; step < 32; step++) {
+        if (state.world[ry]?.[rx]) {
+          const isPoi = state.pois.some(p => Math.abs(p.x - rx) <= 2 && Math.abs(p.y - ry) <= 2);
+          if (!isPoi && state.world[ry][rx].elev >= 0.34) {
+            state.world[ry][rx].biome = 'river';
+          }
+        }
+        if (step % 2 === 0) rx++; else ry++;
+      }
+
+      // プレイヤーが建設した橋を反映
+      for (const [key, bType] of Object.entries(state.player.bridges || {})) {
+        const [bx, by] = key.split(',').map(Number);
+        if (state.world[by]?.[bx]) {
+          state.world[by][bx].bridge = bType;
+        }
+      }
+    }
+
+    function advanceWorldTick() {
+      const p = state.player;
+      p.tick++;
+
+      // 熟練度の放置減衰（10 Tick以上未使用でゆっくり低下）
+      for (const m of Object.values(p.mastery)) {
+        if (p.tick - m.lastTick > 10) {
+          const floorVal = Math.max(1.0, +(m.peak * 0.3).toFixed(2));
+          if (m.val > floorVal) {
+            m.val = Math.max(floorVal, +(m.val - 0.02).toFixed(2));
+          }
+        }
+      }
+
+      // 25 Tickごとに視界外（画面外）限定の地殻変動
+      if (p.tick % 25 === 0) {
+        const camX = clamp(p.wx - Math.floor(VIEW_W / 2), 0, WORLD_W - VIEW_W);
+        const camY = clamp(p.wy - Math.floor(VIEW_H / 2), 0, WORLD_H - VIEW_H);
+        for (let i = 0; i < 6; i++) {
+          const tx = Math.floor(Math.random() * WORLD_W);
+          const ty = Math.floor(Math.random() * WORLD_H);
+          const inView = tx >= camX - 1 && tx <= camX + VIEW_W + 1 && ty >= camY - 1 && ty <= camY + VIEW_H + 1;
+          const nearPoi = state.pois.some(poi => Math.abs(poi.x - tx) <= 3 && Math.abs(poi.y - ty) <= 3);
+          if (!inView && !nearPoi && state.world[ty]?.[tx]) {
+            state.world[ty][tx].elev = clamp(state.world[ty][tx].elev + (Math.random() - 0.48) * 0.14, 0.1, 0.96);
+          }
+        }
+        recomputeBiomes();
+      }
+    }
+
+    // 王都アエテルナ（36x36 ドラクエ風オープン建築＋王宮）
+    function initCapitalMap() {
+      const S = LOCAL_SIZE;
+      const map = Array.from({ length: S }, () => Array(S).fill('grass'));
+      const objs = [];
+      const addObj = (type, x, y, passable = false) => objs.push({ type, x, y, passable });
+
+      // 外堀と外周城壁
+      for (let y = 0; y < S; y++) {
+        for (let x = 0; x < S; x++) {
+          if (x === 0 || y === 0 || x === S - 1 || y === S - 1) map[y][x] = 'wall';
+          else if (x === 1 || y === 1 || x === S - 2 || y === S - 2) map[y][x] = 'moat';
+          else if (x === 2 || y === 2 || x === S - 3 || y === S - 3) map[y][x] = 'wall';
+        }
+      }
+
+      // 南の正面大門＆お堀の石橋
+      for (let x = 16; x <= 19; x++) {
+        map[S - 3][x] = 'road';
+        map[S - 2][x] = 'road';
+        map[S - 1][x] = 'exit';
+        addObj('stoneBridgeV', x, S - 2, true);
+      }
+      addObj('gateArch', 16, S - 3, true);
+      addObj('gateArch', 19, S - 3, true);
+
+      // 中央大通り＆環状石畳＆赤レンガ噴水広場
+      for (let y = 13; y <= S - 4; y++) {
+        for (let x = 16; x <= 19; x++) map[y][x] = 'road';
+      }
+      for (let x = 4; x <= S - 5; x++) {
+        map[19][x] = 'road';
+        map[20][x] = 'road';
+      }
+      for (let y = 18; y <= 23; y++) {
+        for (let x = 15; x <= 20; x++) map[y][x] = 'brick';
+      }
+      addObj('fountain', 17, 20, false);
+
+      // 内堀（y=12）と王宮への石橋
+      for (let x = 3; x <= S - 4; x++) map[12][x] = 'moat';
+      for (let x = 16; x <= 19; x++) {
+        map[12][x] = 'road';
+        addObj('stoneBridgeV', x, 12, true);
+      }
+
+      // 北の王宮（y=3..11, x=6..29）
+      for (let y = 3; y <= 11; y++) {
+        for (let x = 6; x <= 29; x++) {
+          if (y === 3 || y === 11 || x === 6 || x === 29) map[y][x] = 'wall';
+          else map[y][x] = 'stone';
+        }
+      }
+      map[11][17] = 'road';
+      map[11][18] = 'road';
+      // 玉座の間（赤絨毯）
+      for (let y = 4; y <= 10; y++) {
+        for (let x = 14; x <= 21; x++) map[y][x] = 'carpet';
+      }
+      // 王宮西翼・宝物庫（通路付きで確実に到達可能）
+      for (let y = 3; y <= 11; y++) map[y][11] = 'wall';
+      map[8][11] = 'stone';
+      map[9][11] = 'stone';
+      addObj('chest', 8, 5, false);
+      addObj('chest', 8, 7, false);
+      addObj('torch', 13, 5, false);
+      addObj('torch', 22, 5, false);
+      addObj('torch', 13, 9, false);
+      addObj('torch', 22, 9, false);
+
+      // ドラクエ風オープン建築（歩いて中に入れる4施設）
+      const buildRoom = (rx, ry, rw, rh, doorX, doorY) => {
+        for (let y = ry; y < ry + rh; y++) {
+          for (let x = rx; x < rx + rw; x++) {
+            if (y === ry || y === ry + rh - 1 || x === rx || x === rx + rw - 1) map[y][x] = 'wall';
+            else map[y][x] = 'wood';
+          }
+        }
+        map[doorY][doorX] = 'wood';
+      };
+
+      // 北西: 鍛冶工房 (x=4..12, y=13..18)
+      buildRoom(4, 13, 9, 6, 8, 18);
+      for (let x = 5; x <= 11; x++) map[15][x] = 'counter';
+      addObj('armorStand', 6, 14, false);
+      addObj('swordRack', 10, 14, false);
+
+      // 南西: ギルド酒場 (x=4..12, y=22..29)
+      buildRoom(4, 22, 9, 8, 8, 22);
+      for (let x = 5; x <= 11; x++) map[26][x] = 'counter';
+      addObj('barrel', 5, 28, false);
+      addObj('barrel', 6, 28, false);
+      addObj('stallRed', 10, 24, false);
+
+      // 北東: 魔導書店 (x=23..31, y=13..18)
+      buildRoom(23, 13, 9, 6, 27, 18);
+      for (let x = 24; x <= 30; x++) map[15][x] = 'counter';
+      addObj('bookshelf', 24, 14, false);
+      addObj('bookshelf', 25, 14, false);
+      addObj('chest', 30, 14, false);
+
+      // 南東: 冒険者の宿屋 (x=23..31, y=22..29)
+      buildRoom(23, 22, 9, 8, 27, 22);
+      for (let x = 24; x <= 30; x++) map[25][x] = 'counter';
+      addObj('bedBlue', 24, 27, false);
+      addObj('bedRed', 30, 27, false);
+
+      // 広場周辺の露店・街灯・幌馬車
+      addObj('stallRed', 14, 16, false);
+      addObj('stallBlue', 21, 16, false);
+      addObj('wagon', 14, 25, false);
+      addObj('lamp', 15, 18, false);
+      addObj('lamp', 20, 18, false);
+      addObj('lamp', 15, 23, false);
+      addObj('lamp', 20, 23, false);
+
+      state.local.map = map;
+      state.local.objs = objs;
+      state.local.npcs = [
+        {
+          id: 'king', name: 'アエテルナ国王', outfit: 'knight', dir: 'down', x: 17, y: 5, rx: 17, ry: 5, wander: false,
+          talk: () => {
+            state.player.hp = state.player.maxHp;
+            state.player.mp = state.player.maxMp;
+            updateHud();
+            showDialog('アエテルナ国王', 'おお、よくぞ参った若き冒険者よ！\nこの「流転の大地」は絶えず姿を変え、古の迷宮が各地に口を開けている。\nそなたの旅路に王国の加護を授けよう！（HP・MPが全回復した！）');
+          }
+        },
+        {
+          id: 'smith', name: '鍛冶師バルド', outfit: 'knight', dir: 'down', x: 8, y: 14, rx: 8, ry: 14, wander: false,
+          talk: () => {
+            const w = WEAPON_DEFS[state.player.weaponId];
+            showDialog('鍛冶師バルド', `いらっしゃい！今の武器「${w.name}」の耐久度は ${state.player.durability[w.id] ?? 100}/100 だ。\n銅貨30枚と鉄鉱石1個で完璧に鍛え直すぞ！`, [
+              {
+                label: '武器を修理する (銅貨30 + 鉄鉱石1)',
+                action: () => {
+                  if (state.player.copper < 30 || (state.player.items.iron_ore || 0) < 1) {
+                    showDialog('鍛冶師バルド', 'おっと、銅貨か鉄鉱石が足りないようだな。');
+                    return;
+                  }
+                  state.player.copper -= 30;
+                  state.player.items.iron_ore--;
+                  state.player.durability[w.id] = 100;
+                  updateHud();
+                  showDialog('鍛冶師バルド', `よしきた！「${w.name}」の耐久度が100%に回復したぞ！`);
+                }
+              },
+              { label: 'やめておく', action: () => closeDialog() }
+            ]);
+          }
+        },
+        {
+          id: 'guild', name: 'ギルド受付嬢リナ', outfit: 'ranger', dir: 'up', x: 8, y: 27, rx: 8, ry: 27, wander: false,
+          talk: () => {
+            const q = QUEST_LIST[state.player.questIdx % QUEST_LIST.length];
+            if (state.player.questKills >= q.target) {
+              state.player.copper += q.rewardCopper;
+              state.player.sp += q.rewardSp;
+              state.player.questIdx++;
+              state.player.questKills = 0;
+              updateHud();
+              showDialog('ギルド受付嬢リナ', `依頼「${q.title}」の達成おめでとうございます！\n報酬として銅貨${q.rewardCopper}枚と ${q.rewardSp}SP をお受け取りください！`);
+            } else {
+              showDialog('ギルド受付嬢リナ', `現在の依頼は「${q.title}」です。\n魔物をあと ${q.target - state.player.questKills} 体討伐して報告してくださいね！`);
+            }
+          }
+        },
+        {
+          id: 'mage_shop', name: '魔導書店員セリア', outfit: 'mage', dir: 'down', x: 27, y: 14, rx: 27, ry: 14, wander: false,
+          talk: () => {
+            showDialog('魔導書店員セリア', 'いらっしゃいませ。旅の必需品を取り揃えていますよ。', [
+              {
+                label: 'HPポーション購入 (銅貨40)',
+                action: () => {
+                  if (state.player.copper < 40) return showDialog('魔導書店員セリア', '銅貨が足りないようです。');
+                  state.player.copper -= 40;
+                  state.player.items.hp_potion = (state.player.items.hp_potion || 0) + 1;
+                  updateHud();
+                  showDialog('魔導書店員セリア', 'HPポーションを1個お買い上げありがとうございます！');
+                }
+              },
+              {
+                label: 'MPポーション購入 (銅貨50)',
+                action: () => {
+                  if (state.player.copper < 50) return showDialog('魔導書店員セリア', '銅貨が足りないようです。');
+                  state.player.copper -= 50;
+                  state.player.items.mp_potion = (state.player.items.mp_potion || 0) + 1;
+                  updateHud();
+                  showDialog('魔導書店員セリア', 'MPポーションを1個お買い上げありがとうございます！');
+                }
+              },
+              { label: 'やめておく', action: () => closeDialog() }
+            ]);
+          }
+        },
+        {
+          id: 'innkeeper', name: '宿屋主人ガルド', outfit: 'traveler', dir: 'up', x: 27, y: 26, rx: 27, ry: 26, wander: false,
+          talk: () => {
+            showDialog('宿屋主人ガルド', '一晩銅貨20枚でぐっすり休めるよ。泊まっていくかい？', [
+              {
+                label: '宿泊する (銅貨20)',
+                action: () => {
+                  if (state.player.copper < 20) return showDialog('宿屋主人ガルド', '宿代が足りないようだね。');
+                  state.player.copper -= 20;
+                  state.player.hp = state.player.maxHp;
+                  state.player.mp = state.player.maxMp;
+                  updateHud();
+                  showDialog('宿屋主人ガルド', 'おはよう！HPとMPが全快したぞ。気をつけてな！');
+                }
+              },
+              { label: 'やめておく', action: () => closeDialog() }
+            ]);
+          }
+        },
+        {
+          id: 'carpenter', name: '大工の棟梁', outfit: 'traveler', dir: 'left', x: 20, y: 21, rx: 20, ry: 21, wander: true,
+          talk: () => showDialog('大工の棟梁', '外のフィールドで川に阻まれたら、川岸で「しらべる [Enter]」を押してみな！\n銅貨50枚と鉄鉱石1個で好きな場所に木の橋を架けられるぞ！')
+        },
+        {
+          id: 'scholar', name: '地質学者メア', outfit: 'mage', dir: 'right', x: 15, y: 21, rx: 15, ry: 21, wander: true,
+          talk: () => showDialog('地質学者メア', 'この世界は25 Tickごとにあなたの視界の外で地殻変動が起きています。\nたまに魔法の地図 [Tab] を開いて地形の変化を確かめてみてください！')
+        }
+      ];
+    }
+
+    function enterDungeon(name) {
+      state.mode = 'dungeon';
+      state.dungeon.name = name || '古龍の洞窟';
+      buildDungeonFloor(1, 'up');
+      updateHud();
+      showDialog(state.dungeon.name, `${state.dungeon.name} B1F へ足を踏み入れた…`);
+    }
+
+    function buildDungeonFloor(floor, fromDir) {
+      const S = 20;
+      state.dungeon.floor = floor;
+      state.dungeon.size = S;
+      const map = Array.from({ length: S }, () => Array(S).fill('floor'));
+      const objs = [];
+
+      for (let y = 0; y < S; y++) {
+        for (let x = 0; x < S; x++) {
+          if (x === 0 || y === 0 || x === S - 1 || y === S - 1) map[y][x] = 'wall';
+        }
+      }
+      // 迷宮の壁と危険床
+      for (let x = 2; x <= 13; x++) map[6][x] = 'wall';
+      for (let x = 6; x <= 17; x++) map[12][x] = 'wall';
+      if (floor >= 2) {
+        map[9][8] = 'slime'; map[9][9] = 'slime'; map[10][8] = 'slime';
+      }
+      if (floor >= 3) {
+        map[4][12] = 'lava'; map[4][13] = 'lava'; map[5][13] = 'lava';
+      }
+
+      const links = DUNGEON_STAIR_LINKS[floor];
+      if (links.up) objs.push({ type: 'stairUp', x: links.up.x, y: links.up.y, passable: true });
+      if (links.down) objs.push({ type: 'stairDown', x: links.down.x, y: links.down.y, passable: true });
+      if (links.warp) objs.push({ type: 'magicWarp', x: links.warp.x, y: links.warp.y, passable: true });
+
+      objs.push({ type: 'magicHeal', x: 10, y: 3, passable: true });
+      objs.push({ type: 'chest', id: `d_${floor}_1`, x: 16, y: 9, passable: false });
+      objs.push({ type: 'chest', id: `d_${floor}_2`, x: 4,  y: 9, passable: false });
+
+      const spawn = fromDir === 'down' ? links.downSpawn : links.upSpawn;
+      state.dungeon.x = spawn.x;
+      state.dungeon.y = spawn.y;
+      state.dungeon.rx = spawn.x;
+      state.dungeon.ry = spawn.y;
+      state.dungeon.map = map;
+      state.dungeon.objs = objs;
+      state.player.safeSteps = 5;
+    }
+
+    // =========================================================================
+    // 5. 描画エンジン（ワールド・王都・ダンジョン・キャラクター）
+    // =========================================================================
+    function drawCharacterSprite(g, px, py, outfit, dir, walkAnim, size = TILE_PX, filterCss = 'none') {
+      g.save();
+      if (filterCss && filterCss !== 'none') g.filter = filterCss;
+
+      if (state.assets.charReady && state.assets.charFrames?.[outfit]) {
+        const frames = state.assets.charFrames[outfit];
+        const step = walkAnim ? (Math.floor(state.animTick / 10) % 2) : 0;
+        if (state.assets.charLayout === '4x4') {
+          const rowMap = { down: 0, left: 1, right: 2, up: 3 };
+          const idx = (rowMap[dir] ?? 0) * 1 + step;
+          const spr = frames[idx % frames.length];
+          if (spr) {
+            g.drawImage(spr, px, py - size * 0.14, size, size * 1.14);
+            g.restore();
+            return;
+          }
+        } else {
+          // 6x4配列: [0,1]=下歩行, [2,3]=右歩行(左は反転), [4,5]=上歩行
+          let frameIdx = step;
+          let flipX = false;
+          if (dir === 'right') frameIdx = 2 + step;
+          else if (dir === 'left') { frameIdx = 2 + step; flipX = true; }
+          else if (dir === 'up') frameIdx = 4 + step;
+
+          const spr = frames[frameIdx] || frames[0];
+          if (spr) {
+            if (flipX) {
+              g.translate(px + size, py - size * 0.14);
+              g.scale(-1, 1);
+              g.drawImage(spr, 0, 0, size, size * 1.14);
+            } else {
+              g.drawImage(spr, px, py - size * 0.14, size, size * 1.14);
+            }
+            g.restore();
+            return;
+          }
+        }
+      }
+
+      // フォールバック歩行ドットキャラ
+      const colors = { traveler: '#3b82f6', knight: '#cbd5e1', mage: '#10b981', ranger: '#84cc16' };
+      g.fillStyle = 'rgba(0,0,0,0.35)';
+      g.beginPath();
+      g.ellipse(px + size * 0.5, py + size * 0.88, size * 0.28, size * 0.12, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = colors[outfit] || '#3b82f6';
+      g.fillRect(px + size * 0.28, py + size * 0.36, size * 0.44, size * 0.44);
+      g.fillStyle = '#fde68a';
+      g.beginPath();
+      g.arc(px + size * 0.5, py + size * 0.26, size * 0.18, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+    }
+
+    function drawWorldTile(x, y, sx, sy) {
+      const cell = state.world[y][x];
+      const b = cell.biome;
+      const hash = (x * 37 + y * 17) % 100;
+
+      if (state.assets.mapReady && state.assets.tiles.grass1) {
+        const t = state.assets.tiles;
+        let baseTile = t.grass1;
+        if (b === 'grass') baseTile = hash < 15 ? t.grass2 : t.grass1;
+        else if (b === 'forest') baseTile = hash < 30 ? t.forestEdge : t.forestDeep;
+        else if (b === 'desert') baseTile = hash < 18 ? t.desert2 : t.desert1;
+        else if (b === 'deepSea') baseTile = t.deepSea;
+        else if (b === 'shallowSea') baseTile = t.shallowSea;
+        else if (b === 'river') baseTile = t.riverWater;
+        else if (b === 'mountain') baseTile = t.mountain;
+        else if (b === 'snow') baseTile = t.snowMt;
+        else if (b === 'volcano') baseTile = t.volcano;
+
+        // 山・雪山・火山の下地には草原または荒地を敷く
+        if (b === 'mountain' || b === 'snow' || b === 'volcano') {
+          ctx.drawImage(b === 'volcano' ? t.desert2 : t.grass1, sx, sy, TILE_PX, TILE_PX);
+        }
+        ctx.drawImage(baseTile, sx, sy, TILE_PX, TILE_PX);
+      } else {
+        const cols = {
+          deepSea: '#1e3a8a', shallowSea: '#2563eb', river: '#38bdf8',
+          grass: '#4d8b31', forest: '#166534', desert: '#d97706',
+          mountain: '#78716c', snow: '#e2e8f0', volcano: '#991b1b'
+        };
+        ctx.fillStyle = cols[b] || '#4d8b31';
+        ctx.fillRect(sx, sy, TILE_PX, TILE_PX);
+      }
+
+      // 水辺の柔らかい縁取り
+      if (!isWaterBiome(b)) {
+        ctx.fillStyle = 'rgba(219, 234, 254, 0.35)';
+        if (y > 0 && isWaterBiome(state.world[y - 1][x].biome)) ctx.fillRect(sx, sy, TILE_PX, 3);
+        if (y < WORLD_H - 1 && isWaterBiome(state.world[y + 1][x].biome)) ctx.fillRect(sx, sy + TILE_PX - 3, TILE_PX, 3);
+        if (x > 0 && isWaterBiome(state.world[y][x - 1].biome)) ctx.fillRect(sx, sy, 3, TILE_PX);
+        if (x < WORLD_W - 1 && isWaterBiome(state.world[y][x + 1].biome)) ctx.fillRect(sx + TILE_PX - 3, sy, 3, TILE_PX);
+      }
+
+      // 建設された橋
+      if (cell.bridge) {
+        if (state.assets.objReady && state.assets.objTiles[cell.bridge]) {
+          ctx.drawImage(state.assets.objTiles[cell.bridge], sx, sy, TILE_PX, TILE_PX);
+        } else {
+          ctx.fillStyle = cell.bridge === 'bridgeStone' ? '#cbd5e1' : '#92400e';
+          ctx.fillRect(sx + 2, sy + 6, TILE_PX - 4, TILE_PX - 12);
+        }
+      }
+    }
+
+    function drawWorldPoi(poi, sx, sy) {
+      if (state.assets.objReady && state.assets.objTiles[poi.type]) {
+        const spr = state.assets.objTiles[poi.type];
+        if (poi.type === 'capital') {
+          ctx.drawImage(spr, sx - TILE_PX * 0.45, sy - TILE_PX * 0.75, TILE_PX * 1.9, TILE_PX * 1.85);
+        } else {
+          ctx.drawImage(spr, sx - TILE_PX * 0.15, sy - TILE_PX * 0.25, TILE_PX * 1.3, TILE_PX * 1.3);
+        }
+        return;
+      }
+      ctx.fillStyle = poi.type === 'capital' ? '#fbbf24' : (poi.type === 'cave' ? '#7e22ce' : '#ea580c');
+      ctx.fillRect(sx + 4, sy + 4, TILE_PX - 8, TILE_PX - 8);
+    }
+
+    function drawLocalGround(type, x, y, sx, sy) {
+      const tt = state.assets.townTiles;
+      if (type === 'grass') {
+        if (state.assets.mapReady && state.assets.tiles.grass1) {
+          ctx.drawImage(state.assets.tiles.grass1, sx, sy, TILE_PX, TILE_PX);
+        } else {
+          ctx.fillStyle = '#3f7d20';
+          ctx.fillRect(sx, sy, TILE_PX, TILE_PX);
+        }
+      } else if (type === 'road' || type === 'exit' || type === 'stone') {
+        if (state.assets.townReady && tt.stoneRoad) {
+          ctx.drawImage(tt.stoneRoad, sx, sy, TILE_PX, TILE_PX);
+        } else {
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillRect(sx, sy, TILE_PX, TILE_PX);
+        }
+      } else if (type === 'brick') {
+        if (state.assets.townReady && tt.brickFloor) {
+          ctx.drawImage(tt.brickFloor, sx, sy, TILE_PX, TILE_PX);
+        } else {
+          ctx.fillStyle = '#b45309';
+          ctx.fillRect(sx, sy, TILE_PX, TILE_PX);
+        }
+      } else if (type === 'carpet') {
+        ctx.fillStyle = '#b91c1c';
+        ctx.fillRect(sx, sy, TILE_PX, TILE_PX);
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2;
+        if (state.local.map[y - 1]?.[x] !== 'carpet') { ctx.beginPath(); ctx.moveTo(sx, sy + 1); ctx.lineTo(sx + TILE_PX, sy + 1); ctx.stroke(); }
+        if (state.local.map[y + 1]?.[x] !== 'carpet') { ctx.beginPath(); ctx.moveTo(sx, sy + TILE_PX - 1); ctx.lineTo(sx + TILE_PX, sy + TILE_PX - 1); ctx.stroke(); }
+        if (state.local.map[y]?.[x - 1] !== 'carpet') { ctx.beginPath(); ctx.moveTo(sx + 1, sy); ctx.lineTo(sx + 1, sy + TILE_PX); ctx.stroke(); }
+        if (state.local.map[y]?.[x + 1] !== 'carpet') { ctx.beginPath(); ctx.moveTo(sx + TILE_PX - 1, sy); ctx.lineTo(sx + TILE_PX - 1, sy + TILE_PX); ctx.stroke(); }
+      } else if (type === 'wood' || type === 'counter') {
+        // ドラクエ風フローリング床
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(sx, sy, TILE_PX, TILE_PX);
+        ctx.fillStyle = '#b45309';
+        ctx.fillRect(sx + 1, sy + 1, TILE_PX - 2, TILE_PX / 2 - 2);
+        ctx.fillRect(sx + 1, sy + TILE_PX / 2 + 1, TILE_PX - 2, TILE_PX / 2 - 2);
+        if (type === 'counter') {
+          ctx.fillStyle = '#fde68a';
+          ctx.fillRect(sx, sy + 6, TILE_PX, TILE_PX - 12);
+          ctx.strokeStyle = '#78350f';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(sx + 1, sy + 7, TILE_PX - 2, TILE_PX - 14);
+        }
+      } else if (type === 'moat') {
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(sx, sy, TILE_PX, TILE_PX);
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.35)';
+        const wave = Math.sin(state.animTick * 0.08 + x) * 3;
+        ctx.fillRect(sx + 6 + wave, sy + 14, 18, 3);
+      } else if (type === 'wall') {
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(sx, sy, TILE_PX, TILE_PX);
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(sx + 2, sy + 2, TILE_PX - 4, TILE_PX * 0.65);
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(sx + 0.5, sy + 0.5, TILE_PX - 1, TILE_PX - 1);
+      }
+    }
+
+    function drawLocalObject(obj, sx, sy) {
+      const tt = state.assets.townTiles;
+      const ot = state.assets.objTiles;
+      if (obj.type === 'chest' || obj.type === 'chestOpen') {
+        const opened = obj.type === 'chestOpen' || state.player.openedChests[`cap_${obj.x}_${obj.y}`];
+        const key = opened ? 'chestOpen' : 'chest';
+        if (state.assets.objReady && ot[key]) {
+          ctx.drawImage(ot[key], sx + 2, sy + 2, TILE_PX - 4, TILE_PX - 4);
+        } else {
+          ctx.fillStyle = opened ? '#78350f' : '#f59e0b';
+          ctx.fillRect(sx + 6, sy + 10, TILE_PX - 12, TILE_PX - 16);
+        }
+        return;
+      }
+      if (obj.type === 'stoneBridgeV') {
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(sx + 2, sy, TILE_PX - 4, TILE_PX);
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(sx, sy, 4, TILE_PX);
+        ctx.fillRect(sx + TILE_PX - 4, sy, 4, TILE_PX);
+        return;
+      }
+      if (obj.type === 'gateArch') {
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(sx, sy, TILE_PX, TILE_PX);
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(sx + 14, sy + 8, 12, 16);
+        return;
+      }
+      if (obj.type === 'torch') {
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(sx + 17, sy + 16, 6, 18);
+        ctx.fillStyle = (Math.floor(state.animTick / 6) % 2 === 0) ? '#f97316' : '#fde047';
+        ctx.beginPath();
+        ctx.arc(sx + 20, sy + 13, 7, 0, Math.PI * 2);
+        ctx.fill();
+        return;
+      }
+      if (state.assets.townReady && tt[obj.type]) {
+        ctx.drawImage(tt[obj.type], sx, sy, TILE_PX, TILE_PX);
+      } else {
+        ctx.fillStyle = '#d97706';
+        ctx.fillRect(sx + 6, sy + 6, TILE_PX - 12, TILE_PX - 12);
+      }
+    }
+
+    function drawDungeonTile(type, x, y, sx, sy) {
+      const dt = state.assets.dungeonTiles;
+      if (type === 'wall') {
+        if (state.assets.dungeonReady && dt.wallPlain) {
+          const spr = ((x + y) % 4 === 0 && dt.wallTorch) ? dt.wallTorch : dt.wallPlain;
+          ctx.drawImage(spr, sx, sy, TILE_PX, TILE_PX);
+        } else {
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(sx, sy, TILE_PX, TILE_PX);
+        }
+      } else if (type === 'slime') {
+        if (state.assets.dungeonReady && dt.slimePool) ctx.drawImage(dt.slimePool, sx, sy, TILE_PX, TILE_PX);
+        else { ctx.fillStyle = '#65a30d'; ctx.fillRect(sx, sy, TILE_PX, TILE_PX); }
+      } else if (type === 'lava') {
+        if (state.assets.dungeonReady && dt.lavaPool) ctx.drawImage(dt.lavaPool, sx, sy, TILE_PX, TILE_PX);
+        else { ctx.fillStyle = '#dc2626'; ctx.fillRect(sx, sy, TILE_PX, TILE_PX); }
+      } else {
+        if (state.assets.dungeonReady && dt.stoneFloor) ctx.drawImage(dt.stoneFloor, sx, sy, TILE_PX, TILE_PX);
+        else { ctx.fillStyle = '#334155'; ctx.fillRect(sx, sy, TILE_PX, TILE_PX); }
+      }
+    }
+
+    function drawDungeonObject(obj, sx, sy) {
+      const dt = state.assets.dungeonTiles;
+      const ot = state.assets.objTiles;
+      if (obj.type === 'chest' || obj.type === 'chestOpen') {
+        const opened = obj.type === 'chestOpen' || state.player.openedChests[obj.id];
+        const key = opened ? 'chestOpen' : 'chest';
+        if (state.assets.objReady && ot[key]) {
+          ctx.drawImage(ot[key], sx + 2, sy + 2, TILE_PX - 4, TILE_PX - 4);
+        } else {
+          ctx.fillStyle = opened ? '#78350f' : '#fbbf24';
+          ctx.fillRect(sx + 6, sy + 10, TILE_PX - 12, TILE_PX - 16);
+        }
+        return;
+      }
+      if (state.assets.dungeonReady && dt[obj.type]) {
+        ctx.drawImage(dt[obj.type], sx, sy, TILE_PX, TILE_PX);
+      } else {
+        ctx.fillStyle = obj.type === 'stairUp' ? '#38bdf8' : (obj.type === 'stairDown' ? '#f59e0b' : '#c084fc');
+        ctx.fillRect(sx + 6, sy + 6, TILE_PX - 12, TILE_PX - 12);
+      }
+    }
+
+    function renderGame() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const pArmor = ARMOR_DEFS[state.player.armorId] || ARMOR_DEFS.traveler_cloth;
+
+      if (state.mode === 'world') {
+        const camX = clamp(state.player.rx - VIEW_W / 2, 0, WORLD_W - VIEW_W);
+        const camY = clamp(state.player.ry - VIEW_H / 2, 0, WORLD_H - VIEW_H);
+        const startX = Math.floor(camX), endX = Math.min(WORLD_W - 1, Math.ceil(camX + VIEW_W));
+        const startY = Math.floor(camY), endY = Math.min(WORLD_H - 1, Math.ceil(camY + VIEW_H));
+
+        for (let y = startY; y <= endY; y++) {
+          for (let x = startX; x <= endX; x++) {
+            drawWorldTile(x, y, (x - camX) * TILE_PX, (y - camY) * TILE_PX);
+          }
+        }
+        for (const poi of state.pois) {
+          drawWorldPoi(poi, (poi.x - camX) * TILE_PX, (poi.y - camY) * TILE_PX);
+        }
+        drawCharacterSprite(ctx, (state.player.rx - camX) * TILE_PX, (state.player.ry - camY) * TILE_PX, pArmor.outfit, state.player.dir, state.player.moving, TILE_PX, pArmor.filter);
+      } else if (state.mode === 'local') {
+        const S = LOCAL_SIZE;
+        const camX = clamp(state.local.rx - VIEW_W / 2, 0, S - VIEW_W);
+        const camY = clamp(state.local.ry - VIEW_H / 2, 0, S - VIEW_H);
+        const startX = Math.floor(camX), endX = Math.min(S - 1, Math.ceil(camX + VIEW_W));
+        const startY = Math.floor(camY), endY = Math.min(S - 1, Math.ceil(camY + VIEW_H));
+
+        for (let y = startY; y <= endY; y++) {
+          for (let x = startX; x <= endX; x++) {
+            drawLocalGround(state.local.map[y][x], x, y, (x - camX) * TILE_PX, (y - camY) * TILE_PX);
+          }
+        }
+        for (const obj of state.local.objs) {
+          drawLocalObject(obj, (obj.x - camX) * TILE_PX, (obj.y - camY) * TILE_PX);
+        }
+        for (const npc of state.local.npcs) {
+          drawCharacterSprite(ctx, (npc.rx - camX) * TILE_PX, (npc.ry - camY) * TILE_PX, npc.outfit, npc.dir, npc.moving, TILE_PX, 'none');
+        }
+        drawCharacterSprite(ctx, (state.local.rx - camX) * TILE_PX, (state.local.ry - camY) * TILE_PX, pArmor.outfit, state.player.dir, state.player.moving, TILE_PX, pArmor.filter);
+      } else if (state.mode === 'dungeon') {
+        const S = state.dungeon.size;
+        const camX = clamp(state.dungeon.rx - VIEW_W / 2, 0, S - VIEW_W);
+        const camY = clamp(state.dungeon.ry - VIEW_H / 2, 0, S - VIEW_H);
+        for (let y = 0; y < S; y++) {
+          for (let x = 0; x < S; x++) {
+            drawDungeonTile(state.dungeon.map[y][x], x, y, (x - camX) * TILE_PX, (y - camY) * TILE_PX);
+          }
+        }
+        for (const obj of state.dungeon.objs) {
+          drawDungeonObject(obj, (obj.x - camX) * TILE_PX, (obj.y - camY) * TILE_PX);
+        }
+        drawCharacterSprite(ctx, (state.dungeon.rx - camX) * TILE_PX, (state.dungeon.ry - camY) * TILE_PX, pArmor.outfit, state.player.dir, state.player.moving, TILE_PX, pArmor.filter);
+      }
+    }
+
+    // =========================================================================
+    // 6. 移動・衝突判定・NPC自律歩行・会話・架橋
+    // =========================================================================
+    function showDialog(speaker, text, choices = [], onClose = null) {
+      clearKeys();
+      state.dialog = { active: true, speaker, text, choices, onClose };
+      document.getElementById('dialog-speaker').textContent = speaker;
+      document.getElementById('dialog-text').textContent = text;
+      const boxChoices = document.getElementById('dialog-choices');
+      boxChoices.innerHTML = '';
+      choices.forEach(ch => {
+        const btn = document.createElement('button');
+        btn.className = 'hud-btn gold';
+        btn.textContent = ch.label;
+        btn.onclick = () => ch.action();
+        boxChoices.appendChild(btn);
+      });
+      document.getElementById('dialog-hint').style.display = choices.length ? 'none' : 'block';
+      document.getElementById('dialog-box').classList.add('active');
+    }
+
+    function closeDialog() {
+      const cb = state.dialog.onClose;
+      state.dialog = { active: false, speaker: '', text: '', choices: [], onClose: null };
+      document.getElementById('dialog-box').classList.remove('active');
+      if (cb) cb();
+    }
+
+    function updateLocalNpcs() {
+      if (state.mode !== 'local' || state.dialog.active || state.ui.activeModal) return;
+      for (const npc of state.local.npcs) {
+        if (!npc.wander) continue;
+        if (npc.moving) {
+          npc.moveProg += 0.08;
+          if (npc.moveProg >= 1) {
+            npc.moving = false;
+            npc.x = npc.toX; npc.y = npc.toY;
+            npc.rx = npc.x; npc.ry = npc.y;
+          } else {
+            npc.rx = npc.fromX + (npc.toX - npc.fromX) * npc.moveProg;
+            npc.ry = npc.fromY + (npc.toY - npc.fromY) * npc.moveProg;
+          }
+        } else if (Math.random() < 0.015) {
+          const dirs = [{ dx: 0, dy: -1, d: 'up' }, { dx: 0, dy: 1, d: 'down' }, { dx: -1, dy: 0, d: 'left' }, { dx: 1, dy: 0, d: 'right' }];
+          const pick = dirs[Math.floor(Math.random() * dirs.length)];
+          const nx = npc.x + pick.dx, ny = npc.y + pick.dy;
+          npc.dir = pick.d;
+          const tile = state.local.map[ny]?.[nx];
+          const blockedObj = state.local.objs.some(o => o.x === nx && o.y === ny && !o.passable);
+          const blockedNpc = state.local.npcs.some(n => n !== npc && n.x === nx && n.y === ny);
+          const blockedPlayer = state.local.x === nx && state.local.y === ny;
+          if ((tile === 'road' || tile === 'brick') && !blockedObj && !blockedNpc && !blockedPlayer) {
+            npc.fromX = npc.x; npc.fromY = npc.y;
+            npc.toX = nx; npc.toY = ny;
+            npc.moving = true; npc.moveProg = 0;
+          }
+        }
+      }
+    }
+
+    function tryStartMove(dx, dy, dir) {
+      state.player.dir = dir;
+      if (state.mode === 'world') {
+        const nx = state.player.wx + dx, ny = state.player.wy + dy;
+        const cell = state.world[ny]?.[nx];
+        if (!cell) return;
+        const blocked = isWaterBiome(cell.biome) && !cell.bridge;
+        const highMt = (cell.biome === 'snow' || cell.biome === 'volcano') && !state.pois.some(p => p.x === nx && p.y === ny);
+        if (blocked || highMt) return;
+        state.player.fromX = state.player.wx; state.player.fromY = state.player.wy;
+        state.player.toX = nx; state.player.toY = ny;
+        state.player.moving = true; state.player.moveProg = 0;
+      } else if (state.mode === 'local') {
+        const nx = state.local.x + dx, ny = state.local.y + dy;
+        const tile = state.local.map[ny]?.[nx];
+        if (!tile || tile === 'wall' || tile === 'moat' || tile === 'counter') return;
+        if (state.local.objs.some(o => o.x === nx && o.y === ny && !o.passable)) return;
+        if (state.local.npcs.some(n => n.x === nx && n.y === ny)) return;
+        state.player.fromX = state.local.x; state.player.fromY = state.local.y;
+        state.player.toX = nx; state.player.toY = ny;
+        state.player.moving = true; state.player.moveProg = 0;
+      } else if (state.mode === 'dungeon') {
+        const nx = state.dungeon.x + dx, ny = state.dungeon.y + dy;
+        const tile = state.dungeon.map[ny]?.[nx];
+        if (!tile || tile === 'wall') return;
+        if (state.dungeon.objs.some(o => o.x === nx && o.y === ny && !o.passable)) return;
+        state.player.fromX = state.dungeon.x; state.player.fromY = state.dungeon.y;
+        state.player.toX = nx; state.player.toY = ny;
+        state.player.moving = true; state.player.moveProg = 0;
+      }
+    }
+
+    function onStepComplete() {
+      if (state.mode === 'world') {
+        state.player.wx = state.player.toX; state.player.wy = state.player.toY;
+        state.player.rx = state.player.wx; state.player.ry = state.player.wy;
+        advanceWorldTick();
+        updateHud();
+
+        // POIチェック
+        const poi = state.pois.find(p => p.x === state.player.wx && p.y === state.player.wy);
+        if (poi) {
+          clearKeys();
+          if (poi.type === 'capital') {
+            state.mode = 'local';
+            state.local.x = 17; state.local.y = 32;
+            state.local.rx = 17; state.local.ry = 32;
+            updateHud();
+            return;
+          } else if (poi.type === 'village') {
+            state.player.hp = state.player.maxHp;
+            state.player.mp = state.player.maxMp;
+            updateHud();
+            showDialog(poi.name, `${poi.name} の宿で休息をとった。HP・MPが全回復した！`);
+            return;
+          } else if (poi.type === 'cave') {
+            enterDungeon(poi.name);
+            return;
+          }
+        }
+
+        // 連続エンカウント防止（安全地帯＆安全歩数＋蓄積ゲージ）
+        const nearSafe = state.pois.some(p => Math.abs(p.x - state.player.wx) <= 2 && Math.abs(p.y - state.player.wy) <= 2);
+        if (nearSafe) return;
+        if (state.player.safeSteps > 0) {
+          state.player.safeSteps--;
+          return;
+        }
+        const biome = state.world[state.player.wy][state.player.wx].biome;
+        const rate = biome === 'forest' ? 16 : (biome === 'desert' || biome === 'mountain' ? 14 : 11);
+        state.player.encGauge += rate + Math.floor(Math.random() * 8);
+        if (state.player.encGauge >= 100) {
+          startBattle();
+        }
+      } else if (state.mode === 'local') {
+        state.local.x = state.player.toX; state.local.y = state.player.toY;
+        state.local.rx = state.local.x; state.local.ry = state.local.y;
+        if (state.local.map[state.local.y][state.local.x] === 'exit') {
+          clearKeys();
+          state.mode = 'world';
+          state.player.wx = 32; state.player.wy = 33;
+          state.player.rx = 32; state.player.ry = 33;
+          state.player.safeSteps = 6;
+          updateHud();
+        }
+      } else if (state.mode === 'dungeon') {
+        state.dungeon.x = state.player.toX; state.dungeon.y = state.player.toY;
+        state.dungeon.rx = state.dungeon.x; state.dungeon.ry = state.dungeon.y;
+        const tile = state.dungeon.map[state.dungeon.y][state.dungeon.x];
+        if (tile === 'slime') {
+          state.player.hp = Math.max(1, state.player.hp - 4);
+          updateHud();
+        } else if (tile === 'lava') {
+          state.player.hp = Math.max(1, state.player.hp - 8);
+          updateHud();
+        }
+
+        const obj = state.dungeon.objs.find(o => o.x === state.dungeon.x && o.y === state.dungeon.y);
+        if (obj) {
+          clearKeys();
+          if (obj.type === 'stairUp') {
+            if (state.dungeon.floor === 1) {
+              state.mode = 'world';
+              state.player.safeSteps = 6;
+              updateHud();
+              showDialog('地上へ帰還', '洞窟を抜け、流転の大地へ戻った。');
+            } else {
+              buildDungeonFloor(state.dungeon.floor - 1, 'down');
+              updateHud();
+            }
+            return;
+          } else if (obj.type === 'stairDown') {
+            buildDungeonFloor(state.dungeon.floor + 1, 'up');
+            updateHud();
+            return;
+          } else if (obj.type === 'magicHeal') {
+            state.player.hp = state.player.maxHp;
+            state.player.mp = state.player.maxMp;
+            updateHud();
+            showDialog('癒やしの魔法陣', '温かな光に包まれ、HPとMPが全回復した！');
+            return;
+          } else if (obj.type === 'magicWarp') {
+            state.mode = 'world';
+            state.player.safeSteps = 6;
+            updateHud();
+            showDialog('転移の魔法陣', '最深部の魔法陣が輝き、地上の入口へ帰還した！');
+            return;
+          }
+        }
+
+        if (state.player.safeSteps > 0) {
+          state.player.safeSteps--;
+          return;
+        }
+        state.player.encGauge += 14 + Math.floor(Math.random() * 8);
+        if (state.player.encGauge >= 100) startBattle();
+      }
+    }
+
+    function getDirDelta(dir) {
+      if (dir === 'up') return { dx: 0, dy: -1, opp: 'down' };
+      if (dir === 'down') return { dx: 0, dy: 1, opp: 'up' };
+      if (dir === 'left') return { dx: -1, dy: 0, opp: 'right' };
+      return { dx: 1, dy: 0, opp: 'left' };
+    }
+
+    function interact() {
+      if (state.battle.active) return;
+      if (state.dialog.active) {
+        if (state.dialog.choices.length === 0) closeDialog();
+        return;
+      }
+      if (state.ui.activeModal) return;
+
+      const { dx, dy, opp } = getDirDelta(state.player.dir);
+
+      if (state.mode === 'local') {
+        const px = state.local.x, py = state.local.y;
+        const tx = px + dx, ty = py + dy;
+
+        // 1. 隣接する未開放宝箱を優先チェック
+        const adjCoords = [[tx, ty], [px, py - 1], [px, py + 1], [px - 1, py], [px + 1, py]];
+        for (const [cx, cy] of adjCoords) {
+          const chest = state.local.objs.find(o => o.x === cx && o.y === cy && o.type === 'chest');
+          if (chest) {
+            chest.type = 'chestOpen';
+            state.player.openedChests[`cap_${cx}_${cy}`] = true;
+            state.player.copper += 120;
+            state.player.items.iron_ore = (state.player.items.iron_ore || 0) + 1;
+            updateHud();
+            showDialog('宝箱', '宝箱を開けた！\n銅貨120枚と「鉄鉱石 ×1」を手に入れた！');
+            return;
+          }
+        }
+
+        // 2. 目の前（またはカウンター越し2マス先）のNPCと会話
+        let npc = state.local.npcs.find(n => n.x === tx && n.y === ty);
+        if (!npc && state.local.map[ty]?.[tx] === 'counter') {
+          npc = state.local.npcs.find(n => n.x === tx + dx && n.y === ty + dy);
+        }
+        if (npc) {
+          npc.dir = opp;
+          npc.talk();
+          return;
+        }
+      } else if (state.mode === 'dungeon') {
+        const px = state.dungeon.x, py = state.dungeon.y;
+        const tx = px + dx, ty = py + dy;
+        const adjCoords = [[tx, ty], [px, py - 1], [px, py + 1], [px - 1, py], [px + 1, py]];
+        for (const [cx, cy] of adjCoords) {
+          const chest = state.dungeon.objs.find(o => o.x === cx && o.y === cy && o.type === 'chest');
+          if (chest) {
+            chest.type = 'chestOpen';
+            state.player.openedChests[chest.id] = true;
+            state.player.copper += 150;
+            state.player.items.hp_potion = (state.player.items.hp_potion || 0) + 1;
+            updateHud();
+            showDialog('迷宮の宝箱', '宝箱を開けた！\n銅貨150枚と「HPポーション ×1」を手に入れた！');
+            return;
+          }
+        }
+      } else if (state.mode === 'world') {
+        const tx = state.player.wx + dx, ty = state.player.wy + dy;
+        const cell = state.world[ty]?.[tx];
+        if (cell && cell.biome === 'river' && !cell.bridge) {
+          showDialog('川のほとり', '流れの速い川だ。資材を使ってここに橋を架けますか？', [
+            {
+              label: '木の橋を架ける (銅貨50 + 鉄鉱石1)',
+              action: () => {
+                if (state.player.copper < 50 || (state.player.items.iron_ore || 0) < 1) {
+                  showDialog('システム', '銅貨50枚と鉄鉱石1個が必要です。');
+                  return;
+                }
+                state.player.copper -= 50;
+                state.player.items.iron_ore--;
+                state.player.bridges[`${tx},${ty}`] = 'bridgeWood';
+                recomputeBiomes();
+                updateHud();
+                showDialog('架橋完了', '川に丈夫な「木の橋」を架けた！');
+              }
+            },
+            {
+              label: '石橋を架ける (銅貨120 + 鉄鉱石2)',
+              action: () => {
+                if (state.player.copper < 120 || (state.player.items.iron_ore || 0) < 2) {
+                  showDialog('システム', '銅貨120枚と鉄鉱石2個が必要です。');
+                  return;
+                }
+                state.player.copper -= 120;
+                state.player.items.iron_ore -= 2;
+                state.player.bridges[`${tx},${ty}`] = 'bridgeStone';
+                recomputeBiomes();
+                updateHud();
+                showDialog('架橋完了', '川に立派な「石橋」を架けた！');
+              }
+            },
+            { label: 'やめておく', action: () => closeDialog() }
+          ]);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 7. 32bitモンスター対応 ターン制戦闘システム（js/battle_3ds.js 連携）
     // =========================================================================
     let battle3dEngine = null;
 
@@ -1475,8 +2973,8 @@
           p.hp = p.maxHp;
           p.mp = p.maxMp;
           state.mode = 'local';
-          state.local.x = 17; state.local.y = 22;
-          state.local.rx = 17; state.local.ry = 22;
+          state.local.x = 17; state.local.y = 24;
+          state.local.rx = 17; state.local.ry = 24;
           state.battle.active = false;
           state.battle.busy = false;
           clearKeys();
@@ -1564,79 +3062,8 @@
       }
     }
 
-    function battleAction(type, subId) {
-      const b = state.battle;
-      const p = state.player;
-      if (!b.active || b.busy) return;
-      document.getElementById('battleSubBar').style.display = 'none';
-      b.busy = true;
-      b.defending = false;
-
-      if (type === 'attack') {
-        const wDef = WEAPON_DEFS[p.weaponId];
-        const mVal = p.mastery[wDef.type]?.val || 1;
-        const factor = getWeaponPowerFactor(p.weaponId);
-        const dmg = Math.max(2, Math.round((wDef.baseAtk + mVal * 3.5) * factor + Math.random() * 4));
-        b.enemyHp = Math.max(0, b.enemyHp - dmg);
-        p.durability[p.weaponId] = Math.max(0, (p.durability[p.weaponId] ?? 100) - 2);
-        trainMastery(wDef.type, 0.25);
-        addBattleLog(`${wDef.name}で攻撃！ ${b.enemy.name}に ${dmg} のダメージ！`);
-      } else if (type === 'magic') {
-        const sp = SPELL_DEFS[subId];
-        if (!sp || p.mp < sp.mp) {
-          addBattleLog('MPが足りない！');
-          b.busy = false;
-          return;
-        }
-        p.mp -= sp.mp;
-        const mVal = p.mastery[sp.skill]?.val || 1;
-        trainMastery(sp.skill, 0.3);
-        if (sp.type === 'heal') {
-          const heal = Math.round(sp.power + mVal * 5);
-          p.hp = Math.min(p.maxHp, p.hp + heal);
-          addBattleLog(`${sp.name}を唱えた！ HPが ${heal} 回復した！`);
-        } else {
-          const dmg = Math.round(sp.power + mVal * 5 + Math.random() * 5);
-          b.enemyHp = Math.max(0, b.enemyHp - dmg);
-          addBattleLog(`${sp.name}を唱えた！ ${b.enemy.name}に ${dmg} のダメージ！`);
-        }
-      } else if (type === 'defend') {
-        b.defending = true;
-        addBattleLog('身を固めて防御している！');
-      } else if (type === 'item') {
-        if (subId === 'hp_potion' && (p.items.hp_potion || 0) > 0) {
-          p.items.hp_potion--;
-          p.hp = Math.min(p.maxHp, p.hp + 45);
-          addBattleLog('HPポーションを使った！ HPが45回復した！');
-        } else if (subId === 'mp_potion' && (p.items.mp_potion || 0) > 0) {
-          p.items.mp_potion--;
-          p.mp = Math.min(p.maxMp, p.mp + 25);
-          addBattleLog('MPポーションを使った！ MPが25回復した！');
-        } else {
-          addBattleLog('使えるアイテムがない！');
-          b.busy = false;
-          return;
-        }
-      } else if (type === 'run') {
-        if (Math.random() < 0.72) {
-          addBattleLog('うまく逃げ切った！');
-          endBattle(false);
-          return;
-        } else {
-          addBattleLog('逃げられなかった！');
-        }
-      }
-
-      updateBattleUi();
-      if (b.enemyHp <= 0) {
-        endBattle(true);
-      } else {
-        setTimeout(enemyTurn, 420);
-      }
-    }
-
     // =========================================================================
-    // 10. UI・モーダル・地図・セーブ管理
+    // 8. UI・モーダル・地図・セーブ管理
     // =========================================================================
     function updateHud() {
       const p = state.player;
@@ -1718,12 +3145,11 @@
       renderEquipPreviewCanvas();
     }
 
-    // ビジュアル・グリッドマッパー描画
     function renderMapperModal() {
       const cfg = state.tileMapCfg;
-      const grid = cfg.grid || 10;
+      const grid = cfg.grid || 4;
       document.getElementById('selMapperGrid').value = String(grid);
-      const insetPct = Math.round((cfg.inset ?? 0.04) * 100);
+      const insetPct = Math.round((cfg.inset ?? 0.03) * 100);
       document.getElementById('rangeMapperInset').value = insetPct;
       document.getElementById('mapperInsetVal').textContent = `${insetPct}%`;
 
@@ -1744,7 +3170,6 @@
       const cellW = mc.width / grid;
       const cellH = mc.height / grid;
 
-      // グリッド線と座標番号
       mg.strokeStyle = 'rgba(255, 255, 255, 0.55)';
       mg.lineWidth = 1;
       mg.font = grid <= 4 ? 'bold 14px monospace' : '10px monospace';
@@ -1760,7 +3185,6 @@
         }
       }
 
-      // 現在選択中スロットのハイライト枠
       const curSlot = cfg.slots[state.ui.mapperSelectedSlot];
       if (curSlot) {
         mg.strokeStyle = '#ef4444';
@@ -1768,7 +3192,6 @@
         mg.strokeRect(curSlot.col * cellW + 1.5, curSlot.row * cellH + 1.5, (curSlot.w || 1) * cellW - 3, (curSlot.h || 1) * cellH - 3);
       }
 
-      // 右側の役割ボタン一覧
       const list = document.getElementById('mapperSlotList');
       list.innerHTML = '';
       for (const [key, label] of Object.entries(TILE_SLOT_LABELS)) {
@@ -1929,7 +3352,7 @@
     }
 
     // =========================================================================
-    // 11. イベントバインド＆メインループ
+    // 9. イベントバインド＆メインループ
     // =========================================================================
     function bindEvents() {
       const setupDrop = (zoneId, inputId, type) => {
@@ -2001,7 +3424,6 @@
         btn.onclick = () => openModal(btn.dataset.open);
       });
 
-      // 装備・見た目操作
       document.getElementById('selArmor').onchange = (e) => {
         state.player.armorId = e.target.value;
         renderEquipModal();
@@ -2027,7 +3449,6 @@
         e.target.textContent = `歩行:${state.ui.previewWalk ? 'ON' : 'OFF'}`;
       };
 
-      // 戦闘コマンド
       document.getElementById('btnBattleAtk').onclick = () => battleAction('attack');
       document.getElementById('btnBattleDef').onclick = () => battleAction('defend');
       document.getElementById('btnBattleRun').onclick = () => battleAction('run');
@@ -2063,7 +3484,6 @@
         bar.style.display = 'flex';
       };
 
-      // 魔法の地図ピン設置
       document.getElementById('worldMapCanvas').onclick = (e) => {
         const rect = e.target.getBoundingClientRect();
         const x = clamp(Math.floor(((e.clientX - rect.left) / rect.width) * WORLD_W), 0, WORLD_W - 1);
@@ -2073,7 +3493,6 @@
         renderWorldMapModal();
       };
 
-      // グリッドマッパー操作
       document.getElementById('selMapperGrid').onchange = (e) => {
         state.tileMapCfg.grid = Number(e.target.value);
         saveTileMapConfig();
@@ -2098,7 +3517,7 @@
       };
       document.getElementById('mapperCanvas').onclick = (e) => {
         const rect = e.target.getBoundingClientRect();
-        const grid = state.tileMapCfg.grid || 10;
+        const grid = state.tileMapCfg.grid || 4;
         const col = clamp(Math.floor(((e.clientX - rect.left) / rect.width) * grid), 0, grid - 1);
         const row = clamp(Math.floor(((e.clientY - rect.top) / rect.height) * grid), 0, grid - 1);
         const slot = state.tileMapCfg.slots[state.ui.mapperSelectedSlot];
@@ -2131,7 +3550,6 @@
         }
       };
 
-      // セーブ操作
       document.getElementById('btnSaveLocal').onclick = () => {
         try {
           localStorage.setItem(SAVE_KEY, JSON.stringify({ player: state.player }));
