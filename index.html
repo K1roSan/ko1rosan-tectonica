@@ -538,13 +538,28 @@
       const imgData = g.getImageData(0, 0, w, h);
       const d = imgData.data;
 
+      // 四隅のピクセルから背景色をサンプリング
+      const corners = [
+        0,
+        (w - 1) * 4,
+        ((h - 1) * w) * 4,
+        ((h - 1) * w + (w - 1)) * 4
+      ];
+      let sr = 0, sg = 0, sb = 0, cnt = 0;
+      for (const idx of corners) {
+        if (d[idx + 3] > 200) {
+          sr += d[idx]; sg += d[idx + 1]; sb += d[idx + 2]; cnt++;
+        }
+      }
+      if (cnt > 0) { sr /= cnt; sg /= cnt; sb /= cnt; }
+
       const isBg = (idx) => {
-        const r = d[idx], gr = d[idx + 1], b = d[idx + 2], a = d[idx + 3];
-        if (a < 20) return true;
+        if (d[idx + 3] < 20) return true;
+        const r = d[idx], gr = d[idx + 1], b = d[idx + 2];
         if (mode === 'light') {
-          const isWhite = r > 228 && gr > 228 && b > 228;
-          const isChecker = Math.abs(r - gr) < 12 && Math.abs(gr - b) < 12 && r > 180;
-          return isWhite || isChecker;
+          const dist = Math.abs(r - sr) + Math.abs(gr - sg) + Math.abs(b - sb);
+          if (dist < 48 && r > 180 && gr > 180 && b > 180) return true;
+          return r > 236 && gr > 236 && b > 236;
         }
         if (mode === 'dark') {
           return r < 22 && gr < 22 && b < 22;
@@ -2080,16 +2095,19 @@
           this.shakeTime = 8;
           this.popup(this.getEx(idx, this.enemies.length, this.canvas.width), 42, `-${dmg}`, '#fde047');
         }
-        playPlayerMagic(spell, idx, val, isHeal, isAoe) {
+        playPlayerMagic(spell, idx, val, isHeal, isAoe, magicLv = 1) {
           const w = this.canvas.width;
-          if (isHeal) { this.popup(w * 0.5, 110, `味方全体 HP+${val}`, '#4ade80'); return; }
-          this.shakeTime = 10;
+          const tier = magicLv >= 6 ? 3 : (magicLv >= 3 ? 2 : 1);
+          const duration = 680 + tier * 240;
+          if (isHeal) { this.popup(w * 0.5, 110, `味方全体 HP+${val}`, '#4ade80'); return duration; }
+          this.shakeTime = 8 + tier * 3;
           if (isAoe) {
-            this.enemies.forEach((e, i) => { if (e.hp > 0) { e.flash = 14; this.popup(this.getEx(i, this.enemies.length, w), 42, `-${val}`, '#7dd3fc'); } });
+            this.enemies.forEach((e, i) => { if ((e.ref ? e.ref.hp : e.hp) > 0) { e.flash = 14; this.popup(this.getEx(i, this.enemies.length, w), 42, `-${val}`, '#7dd3fc'); } });
           } else {
             const en = this.enemies[idx]; if (en) en.flash = 14;
             this.popup(this.getEx(idx, this.enemies.length, w), 42, `-${val}`, '#fb923c');
           }
+          return duration;
         }
         playEnemyAttack(idx, targetName, dmg) {
           const en = this.enemies[idx]; if (en) { en.scale = 1.2; en.offY = 8; }
@@ -2154,10 +2172,10 @@
 
     function loadExternalBattleModule() {
       const s = document.createElement('script');
-      s.src = `./js/battle_3ds.js?v=20261212_fade`;
+      s.src = `./js/battle_3ds.js?v=20261212_magicfx`;
       s.onerror = () => {
         const s2 = document.createElement('script');
-        s2.src = `https://raw.githubusercontent.com/K1roSan/ko1rosan-tectonica/main/js/battle_3ds.js?v=20261212_fade`;
+        s2.src = `https://raw.githubusercontent.com/K1roSan/ko1rosan-tectonica/main/js/battle_3ds.js?v=20261212_magicfx`;
         document.head.appendChild(s2);
       };
       document.head.appendChild(s);
@@ -2339,6 +2357,7 @@
       const actor = getCurrentBattleActor();
       const target = state.battle.enemies[state.battle.targetIdx];
       document.getElementById('battle-subcmds').classList.remove('show');
+      let actionWaitMs = 380;
 
       if (action === 'attack') {
         state.battle.busy = true; setBattleCmdsDisabled(true);
@@ -2362,25 +2381,29 @@
         if (actor.isHero) state.player.mp -= sp.mp;
         else actor.mp -= sp.mp;
 
+        const magicLv = actor.isHero ? state.player.prof.magic : (actor.id === 'lydia' ? 3 : 2);
         const magBonus = actor.isHero ? state.player.prof.magic * 4 : 8;
         if (sp.type === 'heal') {
           const healAmt = sp.power + magBonus;
           state.player.hp = Math.min(state.player.maxHp, state.player.hp + healAmt);
           state.player.party.forEach(m => { if (m.hp > 0) m.hp = Math.min(m.maxHp, m.hp + healAmt); });
-          state.battle.engine?.playPlayerMagic(sp.id, 0, healAmt, true, false);
-          addBattleLog(`${actor.name}は${sp.name}を唱えた！ 味方全体のHPが ${healAmt} 回復した！`);
+          actionWaitMs = state.battle.engine?.playPlayerMagic(sp.id, 0, healAmt, true, false, magicLv) || 750;
+          addBattleLog(`${actor.name}は${sp.name}を唱えた！（熟練Lv.${magicLv}） 味方全体のHPが ${healAmt} 回復した！`);
         } else if (sp.type === 'aoe') {
           const dmg = sp.power + Math.floor(magBonus * 0.8);
           state.battle.enemies.forEach(en => { if (en.hp > 0) en.hp = Math.max(0, en.hp - dmg); });
-          state.battle.engine?.playPlayerMagic(sp.id, 0, dmg, false, true);
-          addBattleLog(`${actor.name}は${sp.name}を唱えた！ 魔物全体に ${dmg} のダメージ！`);
+          actionWaitMs = state.battle.engine?.playPlayerMagic(sp.id, 0, dmg, false, true, magicLv) || 750;
+          addBattleLog(`${actor.name}は${sp.name}を唱えた！（熟練Lv.${magicLv}） 魔物全体に ${dmg} のダメージ！`);
         } else {
           const dmg = sp.power + magBonus;
           target.hp = Math.max(0, target.hp - dmg);
-          state.battle.engine?.playPlayerMagic(sp.id, state.battle.targetIdx, dmg, false, false);
-          addBattleLog(`${actor.name}は${sp.name}を唱えた！ ${target.name}に ${dmg} のダメージ！`);
+          actionWaitMs = state.battle.engine?.playPlayerMagic(sp.id, state.battle.targetIdx, dmg, false, false, magicLv) || 750;
+          addBattleLog(`${actor.name}は${sp.name}を唱えた！（熟練Lv.${magicLv}） ${target.name}に ${dmg} のダメージ！`);
         }
-        if (actor.isHero && Math.random() < 0.3) state.player.prof.magic++;
+        if (actor.isHero && Math.random() < 0.35) {
+          state.player.prof.magic++;
+          addBattleLog(`魔法熟練度が Lv.${state.player.prof.magic} に上がった！`);
+        }
       } else if (action === 'skill') {
         const sk = actor.skill || { name: '魔物の一撃', mp: 0, mult: 1.45 };
         if (sk.mp > 0 && (actor.mp ?? 0) < sk.mp) { addBattleLog(`${actor.name}はMPが足りない！`); return; }
@@ -2436,11 +2459,11 @@
       updateHud();
 
       if (state.battle.enemies.every(e => e.hp <= 0)) {
-        handleBattleVictory();
+        setTimeout(handleBattleVictory, Math.max(380, actionWaitMs));
         return;
       }
 
-      setTimeout(advanceToNextActorOrEnemyTurn, 360);
+      setTimeout(advanceToNextActorOrEnemyTurn, actionWaitMs);
     }
 
     function runEnemiesTurn() {
