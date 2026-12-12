@@ -51,6 +51,7 @@
 
     #hud-top-right {
       position: absolute; top: 12px; right: 12px; display: flex; gap: 8px; z-index: 20;
+      flex-wrap: wrap; justify-content: flex-end;
     }
     .top-btn {
       padding: 7px 12px; font-size: 12px; font-weight: 700; color: #f8fafc;
@@ -60,6 +61,7 @@
     .top-btn:hover { background: #1e293b; }
     .top-btn.gold { border-color: var(--dq-gold); color: var(--dq-gold); }
     .top-btn.blue { background: #1d4ed8; border-color: #93c5fd; }
+    .top-btn.purple { background: #4c1d95; border-color: #c4b5fd; color: #ede9fe; }
 
     #hud-bottom-right {
       position: absolute; bottom: 14px; right: 14px; display: flex; gap: 8px; z-index: 20;
@@ -121,7 +123,7 @@
     }
     .modal-backdrop.show { display: flex; }
     .sub-modal {
-      width: min(640px, 95vw); max-height: 92vh; overflow-y: auto; padding: 16px 18px;
+      width: min(660px, 95vw); max-height: 92vh; overflow-y: auto; padding: 16px 18px;
       display: flex; flex-direction: column; gap: 10px;
     }
     .modal-head {
@@ -153,6 +155,26 @@
     .asset-status.ok { color: var(--dq-good); }
     .asset-status.err { color: var(--dq-danger); }
 
+    /* Debug Panel */
+    .dbg-sec {
+      padding: 10px 12px; background: #0f172a; border: 1px solid #334155; border-radius: 8px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .dbg-sec h4 { margin: 0; font-size: 13px; color: #7dd3fc; }
+    .dbg-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .dbg-btn {
+      padding: 6px 10px; font-size: 12px; font-weight: 700; color: #f8fafc;
+      background: #1e293b; border: 1px solid #64748b; border-radius: 6px; cursor: pointer;
+    }
+    .dbg-btn:hover { border-color: var(--dq-gold); background: #334155; }
+    .dbg-btn.accent { background: #0369a1; border-color: #38bdf8; }
+    .dbg-btn.gold { background: #854d0e; border-color: #fbbf24; color: #fef9c3; }
+    .dbg-btn.green { background: #166534; border-color: #4ade80; }
+    .dbg-select {
+      padding: 6px 8px; font-size: 12px; background: #1e293b; color: #f8fafc;
+      border: 1px solid #64748b; border-radius: 6px;
+    }
+
     /* Battle Modal */
     #modal-battle .sub-modal {
       width: min(620px, 96vw); max-height: 94vh; padding: 12px 14px; gap: 8px; overflow: hidden;
@@ -162,18 +184,14 @@
       overflow: hidden; border: 1.5px solid #475569; background: #020617; flex-shrink: 0;
     }
     #battleStageCanvas { width: 100%; height: 100%; display: block; cursor: pointer; }
-    .battle-enemies-bar {
-      display: flex; gap: 6px; flex-wrap: wrap;
-    }
+    .battle-enemies-bar { display: flex; gap: 6px; flex-wrap: wrap; }
     .enemy-pill {
       flex: 1; min-width: 130px; padding: 5px 8px; border-radius: 6px;
       background: #0f172a; border: 1.5px solid #334155; font-size: 11px; cursor: pointer;
     }
     .enemy-pill.selected { border-color: var(--dq-gold); background: #1e293b; }
     .enemy-pill.dead { opacity: 0.4; pointer-events: none; }
-    .battle-party-bar {
-      display: flex; gap: 6px; flex-wrap: wrap;
-    }
+    .battle-party-bar { display: flex; gap: 6px; flex-wrap: wrap; }
     .party-pill {
       flex: 1; min-width: 130px; padding: 5px 8px; border-radius: 6px;
       background: #0f172a; border: 1px solid #475569; font-size: 11px;
@@ -189,9 +207,7 @@
       border: 1px solid #334155; border-radius: 6px; font-size: 12px; line-height: 1.45;
       flex-shrink: 0;
     }
-    .battle-cmds {
-      display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; flex-shrink: 0;
-    }
+    .battle-cmds { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; flex-shrink: 0; }
     .cmd-btn {
       padding: 9px 4px; font-size: 12px; font-weight: 700; color: #f8fafc;
       background: #1e293b; border: 1.5px solid #94a3b8; border-radius: 6px; cursor: pointer;
@@ -201,9 +217,7 @@
     .cmd-btn.attack { border-color: #fbbf24; color: #fef08a; }
     .cmd-btn.magic { border-color: #38bdf8; color: #bae6fd; }
     .cmd-btn.scout { border-color: #f472b6; color: #fbcfe8; }
-    #battle-subcmds {
-      display: none; gap: 6px; flex-wrap: wrap; padding-top: 4px; flex-shrink: 0;
-    }
+    #battle-subcmds { display: none; gap: 6px; flex-wrap: wrap; padding-top: 4px; flex-shrink: 0; }
     #battle-subcmds.show { display: flex; }
 
     /* Party / Status lists */
@@ -249,6 +263,7 @@
 
     <!-- HUD Top Right -->
     <div id="hud-top-right">
+      <button id="btn-debug" class="top-btn purple">デバッグ・JSON [D]</button>
       <button id="btn-grid" class="top-btn gold">グリッド調整 [G]</button>
       <button id="btn-assets" class="top-btn blue">画像セット読込 [I]</button>
     </div>
@@ -297,11 +312,15 @@
           </button>
           <button class="menu-card" id="open-map">
             <strong>魔法の地図 [Tab]</strong>
-            <span>大陸地形・地殻変動・王都＆迷宮の位置</span>
+            <span>大陸地形・王都＆迷宮の位置</span>
           </button>
           <button class="menu-card" id="open-assets">
             <strong>画像セット読込 [I]</strong>
             <span>GitHub アセット自動連携・再読込</span>
+          </button>
+          <button class="menu-card" id="open-debug">
+            <strong>デバッグ・JSON管理 [D]</strong>
+            <span>JSON書き出し/読込・ワープ・即バトル検証</span>
           </button>
           <button class="menu-card" id="btn-save">
             <strong>セーブする</strong>
@@ -311,6 +330,82 @@
             <strong>ロードする</strong>
             <span>保存した冒険データを復元</span>
           </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Debug & JSON Management Modal -->
+    <div id="modal-debug" class="modal-backdrop">
+      <div class="dq-box sub-modal">
+        <div class="modal-head">
+          <h3>システムデバッグ ＆ JSONデータ管理</h3>
+          <button class="close-btn" data-close>とじる [Esc]</button>
+        </div>
+        <div id="dbg-coord-info" style="font-size:12px;color:#fde047;"></div>
+
+        <!-- JSON Export / Import -->
+        <div class="dbg-sec">
+          <h4>1. JSONデータ連携（data/ フォルダ配置用）</h4>
+          <div class="asset-list">
+            <div class="asset-row"><span>王都マップ (data/maps/capital.json)</span><span id="json-status-capital" class="asset-status">内蔵デフォルト</span></div>
+            <div class="asset-row"><span>ワールドマップ (data/maps/world.json)</span><span id="json-status-world" class="asset-status">内蔵デフォルト</span></div>
+            <div class="asset-row"><span>マスタデータ (data/master.json)</span><span id="json-status-master" class="asset-status">内蔵デフォルト</span></div>
+          </div>
+          <div class="dbg-row">
+            <button class="dbg-btn gold" id="dbg-exp-capital">capital.json 書き出し</button>
+            <button class="dbg-btn gold" id="dbg-exp-world">world.json 書き出し</button>
+            <button class="dbg-btn gold" id="dbg-exp-master">master.json 書き出し</button>
+            <button class="dbg-btn accent" id="dbg-exp-all">3ファイル一括書き出し</button>
+          </div>
+          <div class="dbg-row">
+            <button class="dbg-btn green" id="dbg-imp-json">ローカルJSONを読込テスト</button>
+            <button class="dbg-btn" id="dbg-reload-json">外部JSONを再読込</button>
+            <input type="file" id="dbg-json-file" accept=".json,application/json" style="display:none;" />
+          </div>
+        </div>
+
+        <!-- Battle & Magic FX Test -->
+        <div class="dbg-sec">
+          <h4>2. バトル・魔法GIFエフェクト即テスト</h4>
+          <div class="dbg-row">
+            <select id="dbg-biome" class="dbg-select">
+              <option value="grass">草原 (grass)</option>
+              <option value="forest">森 (forest)</option>
+              <option value="desert">砂漠 (desert)</option>
+              <option value="volcano">火山 (volcano)</option>
+              <option value="snow">雪原 (snow)</option>
+              <option value="dungeon">地下迷宮 (dungeon)</option>
+            </select>
+            <button class="dbg-btn accent" id="dbg-start-battle">即バトル開始</button>
+            <button class="dbg-btn" id="dbg-mag-1">魔法Lv.1</button>
+            <button class="dbg-btn" id="dbg-mag-3">魔法Lv.3</button>
+            <button class="dbg-btn" id="dbg-mag-6">魔法Lv.6</button>
+          </div>
+        </div>
+
+        <!-- Warp -->
+        <div class="dbg-sec">
+          <h4>3. ワープ（マップ・NPC確認用）</h4>
+          <div class="dbg-row">
+            <button class="dbg-btn" data-warp="capital_plaza">王都・噴水広場</button>
+            <button class="dbg-btn" data-warp="capital_throne">王都・玉座の間</button>
+            <button class="dbg-btn" data-warp="capital_smith">王都・鍛冶街</button>
+            <button class="dbg-btn" data-warp="capital_elf">王都・聖樹庭園</button>
+            <button class="dbg-btn" data-warp="capital_beast">王都・獣人訓練場</button>
+            <button class="dbg-btn" data-warp="world">ワールドマップ</button>
+            <button class="dbg-btn" data-warp="dungeon">地下迷宮 B1F</button>
+          </div>
+        </div>
+
+        <!-- Player Cheats -->
+        <div class="dbg-sec">
+          <h4>4. プレイヤー状態テスト</h4>
+          <div class="dbg-row">
+            <button class="dbg-btn green" id="dbg-heal">HP/MP全回復</button>
+            <button class="dbg-btn" id="dbg-money">お金 +1000銅</button>
+            <button class="dbg-btn" id="dbg-sp">SP +50</button>
+            <button class="dbg-btn" id="dbg-all-spells">全魔法習得</button>
+          </div>
         </div>
       </div>
     </div>
@@ -415,29 +510,30 @@
     'use strict';
 
     // =========================================================================
-    // 1. 基本定数・データベース定義
+    // 1. 基本定数・マスタデータベース（master.json で上書き可能）
     // =========================================================================
-    const WORLD_SIZE = 44;
+    let WORLD_SIZE = 44;
     const TILE_PX = 48;
     const DEFAULT_GITHUB_BASE = 'https://raw.githubusercontent.com/K1roSan/ko1rosan-tectonica/main/assets/';
+    const DEFAULT_DATA_GITHUB_BASE = 'https://raw.githubusercontent.com/K1roSan/ko1rosan-tectonica/main/data/';
     const SAVE_KEY = 'aether_tectonica_save_v3';
 
-    const WEAPON_DEFS = {
+    let WEAPON_DEFS = {
       bronze_sword: { id: 'bronze_sword', name: '銅の剣', atk: 12, price: 80 },
       iron_sword:   { id: 'iron_sword',   name: '鉄の長剣', atk: 20, price: 220 },
       silver_blade: { id: 'silver_blade', name: '銀の騎士剣', atk: 32, price: 520 }
     };
-    const ARMOR_DEFS = {
+    let ARMOR_DEFS = {
       traveler_cloth: { id: 'traveler_cloth', name: '旅人の服', def: 5, outfit: 'traveler', price: 60 },
       iron_mail:      { id: 'iron_mail',      name: '鉄の鎧',   def: 12, outfit: 'knight',   price: 200 },
       mage_robe:      { id: 'mage_robe',      name: '魔導ローブ', def: 9, outfit: 'mage',    price: 240 }
     };
-    const SPELL_DEFS = [
+    let SPELL_DEFS = [
       { id: 'fire',     name: 'ファイア',   mp: 6,  power: 24, type: 'single', desc: '敵1体に炎ダメージ' },
       { id: 'blizzard', name: 'ブリザード', mp: 10, power: 19, type: 'aoe',    desc: '敵全体に氷ダメージ' },
       { id: 'heal',     name: 'ヒール',     mp: 7,  power: 38, type: 'heal',   desc: '味方全体のHPを回復' }
     ];
-    const MONSTER_DB = [
+    let MONSTER_DB = [
       { id: 'slime',    idx: 0,  name: 'ブルースライム', hp: 34, atk: 10, def: 3, reward: 22, biomes: ['grass', 'forest'] },
       { id: 'goblin',   idx: 1,  name: 'ゴブリン兵',     hp: 46, atk: 14, def: 5, reward: 34, biomes: ['grass', 'forest', 'dungeon'] },
       { id: 'wolf',     idx: 2,  name: 'フォレストウルフ', hp: 52, atk: 17, def: 6, reward: 40, biomes: ['grass', 'forest'] },
@@ -447,7 +543,7 @@
       { id: 'golem',    idx: 6,  name: 'ロックゴーレム', hp: 92, atk: 25, def: 13, reward: 85, biomes: ['mountain', 'dungeon'] },
       { id: 'drake',    idx: 7,  name: 'フレイムドレイク', hp: 110, atk: 30, def: 14, reward: 120, biomes: ['volcano', 'snow', 'dungeon'] }
     ];
-    const QUEST_LIST = [
+    let QUEST_LIST = [
       { title: '街道の魔物討伐', need: 3, reward: 150 },
       { title: '古の迷宮の探索', need: 5, reward: 320 },
       { title: '流転の大地の守護者', need: 8, reward: 600 }
@@ -471,14 +567,15 @@
         prof: { sword: 1, magic: 1 },
         questIdx: 0, questKills: 0,
         openedChests: {},
-        party: [],  // active allies/monsters (max 2)
-        roster: []  // standby allies/monsters
+        party: [],
+        roster: []
       },
       world: [],
       pois: [],
       local: {
+        id: 'capital', name: '王都アエテルナ',
         size: 64, x: 31, y: 46, rx: 31, ry: 46, fromX: 31, fromY: 46,
-        map: [], objects: [], npcs: []
+        map: [], objects: [], npcs: [], npcDefs: []
       },
       dungeon: {
         floor: 1, size: 24, x: 2, y: 2, rx: 2, ry: 2, fromX: 2, fromY: 2,
@@ -491,6 +588,11 @@
       },
       ui: { activeModal: null },
       keys: {},
+      dataSources: {
+        capital: '内蔵デフォルト',
+        world: '内蔵デフォルト',
+        master: '内蔵デフォルト'
+      },
       assets: {
         terrainReady: false, tiles: {},
         objectsReady: false, objTiles: {},
@@ -545,17 +647,10 @@
       const imgData = g.getImageData(0, 0, w, h);
       const d = imgData.data;
 
-      const corners = [
-        0,
-        (w - 1) * 4,
-        ((h - 1) * w) * 4,
-        ((h - 1) * w + (w - 1)) * 4
-      ];
+      const corners = [0, (w - 1) * 4, ((h - 1) * w) * 4, ((h - 1) * w + (w - 1)) * 4];
       let sr = 0, sg = 0, sb = 0, cnt = 0;
       for (const idx of corners) {
-        if (d[idx + 3] > 200) {
-          sr += d[idx]; sg += d[idx + 1]; sb += d[idx + 2]; cnt++;
-        }
+        if (d[idx + 3] > 200) { sr += d[idx]; sg += d[idx + 1]; sb += d[idx + 2]; cnt++; }
       }
       if (cnt > 0) { sr /= cnt; sg /= cnt; sb /= cnt; }
 
@@ -567,9 +662,7 @@
           if (dist < 56 && r > 180 && gr > 180 && b > 180) return true;
           return r > 234 && gr > 234 && b > 234;
         }
-        if (mode === 'dark') {
-          return r < 22 && gr < 22 && b < 22;
-        }
+        if (mode === 'dark') return r < 22 && gr < 22 && b < 22;
         return false;
       };
 
@@ -599,7 +692,6 @@
       return canvas;
     }
 
-    // 切り出した1コマの透明余白をトリミングし、64x64の中央・足元揃えに正規化（歩行ブレ防止）
     function normalizeCharFrame(canvas, outSize = 64) {
       const w = canvas.width, h = canvas.height;
       const g = canvas.getContext('2d');
@@ -608,35 +700,27 @@
       for (let y = 0; y < h; y++) {
         for (let x = 0; x < w; x++) {
           if (d[(y * w + x) * 4 + 3] > 24) {
-            if (x < minX) minX = x;
-            if (x > maxX) maxX = x;
-            if (y < minY) minY = y;
-            if (y > maxY) maxY = y;
+            if (x < minX) minX = x; if (x > maxX) maxX = x;
+            if (y < minY) minY = y; if (y > maxY) maxY = y;
           }
         }
       }
       const out = document.createElement('canvas');
-      out.width = outSize;
-      out.height = outSize;
+      out.width = outSize; out.height = outSize;
       if (maxX < minX || maxY < minY) return out;
 
-      const bw = maxX - minX + 1;
-      const bh = maxY - minY + 1;
-      const maxDim = Math.max(bw, bh);
-      const targetMax = outSize - 4;
-      const scale = targetMax / maxDim;
+      const bw = maxX - minX + 1, bh = maxY - minY + 1;
+      const scale = (outSize - 4) / Math.max(bw, bh);
       const dw = Math.max(1, Math.round(bw * scale));
       const dh = Math.max(1, Math.round(bh * scale));
       const dx = Math.floor((outSize - dw) / 2);
-      const dy = outSize - 2 - dh; // 足元を揃える
-
+      const dy = outSize - 2 - dh;
       const og = out.getContext('2d');
       og.imageSmoothingEnabled = false;
       og.drawImage(canvas, minX, minY, bw, bh, dx, dy, dw, dh);
       return out;
     }
 
-    // 15列×上下男女（上2行:男性 / 下3行:女性）の新シートからYバンドを自動検出して切り出す
     function processDualRaceSheet(img, maleKey, femaleKey, statusKey, label) {
       const W = img.width, H = img.height;
       const full = document.createElement('canvas');
@@ -645,7 +729,6 @@
       fg.drawImage(img, 0, 0);
       const data = fg.getImageData(0, 0, W, H).data;
 
-      // 各Y行の非白ピクセル数を集計して水平バンド（行）を自動検出
       const rowCounts = new Uint32Array(H);
       const stepX = Math.max(1, Math.floor(W / 240));
       for (let y = 0; y < H; y++) {
@@ -668,17 +751,12 @@
           if (y - startY >= minBandH) bands.push({ y0: Math.max(0, startY - 2), y1: Math.min(H, y + 2) });
         }
       }
-      if (inBand && H - startY >= minBandH) {
-        bands.push({ y0: Math.max(0, startY - 2), y1: H });
-      }
+      if (inBand && H - startY >= minBandH) bands.push({ y0: Math.max(0, startY - 2), y1: H });
 
-      // 検出されたバンドから男性1行目と女性1行目を特定（フォールバック比率付き）
       let maleBand = { y0: 0, y1: Math.floor(H * 0.195) };
       let femaleBand = { y0: Math.floor(H * 0.48), y1: Math.floor(H * 0.655) };
-      if (bands.length >= 5) {
-        maleBand = bands[0];
-        femaleBand = bands[2];
-      } else if (bands.length >= 2) {
+      if (bands.length >= 5) { maleBand = bands[0]; femaleBand = bands[2]; }
+      else if (bands.length >= 2) {
         maleBand = bands[0];
         const lower = bands.find(b => b.y0 > H * 0.42);
         if (lower) femaleBand = lower;
@@ -697,7 +775,6 @@
           cg.drawImage(full, sx, band.y0, sw, bh, 0, 0, sw, bh);
           return normalizeCharFrame(removeOuterSampledBg(cell, 'light'), 64);
         };
-        // 正面: [0,1,2,4]（col3の向きブレ回避） / 右向き: [6,7,8,9]（col5の左向き混入回避） / 背面: [10,11,12,13]
         return {
           down:  [0, 1, 2, 4].map(cutCol),
           right: [6, 7, 8, 9].map(cutCol),
@@ -707,10 +784,7 @@
 
       state.assets.raceFrames[maleKey] = sliceBandRow(maleBand);
       state.assets.raceFrames[femaleKey] = sliceBandRow(femaleBand);
-      if (femaleKey === 'elf_f') {
-        // 銀髪エルフNPCもフルコマ歩行シートを共有
-        state.assets.raceFrames.elf_f_silver = state.assets.raceFrames.elf_f;
-      }
+      if (femaleKey === 'elf_f') state.assets.raceFrames.elf_f_silver = state.assets.raceFrames.elf_f;
       setAssetStatus(statusKey, `読込済: ${label}`);
     }
 
@@ -723,45 +797,33 @@
 
     function makeSideNeutralFrame(src) {
       const w = src.width, h = src.height;
-      const c = document.createElement('canvas');
-      c.width = w; c.height = h;
-      const g = c.getContext('2d');
-      g.imageSmoothingEnabled = false;
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
       const splitY = Math.floor(h * 0.68);
       g.drawImage(src, 0, 0, w, splitY, 0, -2, w, splitY);
-      const legH = h - splitY;
-      const legW = Math.max(1, Math.floor(w * 0.56));
-      const legX = Math.floor((w - legW) / 2);
+      const legH = h - splitY, legW = Math.max(1, Math.floor(w * 0.56)), legX = Math.floor((w - legW) / 2);
       g.drawImage(src, 0, splitY, w, legH, legX, splitY - 1, legW, legH + 1);
       return c;
     }
 
     function makeSideStepAltFrame(src) {
       const w = src.width, h = src.height;
-      const c = document.createElement('canvas');
-      c.width = w; c.height = h;
-      const g = c.getContext('2d');
-      g.imageSmoothingEnabled = false;
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
       const splitY = Math.floor(h * 0.68);
       g.drawImage(src, 0, 0, w, splitY, 1, 1, w, splitY);
-      const legH = h - splitY;
-      const legW = Math.floor(w * 0.86);
-      const legX = Math.floor((w - legW) / 2) + 1;
+      const legH = h - splitY, legW = Math.floor(w * 0.86), legX = Math.floor((w - legW) / 2) + 1;
       g.drawImage(src, 0, splitY, w, legH, legX, splitY, legW, legH);
       return c;
     }
 
     function makeFrontBackNeutralFrame(src) {
       const w = src.width, h = src.height;
-      const c = document.createElement('canvas');
-      c.width = w; c.height = h;
-      const g = c.getContext('2d');
-      g.imageSmoothingEnabled = false;
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
       const splitY = Math.floor(h * 0.72);
       g.drawImage(src, 0, 0, w, splitY, 0, -1, w, splitY);
-      const legH = h - splitY;
-      const legW = Math.floor(w * 0.84);
-      const legX = Math.floor((w - legW) / 2);
+      const legH = h - splitY, legW = Math.floor(w * 0.84), legX = Math.floor((w - legW) / 2);
       g.drawImage(src, 0, splitY, w, legH, legX, splitY - 1, legW, legH + 1);
       return c;
     }
@@ -852,7 +914,6 @@
     function processCharacterTileset(img, label) {
       const outfits = ['knight', 'mage', 'traveler', 'merchant'];
       const frames = {};
-
       outfits.forEach((key, row) => {
         const raw = [];
         for (let col = 0; col < 6; col++) {
@@ -862,7 +923,6 @@
         const sideNeutral = makeSideNeutralFrame(raw[2]);
         const sideStepAlt = makeSideStepAltFrame(raw[3] || raw[2]);
         const upNeutral   = makeFrontBackNeutralFrame(raw[4]);
-
         frames[key] = {
           down:  [raw[0], downNeutral, raw[1], downNeutral],
           right: [raw[2], sideNeutral, sideStepAlt, sideNeutral],
@@ -872,305 +932,6 @@
       state.assets.charFrames = frames;
       state.assets.charReady = true;
       setAssetStatus('char', `読込済: ${label}`);
-    }
-
-    // 代替用・追加獣人タイプ（うさぎ・虎・狐）含むドット絵スプライト生成
-    function generateCustomCharacterSprites() {
-      const specs = {
-        king:         { height: 1.04, width: 1.06, skin: '#fde68a', hair: '#e2e8f0', outfit: '#991b1b', trim: '#fbbf24', cape: '#7f1d1d', crown: true, beard: 'royal', gender: 'm', weapon: 'scepter' },
-        princess:     { height: 0.96, width: 0.92, skin: '#fef3c7', hair: '#fde047', outfit: '#f472b6', trim: '#ffffff', cape: '#fbcfe8', tiara: true, longHair: true, dress: true, gender: 'f' },
-        elf_m:        { height: 1.02, width: 0.92, skin: '#fef3c7', hair: '#e2e8f0', outfit: '#15803d', trim: '#fde047', cape: '#166534', elfEars: true, longHair: false, gender: 'm', weapon: 'bow' },
-        elf_f:        { height: 0.98, width: 0.88, skin: '#fffbeb', hair: '#fef08a', outfit: '#0d9488', trim: '#e0f2fe', cape: '#115e59', elfEars: true, longHair: true, dress: true, gender: 'f', weapon: 'staff' },
-        elf_f_silver: { height: 0.98, width: 0.88, skin: '#fffbeb', hair: '#e2e8f0', outfit: '#10b981', trim: '#ffffff', cape: '#047857', elfEars: true, longHair: true, dress: true, gender: 'f', weapon: 'staff' },
-        human_m:      { height: 1.00, width: 0.98, skin: '#fed7aa', hair: '#78350f', outfit: '#2563eb', trim: '#cbd5e1', cape: '#1e3a8a', gender: 'm' },
-        human_f:      { height: 0.95, width: 0.92, skin: '#ffedd5', hair: '#92400e', outfit: '#ea580c', trim: '#fef3c7', longHair: true, dress: true, gender: 'f' },
-        dwarf_m:      { height: 0.82, width: 1.16, skin: '#fdba74', hair: '#b45309', outfit: '#475569', trim: '#f59e0b', beard: 'dwarf', helm: 'horned', gender: 'm', weapon: 'axe' },
-        dwarf_f:      { height: 0.80, width: 1.10, skin: '#fed7aa', hair: '#c2410c', outfit: '#9a3412', trim: '#fbbf24', braids: true, gender: 'f', weapon: 'hammer' },
-        beast_m:      { height: 1.04, width: 1.06, skin: '#d6a374', hair: '#44403c', outfit: '#57534e', trim: '#dc2626', ears: 'wolf', tail: 'wolf', gender: 'm', weapon: 'claw' },
-        beast_f:      { height: 0.94, width: 0.92, skin: '#fde68a', hair: '#d97706', outfit: '#15803d', trim: '#fef08a', ears: 'cat', tail: 'cat', longHair: false, gender: 'f' },
-        beast_rabbit: { height: 0.92, width: 0.92, skin: '#fff1f2', hair: '#fbcfe8', outfit: '#059669', trim: '#fef08a', ears: 'rabbit', tail: 'pom', gender: 'f' },
-        beast_tiger:  { height: 1.06, width: 1.10, skin: '#fdba74', hair: '#ea580c', outfit: '#292524', trim: '#fbbf24', ears: 'tiger', tail: 'wolf', gender: 'm', weapon: 'claw' },
-        beast_fox:    { height: 0.96, width: 0.94, skin: '#ffedd5', hair: '#f97316', outfit: '#7c2d12', trim: '#fde68a', ears: 'fox', tail: 'fox', gender: 'f' }
-      };
-
-      const renderPose = (sp, dir, phase) => {
-        const c = document.createElement('canvas');
-        c.width = 48; c.height = 48;
-        const g = c.getContext('2d');
-        g.imageSmoothingEnabled = false;
-
-        const cx = 24;
-        const step = phase === 0 ? -1 : (phase === 2 ? 1 : 0);
-        const bob = (phase === 1 || phase === 3) ? -1 : 0;
-        const hScale = sp.height || 1;
-        const wScale = sp.width || 1;
-        const baseY = 44;
-        const bodyH = Math.round(16 * hScale);
-        const bodyW = Math.round(14 * wScale);
-        const headR = Math.round(7.5 * (hScale < 0.85 ? 1.05 : 1));
-        const headY = baseY - Math.round(28 * hScale) + bob;
-        const torsoY = headY + headR - 1;
-
-        g.fillStyle = 'rgba(2, 6, 23, 0.38)';
-        g.beginPath();
-        g.ellipse(cx, baseY, 11 * wScale, 3.5, 0, 0, Math.PI * 2);
-        g.fill();
-
-        if (sp.tail && dir !== 'down') {
-          const tx = dir === 'right' ? cx - 6 : cx;
-          const ty = torsoY + bodyH - 3;
-          if (sp.tail === 'pom') {
-            g.fillStyle = '#ffffff';
-            g.beginPath();
-            g.arc(tx - (dir === 'right' ? 6 : 0) + step * 1.5, ty - 2, 3.4, 0, Math.PI * 2);
-            g.fill();
-          } else {
-            g.strokeStyle = sp.tail === 'fox' ? '#f97316' : sp.hair;
-            g.lineWidth = sp.tail === 'fox' ? 5 : (sp.tail === 'wolf' ? 4 : 2.6);
-            g.lineCap = 'round';
-            g.beginPath();
-            g.moveTo(tx, ty);
-            g.quadraticCurveTo(tx - (dir === 'right' ? 9 : -4) + step * 2, ty - 4, tx - (dir === 'right' ? 11 : -2) + step * 3, ty - 9);
-            g.stroke();
-            if (sp.tail === 'fox') {
-              g.fillStyle = '#fff7ed';
-              g.beginPath();
-              g.arc(tx - (dir === 'right' ? 11 : -2) + step * 3, ty - 9, 2.2, 0, Math.PI * 2);
-              g.fill();
-            }
-          }
-        }
-
-        if (sp.cape && dir !== 'down') {
-          g.fillStyle = sp.cape;
-          const cw = dir === 'up' ? bodyW + 4 : bodyW - 2;
-          g.fillRect(cx - (dir === 'right' ? cw * 0.7 : cw / 2), torsoY + 1, cw, bodyH + 4);
-        }
-
-        const legY = torsoY + bodyH - 2;
-        const legH = Math.max(5, baseY - legY);
-        g.fillStyle = '#1e293b';
-        if (dir === 'right') {
-          if (step === 0) {
-            g.fillRect(cx - 3, legY, 6, legH);
-          } else {
-            g.fillRect(cx - 6, legY + (step < 0 ? -1 : 0), 5, legH);
-            g.fillRect(cx + 2, legY + (step > 0 ? -1 : 0), 5, legH);
-          }
-        } else {
-          const lOff = step < 0 ? -2 : 0;
-          const rOff = step > 0 ? -2 : 0;
-          g.fillRect(cx - Math.round(bodyW * 0.34), legY + lOff, 5, legH);
-          g.fillRect(cx + Math.round(bodyW * 0.34) - 5, legY + rOff, 5, legH);
-        }
-
-        g.fillStyle = sp.outfit;
-        if (sp.dress) {
-          g.beginPath();
-          g.moveTo(cx - bodyW * 0.45, torsoY);
-          g.lineTo(cx + bodyW * 0.45, torsoY);
-          g.lineTo(cx + bodyW * 0.72, torsoY + bodyH + 3);
-          g.lineTo(cx - bodyW * 0.72, torsoY + bodyH + 3);
-          g.closePath();
-          g.fill();
-          g.fillStyle = sp.trim;
-          g.fillRect(cx - bodyW * 0.65, torsoY + bodyH, bodyW * 1.3, 2.5);
-        } else {
-          g.fillRect(cx - bodyW / 2, torsoY, bodyW, bodyH);
-          g.fillStyle = sp.trim;
-          g.fillRect(cx - bodyW / 2, torsoY + Math.floor(bodyH * 0.62), bodyW, 3);
-          g.fillRect(cx - 1.5, torsoY, 3, bodyH);
-        }
-        g.strokeStyle = '#0f172a';
-        g.lineWidth = 1.2;
-        g.strokeRect(cx - bodyW / 2, torsoY, bodyW, bodyH);
-
-        const armSwing = step * 2.5;
-        g.fillStyle = sp.outfit;
-        if (dir === 'right') {
-          g.fillRect(cx - 2 + armSwing, torsoY + 2, 5, Math.round(bodyH * 0.65));
-          g.fillStyle = sp.skin;
-          g.fillRect(cx - 1 + armSwing, torsoY + Math.round(bodyH * 0.65), 4, 3);
-        } else {
-          g.fillRect(cx - bodyW / 2 - 4, torsoY + 1 + armSwing, 4, Math.round(bodyH * 0.65));
-          g.fillRect(cx + bodyW / 2, torsoY + 1 - armSwing, 4, Math.round(bodyH * 0.65));
-          g.fillStyle = sp.skin;
-          g.fillRect(cx - bodyW / 2 - 4, torsoY + Math.round(bodyH * 0.65) + armSwing, 4, 3);
-          g.fillRect(cx + bodyW / 2, torsoY + Math.round(bodyH * 0.65) - armSwing, 4, 3);
-        }
-
-        if (sp.weapon) {
-          const wx = dir === 'right' ? cx + 6 + armSwing : cx + bodyW / 2 + 2;
-          const wy = torsoY + 4;
-          if (sp.weapon === 'scepter' || sp.weapon === 'staff') {
-            g.fillStyle = sp.weapon === 'scepter' ? '#fbbf24' : '#78350f';
-            g.fillRect(wx, wy - 7, 2.5, 22);
-            g.fillStyle = sp.weapon === 'scepter' ? '#ef4444' : '#38bdf8';
-            g.beginPath(); g.arc(wx + 1.2, wy - 8, 3.2, 0, Math.PI * 2); g.fill();
-          } else if (sp.weapon === 'axe' || sp.weapon === 'hammer') {
-            g.fillStyle = '#78350f';
-            g.fillRect(wx, wy - 5, 2.5, 18);
-            g.fillStyle = '#cbd5e1';
-            g.fillRect(wx - 2, wy - 7, 7, 5);
-          } else if (sp.weapon === 'bow') {
-            g.strokeStyle = '#92400e';
-            g.lineWidth = 2;
-            g.beginPath();
-            g.arc(wx - 2, wy + 3, 9, -Math.PI * 0.45, Math.PI * 0.45);
-            g.stroke();
-          }
-        }
-
-        g.fillStyle = sp.skin;
-        g.beginPath();
-        g.arc(cx, headY, headR, 0, Math.PI * 2);
-        g.fill();
-        g.strokeStyle = '#0f172a';
-        g.lineWidth = 1.2;
-        g.stroke();
-
-        if (sp.elfEars) {
-          g.fillStyle = sp.skin;
-          if (dir === 'right') {
-            g.beginPath(); g.moveTo(cx - 2, headY); g.lineTo(cx - 11, headY - 3); g.lineTo(cx - 3, headY + 3); g.closePath(); g.fill();
-          } else {
-            g.beginPath(); g.moveTo(cx - headR + 1, headY); g.lineTo(cx - headR - 5, headY - 3); g.lineTo(cx - headR + 1, headY + 3); g.closePath(); g.fill();
-            g.beginPath(); g.moveTo(cx + headR - 1, headY); g.lineTo(cx + headR + 5, headY - 3); g.lineTo(cx + headR - 1, headY + 3); g.closePath(); g.fill();
-          }
-        }
-
-        g.fillStyle = sp.hair;
-        g.beginPath();
-        g.arc(cx, headY - 1.5, headR + 0.8, Math.PI, Math.PI * 2);
-        g.fill();
-        if (dir === 'up') {
-          g.fillRect(cx - headR, headY - 2, headR * 2, sp.longHair ? headR + 10 : headR + 3);
-        } else {
-          g.fillRect(cx - headR, headY - headR, headR * 2, 4.5);
-          if (sp.longHair) {
-            g.fillRect(cx - headR - 1.5, headY - 2, 3.5, 13);
-            if (dir !== 'right') g.fillRect(cx + headR - 2, headY - 2, 3.5, 13);
-          }
-          if (sp.braids) {
-            g.fillRect(cx - headR - 1, headY, 3, 11);
-            g.fillRect(cx + headR - 2, headY, 3, 11);
-          }
-        }
-
-        if (sp.ears) {
-          const earH = sp.ears === 'rabbit' ? 12 : (sp.ears === 'wolf' ? 8 : 6.5);
-          const earW = sp.ears === 'rabbit' ? 2.6 : 3.5;
-          g.fillStyle = sp.hair;
-          const drawEar = (ex, ey) => {
-            if (sp.ears === 'rabbit') {
-              g.fillRect(ex - earW, ey - earH, earW * 2, earH);
-              g.fillStyle = '#fda4af';
-              g.fillRect(ex - 1, ey - earH + 2, 2, earH - 3);
-              g.fillStyle = sp.hair;
-            } else {
-              g.beginPath();
-              g.moveTo(ex - earW, ey);
-              g.lineTo(ex, ey - earH);
-              g.lineTo(ex + earW, ey);
-              g.closePath();
-              g.fill();
-              g.fillStyle = sp.ears === 'tiger' ? '#1c1917' : '#fda4af';
-              g.beginPath();
-              g.moveTo(ex - 1.5, ey - 1);
-              g.lineTo(ex, ey - earH + 2.5);
-              g.lineTo(ex + 1.5, ey - 1);
-              g.closePath();
-              g.fill();
-              g.fillStyle = sp.hair;
-            }
-          };
-          if (dir === 'right') {
-            drawEar(cx - 1, headY - headR + 2);
-            drawEar(cx + 3, headY - headR + 2);
-          } else {
-            drawEar(cx - 5, headY - headR + 2);
-            drawEar(cx + 5, headY - headR + 2);
-          }
-        }
-
-        if (sp.ears === 'tiger' && dir !== 'up') {
-          g.fillStyle = '#1c1917';
-          g.fillRect(cx - 4, headY - 2, 2, 1.5);
-          g.fillRect(cx + 2, headY - 2, 2, 1.5);
-        }
-
-        if (dir === 'down') {
-          g.fillStyle = '#0f172a';
-          g.fillRect(cx - 4, headY - 0.5, 2.2, 2.8);
-          g.fillRect(cx + 1.8, headY - 0.5, 2.2, 2.8);
-          if (sp.gender === 'f') {
-            g.fillStyle = '#ffffff';
-            g.fillRect(cx - 3.6, headY - 0.3, 1, 1);
-            g.fillRect(cx + 2.2, headY - 0.3, 1, 1);
-          }
-        } else if (dir === 'right') {
-          g.fillStyle = '#0f172a';
-          g.fillRect(cx + 2.8, headY - 0.5, 2.2, 2.8);
-        }
-
-        if (sp.beard && dir !== 'up') {
-          g.fillStyle = sp.hair;
-          if (sp.beard === 'dwarf') {
-            g.beginPath();
-            g.moveTo(cx - 6, headY + 2);
-            g.lineTo(cx + 6, headY + 2);
-            g.lineTo(cx, headY + 13);
-            g.closePath();
-            g.fill();
-          } else if (sp.beard === 'royal') {
-            g.fillRect(cx - 5, headY + 3, 10, 6);
-          }
-        }
-
-        if (sp.crown) {
-          g.fillStyle = '#fbbf24';
-          g.beginPath();
-          g.moveTo(cx - 6, headY - headR + 1);
-          g.lineTo(cx - 6, headY - headR - 5);
-          g.lineTo(cx - 2.5, headY - headR - 2);
-          g.lineTo(cx, headY - headR - 6);
-          g.lineTo(cx + 2.5, headY - headR - 2);
-          g.lineTo(cx + 6, headY - headR - 5);
-          g.lineTo(cx + 6, headY - headR + 1);
-          g.closePath();
-          g.fill();
-          g.fillStyle = '#ef4444';
-          g.fillRect(cx - 1, headY - headR - 2, 2, 2);
-        } else if (sp.tiara) {
-          g.fillStyle = '#fef08a';
-          g.beginPath();
-          g.moveTo(cx - 5, headY - headR + 1);
-          g.lineTo(cx, headY - headR - 4);
-          g.lineTo(cx + 5, headY - headR + 1);
-          g.closePath();
-          g.fill();
-          g.fillStyle = '#38bdf8';
-          g.fillRect(cx - 1, headY - headR - 2, 2, 2);
-        } else if (sp.helm === 'horned') {
-          g.fillStyle = '#94a3b8';
-          g.beginPath(); g.arc(cx, headY - 2, headR + 1, Math.PI, Math.PI * 2); g.fill();
-          g.fillStyle = '#f8fafc';
-          g.fillRect(cx - headR - 3, headY - headR - 1, 3, 4);
-          g.fillRect(cx + headR, headY - headR - 1, 3, 4);
-        }
-
-        return c;
-      };
-
-      const result = {};
-      Object.entries(specs).forEach(([key, sp]) => {
-        result[key] = {
-          down:  [0, 1, 2, 3].map(p => renderPose(sp, 'down', p)),
-          right: [0, 1, 2, 3].map(p => renderPose(sp, 'right', p)),
-          up:    [0, 1, 2, 3].map(p => renderPose(sp, 'up', p))
-        };
-      });
-      state.assets.customCharFrames = result;
     }
 
     function processMonsterTileset(img, label) {
@@ -1203,13 +964,10 @@
         img.crossOrigin = 'anonymous';
         img.onload = () => {
           try { processor(img, cand.label); }
-          catch (e) {
-            console.warn(`[Asset Error] ${key}:`, e);
-            tryNext();
-          }
+          catch (e) { console.warn(`[Asset Error] ${key}:`, e); tryNext(); }
         };
         img.onerror = tryNext;
-        img.src = cand.url + (cand.url.includes('?') ? '&' : '?') + 'v=20261213_fix2';
+        img.src = cand.url + (cand.url.includes('?') ? '&' : '?') + 'v=20261213_json1';
       };
       tryNext();
     }
@@ -1221,9 +979,7 @@
       loadSheet('town',       ['maps/map_town_01.jpg', 'maps/map_town_01.png'], processTownTileset);
       loadSheet('dungeon',    ['maps/map_dungeon_01.jpg', 'maps/map_dungeon_01.png'], processDungeonTileset);
       loadSheet('char',       ['chars/char_human_m_6x4_01.png', 'chars/char_human_m_6x4_01.jpg'], processCharacterTileset);
-
-      // 5種族フルコマ歩行シート（.jpg / .jpeg / .png および旧ファイル名候補も自動対応）
-      loadSheet('char-beast', ['chars/char_beast_mf.jpg', 'chars/char_beast_mf.jpeg', 'chars/char_beast_mf.png', 'chars/char_beast_6x4_01.png', 'chars/char_beast_6x4_01.jpg'],
+      loadSheet('char-beast', ['chars/char_beast_mf.jpg', 'chars/char_beast_mf.jpeg', 'chars/char_beast_mf.png'],
         (img, lbl) => processDualRaceSheet(img, 'beast_m', 'beast_f', 'char-beast', lbl));
       loadSheet('char-elf',   ['chars/char_elf_mf.jpg', 'chars/char_elf_mf.jpeg', 'chars/char_elf_mf.png'],
         (img, lbl) => processDualRaceSheet(img, 'elf_m', 'elf_f', 'char-elf', lbl));
@@ -1233,21 +989,120 @@
         (img, lbl) => processDualRaceSheet(img, 'king', 'princess', 'char-royal', lbl));
       loadSheet('char-human', ['chars/char_human_mf.jpg', 'chars/char_human_mf.jpeg', 'chars/char_human_mf.png'],
         (img, lbl) => processDualRaceSheet(img, 'human_m', 'human_f', 'char-human', lbl));
-
       loadSheet('mon',        ['monsters/mon_fantasy_4x4_01.png', 'monsters/mon_fantasy_4x4_01.jpg'], processMonsterTileset);
     }
 
     // =========================================================================
-    // 4. ワールド・王都アエテルナ (64x64)・地下ダンジョン生成
+    // 4. JSONデータ駆動・マップ構築 / エクスポート / インポート基盤
     // =========================================================================
-    function initWorld() {
-      state.world = [];
-      const cx = WORLD_SIZE / 2, cy = WORLD_SIZE / 2;
-      for (let y = 0; y < WORLD_SIZE; y++) {
+    function isAlreadyRecruited(memberId) {
+      return state.player.party.some(m => m.id === memberId) || state.player.roster.some(m => m.id === memberId);
+    }
+
+    // 宣言的JSONのNPC定義から実行用NPCオブジェクトを生成
+    function createNpcRuntime(def) {
+      if (def.actionType === 'recruit' && def.recruit?.id && isAlreadyRecruited(def.recruit.id)) {
+        return null;
+      }
+      const onTalk = () => {
+        const speaker = def.speaker || def.name;
+        if (def.actionType === 'king_heal') {
+          state.player.hp = state.player.maxHp;
+          state.player.mp = state.player.maxMp;
+          state.player.party.forEach(m => { m.hp = m.maxHp; if (m.maxMp) m.mp = m.maxMp; });
+          updateHud();
+          openDialog(speaker, def.dialog);
+          return;
+        }
+        if (def.actionType === 'inn') {
+          const cost = def.cost ?? 30;
+          openDialog(speaker, def.dialog, [
+            { label: `泊まる (銅${cost})`, action: () => {
+              if (state.player.copper < cost) { showToast('お金が足りません'); closeDialog(); return; }
+              state.player.copper -= cost;
+              state.player.hp = state.player.maxHp;
+              state.player.mp = state.player.maxMp;
+              state.player.party.forEach(m => { m.hp = m.maxHp; if (m.maxMp) m.mp = m.maxMp; });
+              updateHud();
+              showToast('ぐっすり眠って全回復した！');
+              closeDialog();
+            }},
+            { label: 'やめる', action: closeDialog }
+          ]);
+          return;
+        }
+        if (def.actionType === 'guild') {
+          const q = QUEST_LIST[state.player.questIdx];
+          if (!q) {
+            openDialog(speaker, 'すべての主要依頼を達成されましたね！王国の英雄として語り継がれるでしょう！');
+            return;
+          }
+          if (state.player.questKills >= q.need) {
+            state.player.copper += q.reward;
+            state.player.sp += 8;
+            state.player.questIdx++;
+            state.player.questKills = 0;
+            updateHud();
+            openDialog(speaker, `依頼「${q.title}」の達成おめでとうございます！\n報奨金 ${formatMoney(q.reward)} と SP+8 を受け取りました！`);
+          } else {
+            openDialog(speaker, `現在の依頼は「${q.title}」です。\n魔物をあと ${q.need - state.player.questKills} 体討伐して報告してください。`);
+          }
+          return;
+        }
+        if (def.actionType === 'shop') {
+          const choices = (def.shopItems || []).map(item => {
+            if (item.kind === 'weapon') {
+              const w = WEAPON_DEFS[item.id];
+              return { label: `${w ? w.name : item.id}を買う (${formatMoney(w ? w.price : 100)})`, action: () => buyWeapon(item.id) };
+            }
+            if (item.kind === 'armor') {
+              const a = ARMOR_DEFS[item.id];
+              return { label: `${a ? a.name : item.id}を買う (${formatMoney(a ? a.price : 100)})`, action: () => buyArmor(item.id) };
+            }
+            if (item.kind === 'spell') {
+              const sp = SPELL_DEFS.find(s => s.id === item.id);
+              return { label: `${sp ? sp.name : item.id}習得 (${formatMoney(item.price || 180)})`, action: () => learnSpell(item.id, item.price || 180) };
+            }
+            return { label: `ポーション購入 (銅${item.price || 40})`, action: () => buyPotion(item.price || 40) };
+          });
+          choices.push({ label: 'やめる', action: closeDialog });
+          openDialog(speaker, def.dialog, choices);
+          return;
+        }
+        if (def.actionType === 'recruit' && def.recruit) {
+          openDialog(speaker, def.dialog, [
+            { label: '仲間に誘う', action: () => {
+              recruitMember({ ...def.recruit }, def.id);
+              closeDialog();
+            }},
+            { label: def.declineLabel || 'また今度', action: closeDialog }
+          ]);
+          return;
+        }
+        openDialog(speaker, def.dialog || 'こんにちは！');
+      };
+
+      return {
+        id: def.id, name: def.name, outfit: def.outfit,
+        x: def.x, y: def.y, homeX: def.x, homeY: def.y,
+        rx: def.x, ry: def.y, fromX: def.x, fromY: def.y,
+        dir: def.dir || 'down', wander: !!def.wander,
+        moving: false, moveProg: 0, stepCount: 0,
+        alpha: 1, fading: false, gone: false,
+        waitTick: 20 + Math.floor(Math.random() * 50),
+        onTalk
+      };
+    }
+
+    function buildDefaultWorldJson() {
+      const size = 44;
+      const cx = size / 2, cy = size / 2;
+      const biomes = [];
+      for (let y = 0; y < size; y++) {
         const row = [];
-        for (let x = 0; x < WORLD_SIZE; x++) {
-          const dx = (x - cx) / (WORLD_SIZE * 0.48);
-          const dy = (y - cy) / (WORLD_SIZE * 0.48);
+        for (let x = 0; x < size; x++) {
+          const dx = (x - cx) / (size * 0.48);
+          const dy = (y - cy) / (size * 0.48);
           const dist = Math.hypot(dx, dy);
           const wave = Math.sin(x * 0.27) * Math.cos(y * 0.23) * 0.14 + Math.sin((x + y) * 0.19) * 0.08;
           let elev = 0.66 - dist * 0.56 + wave;
@@ -1263,77 +1118,60 @@
           else if (elev > 0.72) biome = 'mountain';
           else if (wave > 0.05) biome = 'forest';
           else if (wave < -0.09) biome = 'flowers';
-
-          row.push({ elev, biome });
+          row.push(biome);
         }
-        state.world.push(row);
+        biomes.push(row);
       }
 
-      state.pois = [
+      const pois = [
         { type: 'capital', name: '王都アエテルナ', x: 22, y: 22 },
         { type: 'village', name: '東の開拓村',     x: 28, y: 20 },
         { type: 'village', name: '南西の漁村',     x: 16, y: 27 },
         { type: 'dungeon', name: '古の迷宮・北',   x: 18, y: 17 },
         { type: 'dungeon', name: '古の迷宮・南東', x: 26, y: 26 }
       ];
-
-      for (const poi of state.pois) {
+      for (const poi of pois) {
         for (let oy = -1; oy <= 1; oy++) {
           for (let ox = -1; ox <= 1; ox++) {
-            const cell = state.world[poi.y + oy]?.[poi.x + ox];
-            if (cell) cell.biome = 'grass';
+            if (biomes[poi.y + oy]?.[poi.x + ox] !== undefined) biomes[poi.y + oy][poi.x + ox] = 'grass';
           }
         }
       }
+      return { schema: 'aether_world_v1', size, pois, biomes };
     }
 
-    function advanceWorldTick() {
-      state.tick++;
-      // マップの自動変更（地殻変動）は無効化（固定マップ／JSON管理へ移行準備）
+    function applyWorldJson(data, sourceLabel = '内蔵デフォルト') {
+      if (!data || !Array.isArray(data.biomes)) return false;
+      WORLD_SIZE = data.size || data.biomes.length;
+      state.world = data.biomes.map(row => row.map(b => ({ biome: b })));
+      state.pois = Array.isArray(data.pois) ? data.pois.map(p => ({ ...p })) : [];
+      state.dataSources.world = sourceLabel;
+      updateDebugJsonStatus();
+      return true;
     }
 
-    function initCapitalMap() {
+    function buildDefaultCapitalJson() {
       const S = 64;
       const map = Array.from({ length: S }, () => Array(S).fill('grass'));
       const objects = [];
-      const npcs = [];
       const addObj = (type, x, y, passable = false, meta = {}) => objects.push({ type, x, y, passable, ...meta });
 
-      // 外周の城壁とお堀
       for (let i = 0; i < S; i++) {
         map[0][i] = 'wall'; map[S - 1][i] = 'wall';
         map[i][0] = 'wall'; map[i][S - 1] = 'wall';
-        if (i >= 1 && i <= S - 2) {
-          map[S - 2][i] = 'moat';
-          map[S - 3][i] = 'wall';
-        }
+        if (i >= 1 && i <= S - 2) { map[S - 2][i] = 'moat'; map[S - 3][i] = 'wall'; }
       }
-
-      // 南の正面大門＆お堀の石橋 (x=30..33)
       for (let x = 30; x <= 33; x++) {
-        map[S - 3][x] = 'road';
-        map[S - 2][x] = 'moat';
-        map[S - 1][x] = 'exit';
+        map[S - 3][x] = 'road'; map[S - 2][x] = 'moat'; map[S - 1][x] = 'exit';
         addObj('stoneBridgeV', x, S - 2, true, { edgeLeft: x === 30, edgeRight: x === 33 });
       }
       addObj('gateArch', 30, S - 3, true, { overlay: true });
 
-      // 中央大通り（縦）と東西大通り（横）
-      for (let y = 18; y <= S - 4; y++) {
-        for (let x = 30; x <= 33; x++) map[y][x] = 'road';
-      }
-      for (let x = 4; x <= S - 5; x++) {
-        map[36][x] = 'road'; map[37][x] = 'road'; map[38][x] = 'road';
-      }
-      for (let y = 20; y <= 55; y++) {
-        map[y][15] = 'road'; map[y][16] = 'road';
-        map[y][47] = 'road'; map[y][48] = 'road';
-      }
+      for (let y = 18; y <= S - 4; y++) for (let x = 30; x <= 33; x++) map[y][x] = 'road';
+      for (let x = 4; x <= S - 5; x++) { map[36][x] = 'road'; map[37][x] = 'road'; map[38][x] = 'road'; }
+      for (let y = 20; y <= 55; y++) { map[y][15] = 'road'; map[y][16] = 'road'; map[y][47] = 'road'; map[y][48] = 'road'; }
 
-      // 中央の赤レンガ大噴水広場 (x=26..37, y=32..42)
-      for (let y = 32; y <= 42; y++) {
-        for (let x = 26; x <= 37; x++) map[y][x] = 'plaza';
-      }
+      for (let y = 32; y <= 42; y++) for (let x = 26; x <= 37; x++) map[y][x] = 'plaza';
       addObj('fountain', 31, 36, false);
       addObj('torchLamp', 26, 32, false); addObj('torchLamp', 37, 32, false);
       addObj('torchLamp', 26, 42, false); addObj('torchLamp', 37, 42, false);
@@ -1343,282 +1181,251 @@
       addObj('wagon', 23, 45, false);     addObj('wagon', 40, 45, false);
 
       const buildRoom = (x1, y1, x2, y2, doorX, doorY) => {
-        for (let y = y1; y <= y2; y++) {
-          for (let x = x1; x <= x2; x++) {
-            const edge = (x === x1 || x === x2 || y === y1 || y === y2);
-            map[y][x] = edge ? 'wall' : 'woodFloor';
-          }
+        for (let y = y1; y <= y2; y++) for (let x = x1; x <= x2; x++) {
+          map[y][x] = (x === x1 || x === x2 || y === y1 || y === y2) ? 'wall' : 'woodFloor';
         }
         map[doorY][doorX] = 'woodFloor';
         if (doorX + 1 < x2) map[doorY][doorX + 1] = 'woodFloor';
       };
 
-      // 【南西区画】ドワーフの鍛冶工房
       buildRoom(5, 41, 13, 47, 9, 41);
       for (let x = 6; x <= 12; x++) addObj('counter', x, 44, false);
-      addObj('armorStand', 6, 43, false); addObj('swordRack', 12, 43, false);
-      addObj('barrel', 6, 46, false);
+      addObj('armorStand', 6, 43, false); addObj('swordRack', 12, 43, false); addObj('barrel', 6, 46, false);
 
-      // 【南西区画】冒険者ギルド酒場
       buildRoom(5, 50, 13, 57, 9, 50);
       for (let x = 6; x <= 11; x++) addObj('counter', x, 54, false);
       addObj('barrel', 6, 56, false); addObj('barrel', 7, 56, false); addObj('barrel', 12, 56, false);
 
-      // 【南東区画】魔導書店
       buildRoom(50, 41, 58, 47, 54, 41);
       for (let x = 51; x <= 57; x++) addObj('counter', x, 44, false);
       addObj('bookshelf', 51, 42, false); addObj('bookshelf', 52, 42, false); addObj('bookshelf', 57, 42, false);
       addObj('chest', 57, 46, false, { chestId: 'cap_mag_1', rewardType: 'potion', amount: 2 });
 
-      // 【南東区画】宿屋「旅人の灯」
       buildRoom(50, 50, 58, 57, 54, 50);
       for (let x = 51; x <= 56; x++) addObj('counter', x, 53, false);
       addObj('bedBlue', 57, 54, false); addObj('bedRed', 57, 55, false); addObj('bedBlue', 57, 56, false);
 
-      // 【北西区画】エルフの聖樹庭園
-      for (let y = 22; y <= 31; y++) {
-        for (let x = 6; x <= 21; x++) {
-          if (x === 6 || x === 21 || y === 22 || y === 31) map[y][x] = 'road';
-        }
+      for (let y = 22; y <= 31; y++) for (let x = 6; x <= 21; x++) {
+        if (x === 6 || x === 21 || y === 22 || y === 31) map[y][x] = 'road';
       }
       addObj('fountain', 12, 25, false);
       addObj('torchLamp', 7, 23, false); addObj('torchLamp', 20, 23, false);
       addObj('torchLamp', 7, 30, false); addObj('torchLamp', 20, 30, false);
       addObj('chest', 8, 24, false, { chestId: 'cap_elf_1', rewardType: 'potion', amount: 2 });
 
-      // 【北東区画】獣人族の訓練場＆市場
-      for (let y = 23; y <= 31; y++) {
-        for (let x = 42; x <= 57; x++) map[y][x] = 'plaza';
-      }
+      for (let y = 23; y <= 31; y++) for (let x = 42; x <= 57; x++) map[y][x] = 'plaza';
       addObj('armorStand', 43, 24, false); addObj('swordRack', 45, 24, false);
-      addObj('barrel', 55, 24, false);     addObj('barrel', 56, 24, false);
-      addObj('stallBlue', 52, 30, false);  addObj('torchLamp', 42, 23, false); addObj('torchLamp', 57, 23, false);
+      addObj('barrel', 55, 24, false); addObj('barrel', 56, 24, false);
+      addObj('stallBlue', 52, 30, false); addObj('torchLamp', 42, 23, false); addObj('torchLamp', 57, 23, false);
       addObj('chest', 56, 29, false, { chestId: 'cap_beast_1', rewardType: 'copper', amount: 180 });
 
-      // 内堀 (y=17) と王宮への石橋
       for (let x = 1; x <= S - 2; x++) map[17][x] = 'moat';
       for (let x = 30; x <= 33; x++) addObj('stoneBridgeV', x, 17, true, { edgeLeft: x === 30, edgeRight: x === 33 });
 
-      // 広大な北の王宮
-      for (let y = 3; y <= 16; y++) {
-        for (let x = 10; x <= 53; x++) {
-          const edge = (x === 10 || x === 53 || y === 3 || y === 16);
-          map[y][x] = edge ? 'wall' : 'road';
-        }
+      for (let y = 3; y <= 16; y++) for (let x = 10; x <= 53; x++) {
+        map[y][x] = (x === 10 || x === 53 || y === 3 || y === 16) ? 'wall' : 'road';
       }
       for (let x = 30; x <= 33; x++) map[16][x] = 'road';
 
-      // 赤絨毯の玉座の間
-      for (let y = 4; y <= 15; y++) {
-        for (let x = 25; x <= 38; x++) map[y][x] = 'carpet';
-      }
-      addObj('torchLamp', 24, 5, false);  addObj('torchLamp', 39, 5, false);
+      for (let y = 4; y <= 15; y++) for (let x = 25; x <= 38; x++) map[y][x] = 'carpet';
+      addObj('torchLamp', 24, 5, false); addObj('torchLamp', 39, 5, false);
       addObj('torchLamp', 24, 10, false); addObj('torchLamp', 39, 10, false);
       addObj('torchLamp', 24, 14, false); addObj('torchLamp', 39, 14, false);
 
-      // 西翼宝物庫
-      for (let y = 4; y <= 15; y++) {
-        if (y !== 9 && y !== 10) map[y][20] = 'wall';
-      }
+      for (let y = 4; y <= 15; y++) if (y !== 9 && y !== 10) map[y][20] = 'wall';
       addObj('chest', 13, 6, false, { chestId: 'cap_king_1', rewardType: 'copper', amount: 250 });
       addObj('chest', 13, 12, false, { chestId: 'cap_king_2', rewardType: 'ore', amount: 2 });
 
-      // 東翼・王女の控えの間
-      for (let y = 4; y <= 15; y++) {
-        if (y !== 9 && y !== 10) map[y][43] = 'wall';
-      }
+      for (let y = 4; y <= 15; y++) if (y !== 9 && y !== 10) map[y][43] = 'wall';
       addObj('bookshelf', 45, 5, false); addObj('bookshelf', 46, 5, false);
-      addObj('bedRed', 51, 6, false);    addObj('torchLamp', 45, 13, false);
+      addObj('bedRed', 51, 6, false); addObj('torchLamp', 45, 13, false);
 
-      objects.forEach(o => {
-        if (o.type === 'chest' && state.player.openedChests[o.chestId]) o.type = 'chestOpen';
+      const npcs = [
+        { id: 'king', name: 'アエテルナ国王', outfit: 'king', x: 31, y: 6, dir: 'down', wander: false, actionType: 'king_heal',
+          dialog: 'おお、よくぞ参った若き冒険者よ！\nこの「流転の大地」には各地に古の迷宮が口を開けておる。\n各族の者たちと手を取り合い、大地の異変を鎮めるのじゃ。\nそなたらに王家の加護を授けようぞ！（パーティ全員のHP・MPが全回復した！）' },
+        { id: 'princess', name: '王女セレスティア', outfit: 'princess', x: 33, y: 6, dir: 'down', wander: false, actionType: 'talk',
+          dialog: 'まあ、旅の方ですね。ようこそ王都アエテルナへお越しくださいました。\n外の世界は魔物も多いと聞いておりますわ。\nどうかご無理はなさらず……わたくしも、あなたの無事を星々にお祈りしておりますね。' },
+        { id: 'guard_l', name: '近衛兵', outfit: 'knight', x: 28, y: 9, dir: 'down', wander: false, actionType: 'talk',
+          dialog: '西翼の宝物庫には冒険者への支援物資がある。通路から入って役立てるがよい！' },
+        { id: 'guard_r', name: '近衛兵', outfit: 'knight', x: 35, y: 9, dir: 'down', wander: false, actionType: 'talk',
+          dialog: 'この王都にはエルフ・ドワーフ・獣人の各族が集まっておる。北西の庭園や北東の訓練場も訪ねてみるとよいぞ。' },
+        { id: 'blacksmith', name: '鍛冶師ボルグ（ドワーフ）', speaker: '鍛冶師ボルグ', outfit: 'dwarf_m', x: 9, y: 43, dir: 'down', wander: false, actionType: 'shop',
+          dialog: 'ガハハ！よく来たな兄ちゃん！いい鉄の匂いがするだろ？\n俺の打った一級品の武具、どれを持っていくんだい！',
+          shopItems: [{ kind: 'weapon', id: 'iron_sword' }, { kind: 'weapon', id: 'silver_blade' }, { kind: 'armor', id: 'iron_mail' }] },
+        { id: 'dwarf_f_hilda', name: '酒場のヒルダ（ドワーフ）', speaker: '酒場のヒルダ', outfit: 'dwarf_f', x: 11, y: 52, dir: 'down', wander: true, actionType: 'talk',
+          dialog: 'おや、あんた顔色がちょっと冴えないねぇ！ちゃんと飯は食ってるかい？\n迷宮に潜るなら、あたしの特製エールと鍛冶街の防具でしっかり腹ごしらえしてから行きなよ！' },
+        { id: 'guild', name: 'ギルド受付', outfit: 'human_m', x: 9, y: 55, dir: 'up', wander: false, actionType: 'guild' },
+        { id: 'ally_gain', name: '剣士ガイン（人間）', speaker: '剣士ガイン', outfit: 'knight', x: 11, y: 51, dir: 'down', wander: false, actionType: 'recruit',
+          dialog: 'おい、あんた流転の大地へ挑むんだろう？\n一人じゃ無茶だぜ。腕利きが必要なら俺の剣を貸してやるよ！',
+          recruit: { id: 'gain', name: '剣士ガイン', role: 'warrior', isMonster: false, hp: 115, maxHp: 115, mp: 20, maxMp: 20, atk: 20, def: 10, skill: { name: '渾身斬り', mp: 6, mult: 1.7 } } },
+        { id: 'inn', name: '宿屋の女将（人間）', speaker: '宿屋の女将', outfit: 'human_f', x: 54, y: 54, dir: 'up', wander: false, actionType: 'inn', cost: 30,
+          dialog: 'あら、お疲れさま！うちのふかふかベッドでゆっくり休んでいかない？一泊 銅30 だよ。' },
+        { id: 'town_girl', name: '街娘ミーナ（人間）', speaker: '街娘ミーナ', outfit: 'human_f', x: 35, y: 41, dir: 'left', wander: true, actionType: 'talk',
+          dialog: 'こんにちは！王都の大通りがすごく賑やかになったでしょう？\n北西の聖樹庭園に行くと、エルフの人たちが綺麗な歌をうたっているのが聞こえるのよ♪' },
+        { id: 'mage_shop', name: '魔導書店員', outfit: 'mage', x: 54, y: 43, dir: 'down', wander: false, actionType: 'shop',
+          dialog: '秘伝の魔導書と回復薬を取り揃えています。魔法の熟練度が上がると、魔方陣もより壮大になりますよ。',
+          shopItems: [{ kind: 'spell', id: 'blizzard', price: 180 }, { kind: 'armor', id: 'mage_robe' }, { kind: 'potion', price: 40 }] },
+        { id: 'ally_lydia', name: '魔導士リディア（人間）', speaker: '魔導士リディア', outfit: 'mage', x: 35, y: 35, dir: 'left', wander: true, actionType: 'recruit',
+          dialog: 'ねえ、迷宮の調査に私も連れて行ってくれない？\n回復も攻撃魔法も得意だから、きっと役に立てるわ！',
+          recruit: { id: 'lydia', name: '魔導士リディア', role: 'mage', isMonster: false, hp: 85, maxHp: 85, mp: 45, maxMp: 45, atk: 16, def: 7, spells: ['fire', 'blizzard', 'heal'] } },
+        { id: 'elf_m_silvas', name: '森の賢者シルヴァス（エルフ）', speaker: 'シルヴァス', outfit: 'elf_m', x: 10, y: 27, dir: 'right', wander: true, actionType: 'recruit', declineLabel: '森の話を聞くだけ',
+          dialog: '……ふむ。人の子よ、大地のエーテルが深く揺らいでいるのを感じるか？\n三百年の時を経ても、これほどのうねりは稀有なものだ。\n良ければ私の弓と精霊魔法で、君の旅を見届けよう。',
+          recruit: { id: 'silvas', name: '賢者シルヴァス', role: 'mage', isMonster: false, hp: 92, maxHp: 92, mp: 52, maxMp: 52, atk: 18, def: 8, spells: ['blizzard', 'heal'] } },
+        { id: 'elf_f_eliana', name: '巫女エリアーナ（エルフ）', speaker: '巫女エリアーナ', outfit: 'elf_f', x: 16, y: 26, dir: 'left', wander: true, actionType: 'talk',
+          dialog: '星々の導きが、あなたに穏やかに降り注ぎますように……。\n古の迷宮の奥では、大地に縛られた精霊たちが静かに嘆いているの。\nどうか澄んだ心で、この世界を歩んでくださいね。' },
+        { id: 'elf_f_luna', name: '星詠みリュナ（エルフ）', speaker: '星詠みリュナ', outfit: 'elf_f_silver', x: 15, y: 29, dir: 'right', wander: true, actionType: 'talk',
+          dialog: '魔法の熟練度を高めれば、古代ルーンの魔方陣が二重・三重に目覚めるはずよ。' },
+        { id: 'beast_m_garou', name: '狼狩人ガロウ（獣人）', speaker: '狼狩人ガロウ', outfit: 'beast_m', x: 47, y: 27, dir: 'down', wander: true, actionType: 'recruit', declineLabel: 'また今度だ',
+          dialog: 'グルル……おい、あんた中々いい匂い……いや、強い気配を纏ってるじゃねぇか。\n俺の鼻はごまかせねぇ。でかい獲物を狩りに行くなら、俺にも噛ませろよ！',
+          recruit: { id: 'garou', name: '狼狩人ガロウ', role: 'warrior', isMonster: false, hp: 122, maxHp: 122, mp: 24, maxMp: 24, atk: 24, def: 9, skill: { name: '烈風爪', mp: 6, mult: 1.8 } } },
+        { id: 'beast_f_myao', name: '斥候ミャオ（猫獣人）', speaker: '斥候ミャオ', outfit: 'beast_f', x: 52, y: 26, dir: 'left', wander: true, actionType: 'talk',
+          dialog: 'にゃはっ！こんにゃ広い王都、走り回るだけでワクワクするにゃ！\nそうそう、戦闘中に「スカウト」を使うと弱った魔物と友達になれるらしいにゃん！\nあたしも強い従魔を連れて歩いてみたいにゃ〜！' },
+        { id: 'beast_f_mike', name: '薬草使いミケ（猫獣人）', speaker: '薬草使いミケ', outfit: 'beast_f', x: 45, y: 29, dir: 'right', wander: true, actionType: 'talk',
+          dialog: 'にゃん♪ 薬草の香りは落ち着くにゃ〜。\n迷宮へ行くなら、回復手段をしっかり準備してから出発するにゃよ！' },
+        { id: 'beast_m_volf', name: '闘士ヴォルフ（狼獣人）', speaker: '闘士ヴォルフ', outfit: 'beast_m', x: 49, y: 24, dir: 'down', wander: false, actionType: 'recruit', declineLabel: '今はいい',
+          dialog: 'オオッ！俺の鍛え上げた牙と爪、この大地でも負ける気はしねぇ！\n腕試しといこうぜ、相棒になるならいつでも声をかけな！',
+          recruit: { id: 'volf', name: '闘士ヴォルフ', role: 'warrior', isMonster: false, hp: 130, maxHp: 130, mp: 20, maxMp: 20, atk: 25, def: 11, skill: { name: '猛狼連撃', mp: 6, mult: 1.85 } } },
+        { id: 'beast_f_tama', name: '旅商人タマ（猫獣人）', speaker: '旅商人タマ', outfit: 'beast_f', x: 54, y: 30, dir: 'left', wander: true, actionType: 'talk',
+          dialog: 'にゃふふ♪ 珍しい品や情報は、大地のあちこちに転がっているものにゃ。\n強敵に出会ったら、無茶をせず「にげる」や「ぼうぎょ」も使いこなすのが生き残るコツにゃよ〜。' },
+        { id: 'scholar', name: '地質学者', outfit: 'human_m', x: 28, y: 38, dir: 'right', wander: true, actionType: 'talk',
+          dialog: '「魔法の地図 [Tab]」を開くと、大陸の地形や迷宮の場所が一目でわかるよ。' },
+        { id: 'patrol', name: '巡回兵', outfit: 'knight', x: 32, y: 48, dir: 'down', wander: true, actionType: 'talk',
+          dialog: '南の大門をくぐると「流転の大地」だ。街の仲間を誘ってから出発すると心強いぞ！' }
+      ];
+
+      return { schema: 'aether_local_map_v1', id: 'capital', name: '王都アエテルナ', size: S, spawn: { x: 31, y: 46 }, map, objects, npcs };
+    }
+
+    function applyCapitalJson(data, sourceLabel = '内蔵デフォルト', preservePos = false) {
+      if (!data || !Array.isArray(data.map)) return false;
+      const S = data.size || data.map.length;
+      const objects = (data.objects || []).map(o => {
+        const clone = { ...o };
+        if (clone.type === 'chest' && clone.chestId && state.player.openedChests[clone.chestId]) clone.type = 'chestOpen';
+        return clone;
       });
+      const npcDefs = (data.npcs || []).map(n => JSON.parse(JSON.stringify(n)));
+      const npcs = npcDefs.map(createNpcRuntime).filter(Boolean);
 
-      const addNpc = (id, name, outfit, x, y, dir, wander, onTalk) => {
-        npcs.push({
-          id, name, outfit, x, y, homeX: x, homeY: y, rx: x, ry: y, fromX: x, fromY: y,
-          dir, wander, moving: false, moveProg: 0, stepCount: 0, alpha: 1, fading: false, gone: false,
-          waitTick: 20 + Math.floor(Math.random() * 50), onTalk
-        });
+      const sx = preservePos ? clamp(state.local.x, 1, S - 2) : (data.spawn?.x ?? 31);
+      const sy = preservePos ? clamp(state.local.y, 1, S - 2) : (data.spawn?.y ?? 46);
+      state.local = {
+        id: data.id || 'capital',
+        name: data.name || '王都アエテルナ',
+        size: S, x: sx, y: sy, rx: sx, ry: sy, fromX: sx, fromY: sy,
+        map: data.map.map(r => [...r]),
+        objects, npcs, npcDefs
       };
-      const isAlreadyRecruited = (memberId) =>
-        state.player.party.some(m => m.id === memberId) || state.player.roster.some(m => m.id === memberId);
+      state.dataSources.capital = sourceLabel;
+      updateDebugJsonStatus();
+      updateHud();
+      return true;
+    }
 
-      // 1. 王様
-      addNpc('king', 'アエテルナ国王', 'king', 31, 6, 'down', false, () => {
-        state.player.hp = state.player.maxHp;
-        state.player.mp = state.player.maxMp;
-        state.player.party.forEach(m => { m.hp = m.maxHp; if (m.maxMp) m.mp = m.maxMp; });
-        updateHud();
-        openDialog('アエテルナ国王', 'おお、よくぞ参った若き冒険者よ！\nこの「流転の大地」は今なお地殻を揺らし、古の迷宮が各地に口を開けておる。\n各族の者たちと手を取り合い、大地の異変を鎮めるのじゃ。\nそなたらに王家の加護を授けようぞ！（パーティ全員のHP・MPが全回復した！）');
-      });
+    function applyMasterJson(data, sourceLabel = '内蔵デフォルト') {
+      if (!data || typeof data !== 'object') return false;
+      if (data.weapons) WEAPON_DEFS = data.weapons;
+      if (data.armors)  ARMOR_DEFS = data.armors;
+      if (Array.isArray(data.spells))   SPELL_DEFS = data.spells;
+      if (Array.isArray(data.monsters)) MONSTER_DB = data.monsters;
+      if (Array.isArray(data.quests))   QUEST_LIST = data.quests;
+      state.dataSources.master = sourceLabel;
+      updateDebugJsonStatus();
+      updateHud();
+      return true;
+    }
 
-      // 2. 姫
-      addNpc('princess', '王女セレスティア', 'princess', 33, 6, 'down', false, () => {
-        openDialog('王女セレスティア', 'まあ、旅の方ですね。ようこそ王都アエテルナへお越しくださいました。\n外の世界は魔物も多く、地殻の揺らぎも激しいと聞いておりますわ。\nどうかご無理はなさらず……わたくしも、あなたの無事を星々にお祈りしておりますね。');
-      });
-
-      addNpc('guard_l', '近衛兵', 'knight', 28, 9, 'down', false, () => {
-        openDialog('近衛兵', '西翼の宝物庫には冒険者への支援物資がある。通路から入って役立てるがよい！');
-      });
-      addNpc('guard_r', '近衛兵', 'knight', 35, 9, 'down', false, () => {
-        openDialog('近衛兵', 'この王都にはエルフ・ドワーフ・獣人の各族が集まっておる。北西の庭園や北東の訓練場も訪ねてみるとよいぞ。');
-      });
-
-      // 3. ドワーフ男（鍛冶師ボルグ）
-      addNpc('blacksmith', '鍛冶師ボルグ（ドワーフ）', 'dwarf_m', 9, 43, 'down', false, () => {
-        openDialog('鍛冶師ボルグ', 'ガハハ！よく来たな兄ちゃん！いい鉄の匂いがするだろ？\n俺の打った一級品の武具、どれを持っていくんだい！', [
-          { label: '鉄の長剣を買う (銀2銅20)', action: () => buyWeapon('iron_sword') },
-          { label: '銀の騎士剣を買う (銀5銅20)', action: () => buyWeapon('silver_blade') },
-          { label: '鉄の鎧を買う (銀2)', action: () => buyArmor('iron_mail') },
-          { label: 'また今度な', action: closeDialog }
-        ]);
-      });
-
-      // 4. ドワーフ女（酒場のヒルダ）
-      addNpc('dwarf_f_hilda', '酒場のヒルダ（ドワーフ）', 'dwarf_f', 11, 52, 'down', true, () => {
-        openDialog('酒場のヒルダ', 'おや、あんた顔色がちょっと冴えないねぇ！ちゃんと飯は食ってるかい？\n迷宮に潜るなら、あたしの特製エールと鍛冶街の防具でしっかり腹ごしらえしてから行きなよ！');
-      });
-
-      // 5. 人間男（ギルド受付・剣士ガイン・地質学者）
-      addNpc('guild', 'ギルド受付', 'human_m', 9, 55, 'up', false, () => {
-        const q = QUEST_LIST[state.player.questIdx];
-        if (!q) {
-          openDialog('ギルド受付', 'すべての主要依頼を達成されましたね！王国の英雄として語り継がれるでしょう！');
-          return;
+    // 2次元配列の各行を1行にまとめて人間が編集しやすいJSON文字列にする
+    function stringifyCompactMapJson(obj) {
+      return JSON.stringify(obj, (k, v) => {
+        if ((k === 'map' || k === 'biomes') && Array.isArray(v)) {
+          return v.map(row => `__ROW__${JSON.stringify(row)}__ENDROW__`);
         }
-        if (state.player.questKills >= q.need) {
-          state.player.copper += q.reward;
-          state.player.sp += 8;
-          state.player.questIdx++;
-          state.player.questKills = 0;
-          updateHud();
-          openDialog('ギルド受付', `依頼「${q.title}」の達成おめでとうございます！\n報奨金 ${formatMoney(q.reward)} と SP+8 を受け取りました！`);
-        } else {
-          openDialog('ギルド受付', `現在の依頼は「${q.title}」です。\n魔物をあと ${q.need - state.player.questKills} 体討伐して報告してください。`);
-        }
-      });
+        return v;
+      }, 2).replace(/"__ROW__(.*?)__ENDROW__"/g, (_, inner) => inner.replace(/\\"/g, '"'));
+    }
 
-      if (!isAlreadyRecruited('gain')) {
-        addNpc('ally_gain', '剣士ガイン（人間）', 'knight', 11, 51, 'down', false, () => {
-          openDialog('剣士ガイン', 'おい、あんた流転の大地へ挑むんだろう？\n一人じゃ無茶だぜ。腕利きが必要なら俺の剣を貸してやるよ！', [
-            { label: '仲間に誘う', action: () => {
-              recruitMember({ id: 'gain', name: '剣士ガイン', role: 'warrior', isMonster: false, hp: 115, maxHp: 115, mp: 20, maxMp: 20, atk: 20, def: 10, skill: { name: '渾身斬り', mp: 6, mult: 1.7 } }, 'ally_gain');
-              closeDialog();
-            }},
-            { label: 'また今度', action: closeDialog }
-          ]);
-        });
-      }
+    function exportCurrentCapitalJson() {
+      return {
+        schema: 'aether_local_map_v1',
+        id: state.local.id || 'capital',
+        name: state.local.name || '王都アエテルナ',
+        size: state.local.size,
+        spawn: { x: 31, y: 46 },
+        map: state.local.map,
+        objects: state.local.objects.map(o => ({ ...o, type: o.type === 'chestOpen' ? 'chest' : o.type })),
+        npcs: state.local.npcDefs || []
+      };
+    }
 
-      // 6. 人間女（宿屋の女将・街娘ミーナ・魔導士リディア）
-      addNpc('inn', '宿屋の女将（人間）', 'human_f', 54, 54, 'up', false, () => {
-        openDialog('宿屋の女将', 'あら、お疲れさま！うちのふかふかベッドでゆっくり休んでいかない？一泊 銅30 だよ。', [
-          { label: '泊まる (銅30)', action: () => {
-            if (state.player.copper < 30) { showToast('お金が足りません'); closeDialog(); return; }
-            state.player.copper -= 30;
-            state.player.hp = state.player.maxHp;
-            state.player.mp = state.player.maxMp;
-            state.player.party.forEach(m => { m.hp = m.maxHp; if (m.maxMp) m.mp = m.maxMp; });
-            updateHud();
-            showToast('ぐっすり眠って全回復した！');
-            closeDialog();
-          }},
-          { label: 'やめる', action: closeDialog }
-        ]);
-      });
+    function exportCurrentWorldJson() {
+      return {
+        schema: 'aether_world_v1',
+        size: WORLD_SIZE,
+        pois: state.pois,
+        biomes: state.world.map(row => row.map(c => c.biome))
+      };
+    }
 
-      addNpc('town_girl', '街娘ミーナ（人間）', 'human_f', 35, 41, 'left', true, () => {
-        openDialog('街娘ミーナ', 'こんにちは！王都の大通りがすごく賑やかになったでしょう？\n北西の聖樹庭園に行くと、エルフの人たちが綺麗な歌をうたっているのが聞こえるのよ♪');
-      });
+    function exportCurrentMasterJson() {
+      return {
+        schema: 'aether_master_v1',
+        weapons: WEAPON_DEFS,
+        armors: ARMOR_DEFS,
+        spells: SPELL_DEFS,
+        monsters: MONSTER_DB,
+        quests: QUEST_LIST
+      };
+    }
 
-      addNpc('mage_shop', '魔導書店員', 'mage', 54, 43, 'down', false, () => {
-        openDialog('魔導書店員', '秘伝の魔導書と回復薬を取り揃えています。魔法の熟練度が上がると、魔方陣もより壮大になりますよ。', [
-          { label: 'ブリザード習得 (銀1銅80)', action: () => learnSpell('blizzard', 180) },
-          { label: '魔導ローブ購入 (銀2銅40)', action: () => buyArmor('mage_robe') },
-          { label: 'ポーション購入 (銅40)', action: () => buyPotion(40) },
-          { label: 'やめる', action: closeDialog }
-        ]);
-      });
+    function downloadJsonFile(filename, dataObj, compactMap = false) {
+      const text = compactMap ? stringifyCompactMapJson(dataObj) : JSON.stringify(dataObj, null, 2);
+      const blob = new Blob([text], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
 
-      if (!isAlreadyRecruited('lydia')) {
-        addNpc('ally_lydia', '魔導士リディア（人間）', 'mage', 35, 35, 'left', true, () => {
-          openDialog('魔導士リディア', 'ねえ、地殻変動の調査に私も連れて行ってくれない？\n回復も攻撃魔法も得意だから、きっと役に立てるわ！', [
-            { label: '仲間に誘う', action: () => {
-              recruitMember({ id: 'lydia', name: '魔導士リディア', role: 'mage', isMonster: false, hp: 85, maxHp: 85, mp: 45, maxMp: 45, atk: 16, def: 7, spells: ['fire', 'blizzard', 'heal'] }, 'ally_lydia');
-              closeDialog();
-            }},
-            { label: 'また今度', action: closeDialog }
-          ]);
-        });
-      }
+    function fetchExternalJson(relPath, onSuccess) {
+      const candidates = [
+        { url: `./data/${relPath}`, label: `ローカル (data/${relPath})` },
+        { url: `${DEFAULT_DATA_GITHUB_BASE}${relPath}`, label: `GitHub (data/${relPath})` }
+      ];
+      let idx = 0;
+      const tryNext = () => {
+        if (idx >= candidates.length) return;
+        const cand = candidates[idx++];
+        fetch(`${cand.url}?v=${Date.now()}`, { mode: 'cors' })
+          .then(res => { if (!res.ok) throw new Error('404'); return res.json(); })
+          .then(json => onSuccess(json, cand.label))
+          .catch(() => tryNext());
+      };
+      tryNext();
+    }
 
-      // 7. エルフ男（森の賢者シルヴァス）
-      if (!isAlreadyRecruited('silvas')) {
-        addNpc('elf_m_silvas', '森の賢者シルヴァス（エルフ）', 'elf_m', 10, 27, 'right', true, () => {
-          openDialog('シルヴァス', '……ふむ。人の子よ、大地のエーテルが深く揺らいでいるのを感じるか？\n三百年の時を経ても、これほどの地殻のうねりは稀有なものだ。\n良ければ私の弓と精霊魔法で、君の旅を見届けよう。', [
-            { label: '仲間に誘う', action: () => {
-              recruitMember({ id: 'silvas', name: '賢者シルヴァス', role: 'mage', isMonster: false, hp: 92, maxHp: 92, mp: 52, maxMp: 52, atk: 18, def: 8, spells: ['blizzard', 'heal'] }, 'elf_m_silvas');
-              closeDialog();
-            }},
-            { label: '森の話を聞くだけ', action: closeDialog }
-          ]);
-        });
-      }
+    function bootstrapExternalJsonData() {
+      fetchExternalJson('master.json', (json, lbl) => applyMasterJson(json, lbl));
+      fetchExternalJson('maps/world.json', (json, lbl) => applyWorldJson(json, lbl));
+      fetchExternalJson('maps/capital.json', (json, lbl) => applyCapitalJson(json, lbl, true));
+    }
 
-      // 8. エルフ女（巫女エリアーナ / 星詠みリュナ）
-      addNpc('elf_f_eliana', '巫女エリアーナ（エルフ）', 'elf_f', 16, 26, 'left', true, () => {
-        openDialog('巫女エリアーナ', '星々の導きが、あなたに穏やかに降り注ぎますように……。\n古の迷宮の奥では、大地に縛られた精霊たちが静かに嘆いているの。\nどうか澄んだ心で、この流転する世界を歩んでくださいね。');
-      });
-      addNpc('elf_f_luna', '星詠みリュナ（エルフ）', 'elf_f_silver', 15, 29, 'right', true, () => {
-        openDialog('星詠みリュナ', '月の満ち欠けとともに、この大陸の地形も静かに呼吸しているわ。\n魔法の熟練度を高めれば、古代ルーンの魔方陣が二重・三重に目覚めるはずよ。');
-      });
+    function updateDebugJsonStatus() {
+      const setSt = (id, text) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = text;
+        el.className = `asset-status ${text === '内蔵デフォルト' ? '' : 'ok'}`;
+      };
+      setSt('json-status-capital', state.dataSources.capital);
+      setSt('json-status-world', state.dataSources.world);
+      setSt('json-status-master', state.dataSources.master);
+    }
 
-      // 9. 獣人男（狼狩人ガロウ）
-      if (!isAlreadyRecruited('garou')) {
-        addNpc('beast_m_garou', '狼狩人ガロウ（獣人）', 'beast_m', 47, 27, 'down', true, () => {
-          openDialog('狼狩人ガロウ', 'グルル……おい、あんた中々いい匂い……いや、強い気配を纏ってるじゃねぇか。\n俺の鼻はごまかせねぇ。でかい獲物を狩りに行くなら、俺にも噛ませろよ！', [
-            { label: '仲間に誘う', action: () => {
-              recruitMember({ id: 'garou', name: '狼狩人ガロウ', role: 'warrior', isMonster: false, hp: 122, maxHp: 122, mp: 24, maxMp: 24, atk: 24, def: 9, skill: { name: '烈風爪', mp: 6, mult: 1.8 } }, 'beast_m_garou');
-              closeDialog();
-            }},
-            { label: 'また今度だ', action: closeDialog }
-          ]);
-        });
-      }
-
-      // 10. 獣人女（猫斥候ミャオ）
-      addNpc('beast_f_myao', '斥候ミャオ（猫獣人）', 'beast_f', 52, 26, 'left', true, () => {
-        openDialog('斥候ミャオ', 'にゃはっ！こんにゃ広い王都、走り回るだけでワクワクするにゃ！\nそうそう、戦闘中に「スカウト」を使うと弱った魔物と友達になれるらしいにゃん！\nあたしも強い従魔を連れて歩いてみたいにゃ〜！');
-      });
-
-      // 11〜13. 訓練場の獣人仲間たち（高精細シートのある狼獣人・猫獣人で統一）
-      addNpc('beast_f_mike', '薬草使いミケ（猫獣人）', 'beast_f', 45, 29, 'right', true, () => {
-        openDialog('薬草使いミケ', 'にゃん♪ 薬草の香りは落ち着くにゃ〜。\n迷宮へ行くなら、回復手段をしっかり準備してから出発するにゃよ！');
-      });
-      if (!isAlreadyRecruited('volf')) {
-        addNpc('beast_m_volf', '闘士ヴォルフ（狼獣人）', 'beast_m', 49, 24, 'down', false, () => {
-          openDialog('闘士ヴォルフ', 'オオッ！俺の鍛え上げた牙と爪、この流転の大地でも負ける気はしねぇ！\n腕試しといこうぜ、相棒になるならいつでも声をかけな！', [
-            { label: '仲間に誘う', action: () => {
-              recruitMember({ id: 'volf', name: '闘士ヴォルフ', role: 'warrior', isMonster: false, hp: 130, maxHp: 130, mp: 20, maxMp: 20, atk: 25, def: 11, skill: { name: '猛狼連撃', mp: 6, mult: 1.85 } }, 'beast_m_volf');
-              closeDialog();
-            }},
-            { label: '今はいい', action: closeDialog }
-          ]);
-        });
-      }
-      addNpc('beast_f_tama', '旅商人タマ（猫獣人）', 'beast_f', 54, 30, 'left', true, () => {
-        openDialog('旅商人タマ', 'にゃふふ♪ 珍しい品や情報は、大地のあちこちに転がっているものにゃ。\n強敵に出会ったら、無茶をせず「にげる」や「ぼうぎょ」も使いこなすのが生き残るコツにゃよ〜。');
-      });
-
-      addNpc('scholar', '地質学者', 'human_m', 28, 38, 'right', true, () => {
-        openDialog('地質学者', 'この世界では時間が経つと視界の外で少しずつ地形が変化するんだよ。\nたまに「魔法の地図 [Tab]」で大陸の様子を確かめてみるといい。');
-      });
-      addNpc('patrol', '巡回兵', 'knight', 32, 48, 'down', true, () => {
-        openDialog('巡回兵', '南の大門をくぐると「流転の大地」だ。街の仲間を誘ってから出発すると心強いぞ！');
-      });
-
-      state.local = { size: S, x: 31, y: 46, rx: 31, ry: 46, fromX: 31, fromY: 46, map, objects, npcs };
+    function advanceWorldTick() {
+      state.tick++;
+      // 固定マップ／JSON管理へ移行のため、視界外の自動地形変化は無効化
     }
 
     function generateDungeon(floor) {
@@ -1631,29 +1438,22 @@
         { x: 14, y: 14, w: 7, h: 7 }
       ];
       rooms.forEach(r => {
-        for (let y = r.y; y < r.y + r.h; y++) {
-          for (let x = r.x; x < r.x + r.w; x++) map[y][x] = 'floor';
-        }
+        for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) map[y][x] = 'floor';
       });
       const digH = (x1, x2, y) => { for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) map[y][x] = 'floor'; };
       const digV = (y1, y2, x) => { for (let y = Math.min(y1, y2); y <= Math.max(y1, y2); y++) map[y][x] = 'floor'; };
-      digH(5, 17, 5);
-      digV(5, 16, 17);
-      digH(7, 17, 16);
-      digV(5, 16, 6);
+      digH(5, 17, 5); digV(5, 16, 17); digH(7, 17, 16); digV(5, 16, 6);
 
       map[3][3] = 'stairsUp';
       if (floor < 3) map[18][18] = 'stairsDown';
 
-      const chests = [
-        { x: 18, y: 5, opened: false, rewardType: 'copper', amount: 120 * floor },
-        { x: 6, y: 17, opened: false, rewardType: 'potion', amount: 1 }
-      ];
-
       state.dungeon.floor = floor;
       state.dungeon.size = S;
       state.dungeon.map = map;
-      state.dungeon.chests = chests;
+      state.dungeon.chests = [
+        { x: 18, y: 5, opened: false, rewardType: 'copper', amount: 120 * floor },
+        { x: 6, y: 17, opened: false, rewardType: 'potion', amount: 1 }
+      ];
       state.dungeon.x = 4; state.dungeon.y = 3;
       state.dungeon.rx = 4; state.dungeon.ry = 3;
       state.dungeon.fromX = 4; state.dungeon.fromY = 3;
@@ -1674,7 +1474,6 @@
       }
       const bobY = (walkAnim && (phase === 1 || phase === 3)) ? -2 : 0;
 
-      // 1. 5種族フルコマ歩行シート（読み込み済みの種族から即座に反映）
       const raceAlias = { beast_rabbit: 'beast_f', beast_fox: 'beast_f', beast_tiger: 'beast_m' };
       const raceSet = state.assets.raceFrames?.[outfit] || state.assets.raceFrames?.[raceAlias[outfit]];
       if (raceSet) {
@@ -1693,7 +1492,6 @@
         }
       }
 
-      // 2. 主人公・兵士・魔導士シート (char_human_m_6x4_01.png)
       if (state.assets.charReady && state.assets.charFrames?.[outfit]) {
         const set = state.assets.charFrames[outfit];
         let flipX = false;
@@ -1701,7 +1499,6 @@
         if (dir === 'right') dirArr = set.right;
         else if (dir === 'left') { dirArr = set.right; flipX = true; }
         else if (dir === 'up') dirArr = set.up;
-
         const spr = dirArr[phase] || dirArr[1] || dirArr[0];
         if (spr) {
           g.translate(px + size * 0.5, py + size * 0.5 + bobY);
@@ -1712,51 +1509,21 @@
         }
       }
 
-      // 3. 画像未配置時の代替・追加獣人（うさぎ・虎・狐）用ドット絵スプライト
-      const customSet = state.assets.customCharFrames?.[outfit];
-      if (customSet) {
-        let flipX = false;
-        let dirArr = customSet.down;
-        if (dir === 'right') dirArr = customSet.right;
-        else if (dir === 'left') { dirArr = customSet.right; flipX = true; }
-        else if (dir === 'up') dirArr = customSet.up;
-        const spr = dirArr[phase] || dirArr[1] || dirArr[0];
-        if (spr) {
-          g.translate(px + size * 0.5, py + size * 0.5 + bobY);
-          if (flipX) g.scale(-1, 1);
-          g.drawImage(spr, -size * 0.54, -size * 0.62, size * 1.08, size * 1.08);
-          g.restore();
-          return;
-        }
-      }
-
-      // 4. 最終フォールバック
-      const cx = px + size * 0.5;
-      const cy = py + size * 0.5 + bobY;
+      // 最終フォールバック
+      const cx = px + size * 0.5, cy = py + size * 0.5 + bobY;
       g.fillStyle = 'rgba(0,0,0,0.35)';
-      g.beginPath();
-      g.ellipse(cx, py + size * 0.86, size * 0.28, size * 0.1, 0, 0, Math.PI * 2);
-      g.fill();
+      g.beginPath(); g.ellipse(cx, py + size * 0.86, size * 0.28, size * 0.1, 0, 0, Math.PI * 2); g.fill();
       g.fillStyle = outfit === 'knight' ? '#94a3b8' : (outfit === 'mage' ? '#3b82f6' : (outfit === 'merchant' ? '#f59e0b' : '#22c55e'));
       g.fillRect(cx - size * 0.22, cy - size * 0.08, size * 0.44, size * 0.42);
       g.fillStyle = '#fde68a';
-      g.beginPath();
-      g.arc(cx, cy - size * 0.2, size * 0.18, 0, Math.PI * 2);
-      g.fill();
+      g.beginPath(); g.arc(cx, cy - size * 0.2, size * 0.18, 0, Math.PI * 2); g.fill();
       g.restore();
     }
 
     function drawSeamlessTile(ctx, spr, x, y, sx, sy, mirror = true) {
-      if (!mirror) {
-        ctx.drawImage(spr, sx, sy, TILE_PX, TILE_PX);
-        return;
-      }
-      const flipX = (x & 1) === 1;
-      const flipY = (y & 1) === 1;
-      if (!flipX && !flipY) {
-        ctx.drawImage(spr, sx, sy, TILE_PX, TILE_PX);
-        return;
-      }
+      if (!mirror) { ctx.drawImage(spr, sx, sy, TILE_PX, TILE_PX); return; }
+      const flipX = (x & 1) === 1, flipY = (y & 1) === 1;
+      if (!flipX && !flipY) { ctx.drawImage(spr, sx, sy, TILE_PX, TILE_PX); return; }
       ctx.save();
       ctx.translate(sx + (flipX ? TILE_PX : 0), sy + (flipY ? TILE_PX : 0));
       ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1);
@@ -1774,10 +1541,7 @@
           drawSeamlessTile(ctx, t.desert, x, y, sx, sy, true);
           ctx.fillStyle = 'rgba(254, 243, 199, 0.26)';
           ctx.fillRect(sx, sy, TILE_PX, TILE_PX);
-        } else {
-          ctx.fillStyle = '#e7cf96';
-          ctx.fillRect(sx, sy, TILE_PX, TILE_PX);
-        }
+        } else { ctx.fillStyle = '#e7cf96'; ctx.fillRect(sx, sy, TILE_PX, TILE_PX); }
       } else if (state.assets.terrainReady && t[cell.biome]) {
         const useMirror = cell.biome === 'grass' || cell.biome === 'desert' || cell.biome === 'wasteland' || cell.biome === 'deepSea' || cell.biome === 'shallowSea';
         drawSeamlessTile(ctx, t[cell.biome], x, y, sx, sy, useMirror);
@@ -1796,49 +1560,23 @@
 
         if (isWater(nTop)) {
           const g = ctx.createLinearGradient(0, sy, 0, sy + 12);
-          g.addColorStop(0, 'rgba(56, 189, 248, 0.85)');
-          g.addColorStop(0.55, 'rgba(224, 242, 254, 0.55)');
-          g.addColorStop(1, 'rgba(224, 242, 254, 0)');
-          ctx.fillStyle = g;
-          ctx.fillRect(sx, sy, TILE_PX, 12 + wave);
+          g.addColorStop(0, 'rgba(56, 189, 248, 0.85)'); g.addColorStop(0.55, 'rgba(224, 242, 254, 0.55)'); g.addColorStop(1, 'rgba(224, 242, 254, 0)');
+          ctx.fillStyle = g; ctx.fillRect(sx, sy, TILE_PX, 12 + wave);
         }
         if (isWater(nBot)) {
           const g = ctx.createLinearGradient(0, sy + TILE_PX, 0, sy + TILE_PX - 12);
-          g.addColorStop(0, 'rgba(56, 189, 248, 0.85)');
-          g.addColorStop(0.55, 'rgba(224, 242, 254, 0.55)');
-          g.addColorStop(1, 'rgba(224, 242, 254, 0)');
-          ctx.fillStyle = g;
-          ctx.fillRect(sx, sy + TILE_PX - (12 + wave), TILE_PX, 12 + wave);
+          g.addColorStop(0, 'rgba(56, 189, 248, 0.85)'); g.addColorStop(0.55, 'rgba(224, 242, 254, 0.55)'); g.addColorStop(1, 'rgba(224, 242, 254, 0)');
+          ctx.fillStyle = g; ctx.fillRect(sx, sy + TILE_PX - (12 + wave), TILE_PX, 12 + wave);
         }
         if (isWater(nLft)) {
           const g = ctx.createLinearGradient(sx, 0, sx + 12, 0);
-          g.addColorStop(0, 'rgba(56, 189, 248, 0.85)');
-          g.addColorStop(0.55, 'rgba(224, 242, 254, 0.55)');
-          g.addColorStop(1, 'rgba(224, 242, 254, 0)');
-          ctx.fillStyle = g;
-          ctx.fillRect(sx, sy, 12 + wave, TILE_PX);
+          g.addColorStop(0, 'rgba(56, 189, 248, 0.85)'); g.addColorStop(0.55, 'rgba(224, 242, 254, 0.55)'); g.addColorStop(1, 'rgba(224, 242, 254, 0)');
+          ctx.fillStyle = g; ctx.fillRect(sx, sy, 12 + wave, TILE_PX);
         }
         if (isWater(nRgt)) {
           const g = ctx.createLinearGradient(sx + TILE_PX, 0, sx + TILE_PX - 12, 0);
-          g.addColorStop(0, 'rgba(56, 189, 248, 0.85)');
-          g.addColorStop(0.55, 'rgba(224, 242, 254, 0.55)');
-          g.addColorStop(1, 'rgba(224, 242, 254, 0)');
-          ctx.fillStyle = g;
-          ctx.fillRect(sx + TILE_PX - (12 + wave), sy, 12 + wave, TILE_PX);
-        }
-
-        if (cell.biome === 'beach') {
-          const blendGrass = (x0, y0, x1, y1, rx, ry, rw, rh) => {
-            const g = ctx.createLinearGradient(x0, y0, x1, y1);
-            g.addColorStop(0, 'rgba(63, 125, 32, 0.55)');
-            g.addColorStop(1, 'rgba(63, 125, 32, 0)');
-            ctx.fillStyle = g;
-            ctx.fillRect(rx, ry, rw, rh);
-          };
-          if (nTop === 'grass' || nTop === 'forest' || nTop === 'flowers') blendGrass(0, sy, 0, sy + 10, sx, sy, TILE_PX, 10);
-          if (nBot === 'grass' || nBot === 'forest' || nBot === 'flowers') blendGrass(0, sy + TILE_PX, 0, sy + TILE_PX - 10, sx, sy + TILE_PX - 10, TILE_PX, 10);
-          if (nLft === 'grass' || nLft === 'forest' || nLft === 'flowers') blendGrass(sx, 0, sx + 10, 0, sx, sy, 10, TILE_PX);
-          if (nRgt === 'grass' || nRgt === 'forest' || nRgt === 'flowers') blendGrass(sx + TILE_PX, 0, sx + TILE_PX - 10, 0, sx + TILE_PX - 10, sy, 10, TILE_PX);
+          g.addColorStop(0, 'rgba(56, 189, 248, 0.85)'); g.addColorStop(0.55, 'rgba(224, 242, 254, 0.55)'); g.addColorStop(1, 'rgba(224, 242, 254, 0)');
+          ctx.fillStyle = g; ctx.fillRect(sx + TILE_PX - (12 + wave), sy, 12 + wave, TILE_PX);
         }
       }
 
@@ -1856,9 +1594,8 @@
         else if (poi.type === 'village') spr = ot.houseRed;
         else if (poi.type === 'dungeon') spr = ot.cave;
       }
-      if (spr) {
-        ctx.drawImage(spr, sx - 6, sy - 10, TILE_PX + 12, TILE_PX + 12);
-      } else {
+      if (spr) ctx.drawImage(spr, sx - 6, sy - 10, TILE_PX + 12, TILE_PX + 12);
+      else {
         ctx.fillStyle = poi.type === 'capital' ? '#fbbf24' : (poi.type === 'dungeon' ? '#a855f7' : '#f97316');
         ctx.fillRect(sx + 6, sy + 6, TILE_PX - 12, TILE_PX - 12);
       }
@@ -1868,23 +1605,13 @@
       const tt = state.assets.townTiles;
       if (state.assets.townReady && tt.stoneWall) {
         ctx.drawImage(tt.stoneWall, sx, sy, TILE_PX, TILE_PX);
-        if (state.local.map[y - 1]?.[x] !== 'wall') {
-          ctx.fillStyle = 'rgba(226, 232, 240, 0.22)';
-          ctx.fillRect(sx, sy, TILE_PX, 4);
-        }
-        if (state.local.map[y + 1]?.[x] !== 'wall') {
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
-          ctx.fillRect(sx, sy + TILE_PX - 4, TILE_PX, 4);
-        }
+        if (state.local.map[y - 1]?.[x] !== 'wall') { ctx.fillStyle = 'rgba(226, 232, 240, 0.22)'; ctx.fillRect(sx, sy, TILE_PX, 4); }
+        if (state.local.map[y + 1]?.[x] !== 'wall') { ctx.fillStyle = 'rgba(15, 23, 42, 0.45)'; ctx.fillRect(sx, sy + TILE_PX - 4, TILE_PX, 4); }
         return;
       }
-      ctx.fillStyle = '#475569';
-      ctx.fillRect(sx, sy, TILE_PX, TILE_PX);
-      ctx.fillStyle = '#64748b';
-      ctx.fillRect(sx + 2, sy + 2, TILE_PX - 4, TILE_PX - 6);
-      ctx.strokeStyle = '#1e293b';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(sx + 1, sy + 1, TILE_PX - 2, TILE_PX - 2);
+      ctx.fillStyle = '#475569'; ctx.fillRect(sx, sy, TILE_PX, TILE_PX);
+      ctx.fillStyle = '#64748b'; ctx.fillRect(sx + 2, sy + 2, TILE_PX - 4, TILE_PX - 6);
+      ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1.5; ctx.strokeRect(sx + 1, sy + 1, TILE_PX - 2, TILE_PX - 2);
     }
 
     function drawLocalGround(ctx, x, y, sx, sy) {
@@ -1897,17 +1624,12 @@
         else { ctx.fillStyle = '#0284c7'; ctx.fillRect(sx, sy, TILE_PX, TILE_PX); }
         if (state.local.map[y - 1]?.[x] !== 'moat') {
           const grad = ctx.createLinearGradient(0, sy, 0, sy + 14);
-          grad.addColorStop(0, 'rgba(2, 6, 23, 0.55)');
-          grad.addColorStop(1, 'rgba(2, 6, 23, 0)');
-          ctx.fillStyle = grad;
-          ctx.fillRect(sx, sy, TILE_PX, 14);
+          grad.addColorStop(0, 'rgba(2, 6, 23, 0.55)'); grad.addColorStop(1, 'rgba(2, 6, 23, 0)');
+          ctx.fillStyle = grad; ctx.fillRect(sx, sy, TILE_PX, 14);
         }
         return;
       }
-      if (type === 'wall') {
-        drawCastleWallTile(ctx, x, y, sx, sy);
-        return;
-      }
+      if (type === 'wall') { drawCastleWallTile(ctx, x, y, sx, sy); return; }
       if (type === 'woodFloor') {
         const plankH = Math.floor(TILE_PX / 4);
         for (let i = 0; i < 4; i++) {
@@ -1919,10 +1641,8 @@
           ctx.fillRect(seamX, sy + i * plankH, 1, plankH);
         }
       } else if (type === 'carpet') {
-        ctx.fillStyle = '#991b1b';
-        ctx.fillRect(sx, sy, TILE_PX, TILE_PX);
-        ctx.fillStyle = '#b91c1c';
-        ctx.fillRect(sx + 2, sy + 2, TILE_PX - 4, TILE_PX - 4);
+        ctx.fillStyle = '#991b1b'; ctx.fillRect(sx, sy, TILE_PX, TILE_PX);
+        ctx.fillStyle = '#b91c1c'; ctx.fillRect(sx + 2, sy + 2, TILE_PX - 4, TILE_PX - 4);
         ctx.fillStyle = '#fbbf24';
         if (state.local.map[y - 1]?.[x] !== 'carpet') ctx.fillRect(sx, sy, TILE_PX, 3);
         if (state.local.map[y + 1]?.[x] !== 'carpet') ctx.fillRect(sx, sy + TILE_PX - 3, TILE_PX, 3);
@@ -1944,17 +1664,17 @@
 
       if (state.local.map[y - 1]?.[x] === 'wall') {
         const sh = ctx.createLinearGradient(0, sy, 0, sy + 16);
-        sh.addColorStop(0, 'rgba(2, 6, 23, 0.42)');
-        sh.addColorStop(1, 'rgba(2, 6, 23, 0)');
-        ctx.fillStyle = sh;
-        ctx.fillRect(sx, sy, TILE_PX, 16);
+        sh.addColorStop(0, 'rgba(2, 6, 23, 0.42)'); sh.addColorStop(1, 'rgba(2, 6, 23, 0)');
+        ctx.fillStyle = sh; ctx.fillRect(sx, sy, TILE_PX, 16);
       }
       if (state.local.map[y]?.[x - 1] === 'wall') {
         const shL = ctx.createLinearGradient(sx, 0, sx + 10, 0);
-        shL.addColorStop(0, 'rgba(2, 6, 23, 0.24)');
-        shL.addColorStop(1, 'rgba(2, 6, 23, 0)');
-        ctx.fillStyle = shL;
-        ctx.fillRect(sx, sy, 10, TILE_PX);
+        shL.addColorStop(0, 'rgba(2, 6, 23, 0.24)'); shL.addColorStop(1, 'rgba(2, 6, 23, 0)');
+        ctx.fillStyle = shL; ctx.fillRect(sx, sy, 10, TILE_PX);
+      }
+      if (state.showGrid) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+        ctx.strokeRect(sx, sy, TILE_PX, TILE_PX);
       }
     }
 
@@ -1965,45 +1685,30 @@
       if (obj.type === 'stoneBridgeV') {
         if (state.assets.townReady && tt.stoneRoad) drawSeamlessTile(ctx, tt.stoneRoad, obj.x, obj.y, sx, sy, true);
         else { ctx.fillStyle = '#cbd5e1'; ctx.fillRect(sx, sy, TILE_PX, TILE_PX); }
-
         if (obj.edgeLeft) {
-          ctx.fillStyle = 'rgba(2, 6, 23, 0.45)';
-          ctx.fillRect(sx - 6, sy, 6, TILE_PX);
-          ctx.fillStyle = '#94a3b8';
-          ctx.fillRect(sx, sy, 7, TILE_PX);
-          ctx.fillStyle = '#475569';
-          ctx.fillRect(sx + 6, sy, 2, TILE_PX);
+          ctx.fillStyle = 'rgba(2, 6, 23, 0.45)'; ctx.fillRect(sx - 6, sy, 6, TILE_PX);
+          ctx.fillStyle = '#94a3b8'; ctx.fillRect(sx, sy, 7, TILE_PX);
+          ctx.fillStyle = '#475569'; ctx.fillRect(sx + 6, sy, 2, TILE_PX);
         }
         if (obj.edgeRight) {
-          ctx.fillStyle = 'rgba(2, 6, 23, 0.45)';
-          ctx.fillRect(sx + TILE_PX, sy, 6, TILE_PX);
-          ctx.fillStyle = '#94a3b8';
-          ctx.fillRect(sx + TILE_PX - 7, sy, 7, TILE_PX);
-          ctx.fillStyle = '#475569';
-          ctx.fillRect(sx + TILE_PX - 8, sy, 2, TILE_PX);
+          ctx.fillStyle = 'rgba(2, 6, 23, 0.45)'; ctx.fillRect(sx + TILE_PX, sy, 6, TILE_PX);
+          ctx.fillStyle = '#94a3b8'; ctx.fillRect(sx + TILE_PX - 7, sy, 7, TILE_PX);
+          ctx.fillStyle = '#475569'; ctx.fillRect(sx + TILE_PX - 8, sy, 2, TILE_PX);
         }
         return;
       }
       if (obj.type === 'gateArch') {
-        const gateW = TILE_PX * 4.6;
-        const gateH = TILE_PX * 2.15;
-        const gx = sx - TILE_PX * 0.3;
-        const gy = sy - TILE_PX * 0.95;
+        const gateW = TILE_PX * 4.6, gateH = TILE_PX * 2.15;
+        const gx = sx - TILE_PX * 0.3, gy = sy - TILE_PX * 0.95;
         ctx.fillStyle = 'rgba(2, 6, 23, 0.38)';
         ctx.fillRect(gx + 8, sy + TILE_PX - 8, gateW - 16, 12);
-        if (state.assets.objectsReady && ot.gate) {
-          ctx.drawImage(ot.gate, gx, gy, gateW, gateH);
-        } else {
-          ctx.fillStyle = '#475569';
-          ctx.fillRect(gx, gy, gateW, gateH);
-        }
+        if (state.assets.objectsReady && ot.gate) ctx.drawImage(ot.gate, gx, gy, gateW, gateH);
+        else { ctx.fillStyle = '#475569'; ctx.fillRect(gx, gy, gateW, gateH); }
         return;
       }
       if (obj.type === 'counter') {
-        ctx.fillStyle = '#92400e';
-        ctx.fillRect(sx, sy + 10, TILE_PX, TILE_PX - 18);
-        ctx.fillStyle = '#d97706';
-        ctx.fillRect(sx, sy + 10, TILE_PX, 7);
+        ctx.fillStyle = '#92400e'; ctx.fillRect(sx, sy + 10, TILE_PX, TILE_PX - 18);
+        ctx.fillStyle = '#d97706'; ctx.fillRect(sx, sy + 10, TILE_PX, 7);
         return;
       }
       if (obj.type === 'fountain') {
@@ -2011,11 +1716,8 @@
         if (spr) { ctx.drawImage(spr, sx - 6, sy - 10, TILE_PX * 2, TILE_PX * 2); return; }
       }
       if (obj.type === 'torchLamp') {
-        if (state.assets.townReady && tt.torchLamp) {
-          ctx.drawImage(tt.torchLamp, sx + 4, sy - 4, TILE_PX - 8, TILE_PX + 4);
-        } else {
-          ctx.fillStyle = '#78350f'; ctx.fillRect(sx + 20, sy + 14, 8, 28);
-        }
+        if (state.assets.townReady && tt.torchLamp) ctx.drawImage(tt.torchLamp, sx + 4, sy - 4, TILE_PX - 8, TILE_PX + 4);
+        else { ctx.fillStyle = '#78350f'; ctx.fillRect(sx + 20, sy + 14, 8, 28); }
         const fl = Math.sin(state.animTick * 0.25 + obj.x) * 2;
         ctx.fillStyle = 'rgba(251, 146, 60, 0.45)';
         ctx.beginPath(); ctx.arc(sx + TILE_PX / 2, sy + 10, 11 + fl * 0.5, 0, Math.PI * 2); ctx.fill();
@@ -2030,9 +1732,7 @@
         ctx.fillRect(sx + 8, sy + 12, TILE_PX - 16, TILE_PX - 20);
         return;
       }
-      if (state.assets.townReady && tt[obj.type]) {
-        ctx.drawImage(tt[obj.type], sx, sy, TILE_PX, TILE_PX);
-      }
+      if (state.assets.townReady && tt[obj.type]) ctx.drawImage(tt[obj.type], sx, sy, TILE_PX, TILE_PX);
     }
 
     function drawDungeonTile(ctx, type, sx, sy) {
@@ -2048,8 +1748,7 @@
       if (type === 'stairsUp' || type === 'stairsDown') {
         if (state.assets.dungeonReady && dt.stairs) ctx.drawImage(dt.stairs, sx, sy, TILE_PX, TILE_PX);
         ctx.fillStyle = type === 'stairsUp' ? '#4ade80' : '#f97316';
-        ctx.font = '700 11px sans-serif';
-        ctx.textAlign = 'center';
+        ctx.font = '700 11px sans-serif'; ctx.textAlign = 'center';
         ctx.fillText(type === 'stairsUp' ? '▲上' : '▼下', sx + TILE_PX / 2, sy + 14);
       }
     }
@@ -2073,14 +1772,10 @@
         const startY = Math.max(0, Math.floor(camY / TILE_PX) - 1);
         const endY = Math.min(WORLD_SIZE - 1, Math.ceil((camY + H) / TILE_PX) + 1);
 
-        for (let y = startY; y <= endY; y++) {
-          for (let x = startX; x <= endX; x++) {
-            drawWorldTile(ctx, x, y, Math.round(x * TILE_PX - camX), Math.round(y * TILE_PX - camY));
-          }
+        for (let y = startY; y <= endY; y++) for (let x = startX; x <= endX; x++) {
+          drawWorldTile(ctx, x, y, Math.round(x * TILE_PX - camX), Math.round(y * TILE_PX - camY));
         }
-        for (const poi of state.pois) {
-          drawWorldPoi(ctx, poi, Math.round(poi.x * TILE_PX - camX), Math.round(poi.y * TILE_PX - camY));
-        }
+        for (const poi of state.pois) drawWorldPoi(ctx, poi, Math.round(poi.x * TILE_PX - camX), Math.round(poi.y * TILE_PX - camY));
         drawCharacterSprite(ctx, Math.round(state.player.rx * TILE_PX - camX), Math.round(state.player.ry * TILE_PX - camY), outfit, state.player.dir, state.player.moving, TILE_PX, state.player.stepCount, state.player.moveProg, 1);
       } else if (state.mode === 'local') {
         const S = state.local.size;
@@ -2092,10 +1787,8 @@
         const startY = Math.max(0, Math.floor(camY / TILE_PX) - 1);
         const endY = Math.min(S - 1, Math.ceil((camY + H) / TILE_PX) + 1);
 
-        for (let y = startY; y <= endY; y++) {
-          for (let x = startX; x <= endX; x++) {
-            drawLocalGround(ctx, x, y, Math.round(x * TILE_PX - camX), Math.round(y * TILE_PX - camY));
-          }
+        for (let y = startY; y <= endY; y++) for (let x = startX; x <= endX; x++) {
+          drawLocalGround(ctx, x, y, Math.round(x * TILE_PX - camX), Math.round(y * TILE_PX - camY));
         }
         for (const obj of state.local.objects) {
           if (!obj.overlay) drawLocalObject(ctx, obj, Math.round(obj.x * TILE_PX - camX), Math.round(obj.y * TILE_PX - camY));
@@ -2107,11 +1800,9 @@
           drawCharacterSprite(ctx, nx, ny, npc.outfit, npc.dir, !!npc.moving, TILE_PX, npc.stepCount || 0, npc.moveProg || 0, npc.alpha ?? 1);
           if (npc.fading && npc.alpha > 0.05) {
             ctx.save();
-            ctx.globalAlpha = npc.alpha * 0.7;
-            ctx.fillStyle = '#fef08a';
+            ctx.globalAlpha = npc.alpha * 0.7; ctx.fillStyle = '#fef08a';
             for (let i = 0; i < 4; i++) {
-              const ang = state.animTick * 0.2 + i * 1.57;
-              const rad = (1 - npc.alpha) * 24 + 6;
+              const ang = state.animTick * 0.2 + i * 1.57, rad = (1 - npc.alpha) * 24 + 6;
               ctx.fillRect(nx + TILE_PX / 2 + Math.cos(ang) * rad, ny + TILE_PX / 2 + Math.sin(ang) * rad - (1 - npc.alpha) * 14, 4, 4);
             }
             ctx.restore();
@@ -2126,10 +1817,8 @@
         const mapW = S * TILE_PX, mapH = S * TILE_PX;
         const camX = mapW <= W ? (mapW - W) / 2 : clamp(state.dungeon.rx * TILE_PX + TILE_PX / 2 - W / 2, 0, mapW - W);
         const camY = mapH <= H ? (mapH - H) / 2 : clamp(state.dungeon.ry * TILE_PX + TILE_PX / 2 - H / 2, 0, mapH - H);
-        for (let y = 0; y < S; y++) {
-          for (let x = 0; x < S; x++) {
-            drawDungeonTile(ctx, state.dungeon.map[y][x], Math.round(x * TILE_PX - camX), Math.round(y * TILE_PX - camY));
-          }
+        for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+          drawDungeonTile(ctx, state.dungeon.map[y][x], Math.round(x * TILE_PX - camX), Math.round(y * TILE_PX - camY));
         }
         for (const ch of state.dungeon.chests) {
           const sx = Math.round(ch.x * TILE_PX - camX), sy = Math.round(ch.y * TILE_PX - camY);
@@ -2146,7 +1835,7 @@
     }
 
     // =========================================================================
-    // 6. 移動・当たり判定・NPC自律歩行・しらべる (会話/宝箱)
+    // 6. 移動・当たり判定・NPC自律歩行・しらべる
     // =========================================================================
     function canPassWorld(x, y) {
       if (x < 0 || y < 0 || x >= WORLD_SIZE || y >= WORLD_SIZE) return false;
@@ -2160,9 +1849,7 @@
       const tile = state.local.map[y][x];
       if (tile === 'wall') return false;
       const objsHere = state.local.objects.filter(o => o.x === x && o.y === y);
-      if (tile === 'moat') {
-        if (!objsHere.some(o => o.passable)) return false;
-      }
+      if (tile === 'moat' && !objsHere.some(o => o.passable)) return false;
       if (objsHere.some(o => !o.passable)) return false;
       if (state.local.npcs.some(n => !n.gone && !n.fading && n.x === x && n.y === y)) return false;
       if (isNpc && state.local.x === x && state.local.y === y) return false;
@@ -2229,13 +1916,12 @@
             state.local.x = 31; state.local.y = state.local.size - 4;
             state.local.rx = state.local.x; state.local.ry = state.local.y;
             state.local.fromX = state.local.x; state.local.fromY = state.local.y;
-            showToast('王都アエテルナに入った');
+            showToast(`${state.local.name}に入った`);
             updateHud();
             return;
           }
           if (poi.type === 'village') {
-            state.player.hp = state.player.maxHp;
-            state.player.mp = state.player.maxMp;
+            state.player.hp = state.player.maxHp; state.player.mp = state.player.maxMp;
             state.player.party.forEach(m => m.hp = m.maxHp);
             updateHud();
             openDialog(poi.name, '旅人さん、よく来たね！温かいスープで休んでいきな。（HP・MPが全回復した！）');
@@ -2297,11 +1983,7 @@
           state.dungeon.rx = state.dungeon.fromX + (state.dungeon.x - state.dungeon.fromX) * p;
           state.dungeon.ry = state.dungeon.fromY + (state.dungeon.y - state.dungeon.fromY) * p;
         }
-        if (p >= 1) {
-          state.player.moving = false;
-          state.player.moveProg = 0;
-          onStepComplete();
-        }
+        if (p >= 1) { state.player.moving = false; state.player.moveProg = 0; onStepComplete(); }
       } else {
         if (state.keys['ArrowUp'] || state.keys['KeyW']) tryStartMove('up');
         else if (state.keys['ArrowDown'] || state.keys['KeyS']) tryStartMove('down');
@@ -2337,9 +2019,7 @@
                 npc.dir = d; npc.fromX = npc.x; npc.fromY = npc.y;
                 npc.x = nx; npc.y = ny; npc.moving = true; npc.moveProg = 0;
                 npc.stepCount = (npc.stepCount || 0) + 1;
-              } else {
-                npc.waitTick = 30;
-              }
+              } else { npc.waitTick = 30; }
             }
           }
         }
@@ -2350,29 +2030,17 @@
       if (isLocal) {
         ch.type = 'chestOpen';
         if (ch.chestId) state.player.openedChests[ch.chestId] = true;
-      } else {
-        ch.opened = true;
-      }
-      if (ch.rewardType === 'copper') {
-        state.player.copper += ch.amount;
-        openDialog('宝箱', `${formatMoney(ch.amount)} を手に入れた！`);
-      } else if (ch.rewardType === 'potion') {
-        state.player.potions += ch.amount;
-        openDialog('宝箱', `ポーションを ${ch.amount} 個手に入れた！`);
-      } else if (ch.rewardType === 'ore') {
-        state.player.ironOre += ch.amount;
-        state.player.sp += 4;
-        openDialog('宝箱', `鉄鉱石を ${ch.amount} 個と SP+4 を手に入れた！`);
-      }
+      } else ch.opened = true;
+
+      if (ch.rewardType === 'copper') { state.player.copper += ch.amount; openDialog('宝箱', `${formatMoney(ch.amount)} を手に入れた！`); }
+      else if (ch.rewardType === 'potion') { state.player.potions += ch.amount; openDialog('宝箱', `ポーションを ${ch.amount} 個手に入れた！`); }
+      else if (ch.rewardType === 'ore') { state.player.ironOre += ch.amount; state.player.sp += 4; openDialog('宝箱', `鉄鉱石を ${ch.amount} 個と SP+4 を手に入れた！`); }
       updateHud();
     }
 
     function interact() {
       if (state.battle.active || state.ui.activeModal) return;
-      if (state.dialog.active) {
-        if (state.dialog.choices.length === 0) closeDialog();
-        return;
-      }
+      if (state.dialog.active) { if (state.dialog.choices.length === 0) closeDialog(); return; }
 
       const dir = state.player.dir;
       const dx = dir === 'left' ? -1 : (dir === 'right' ? 1 : 0);
@@ -2381,7 +2049,6 @@
       if (state.mode === 'local') {
         const px = state.local.x, py = state.local.y;
         const tx = px + dx, ty = py + dy;
-
         const chest = state.local.objects.find(o => o.type === 'chest' && (
           (o.x === tx && o.y === ty) || (Math.abs(o.x - px) + Math.abs(o.y - py) === 1)
         ));
@@ -2415,7 +2082,7 @@
     }
 
     // =========================================================================
-    // 7. ショップ・仲間・会話・メニューUI
+    // 7. ショップ・仲間・会話・メニュー・デバッグUI
     // =========================================================================
     function openDialog(speaker, text, choices = [], onClose = null) {
       state.dialog = { active: true, speaker, text, choices, onClose };
@@ -2425,9 +2092,7 @@
       wrap.innerHTML = '';
       choices.forEach(ch => {
         const b = document.createElement('button');
-        b.className = 'choice-btn';
-        b.textContent = ch.label;
-        b.onclick = ch.action;
+        b.className = 'choice-btn'; b.textContent = ch.label; b.onclick = ch.action;
         wrap.appendChild(b);
       });
       document.getElementById('dialog-hint').style.display = choices.length ? 'none' : 'block';
@@ -2442,65 +2107,39 @@
     }
 
     function buyWeapon(id) {
-      const w = WEAPON_DEFS[id];
-      if (!w) return;
+      const w = WEAPON_DEFS[id]; if (!w) return;
       if (state.player.copper < w.price) { showToast('お金が足りません'); return; }
-      state.player.copper -= w.price;
-      state.player.weaponId = id;
-      updateHud();
-      showToast(`${w.name}を装備した！`);
-      closeDialog();
+      state.player.copper -= w.price; state.player.weaponId = id;
+      updateHud(); showToast(`${w.name}を装備した！`); closeDialog();
     }
 
     function buyArmor(id) {
-      const a = ARMOR_DEFS[id];
-      if (!a) return;
+      const a = ARMOR_DEFS[id]; if (!a) return;
       if (state.player.copper < a.price) { showToast('お金が足りません'); return; }
-      state.player.copper -= a.price;
-      state.player.armorId = id;
-      updateHud();
-      showToast(`${a.name}を装備した！`);
-      closeDialog();
+      state.player.copper -= a.price; state.player.armorId = id;
+      updateHud(); showToast(`${a.name}を装備した！`); closeDialog();
     }
 
     function learnSpell(id, price) {
       if (state.player.spells.includes(id)) { showToast('すでに習得しています'); return; }
       if (state.player.copper < price) { showToast('お金が足りません'); return; }
-      state.player.copper -= price;
-      state.player.spells.push(id);
-      updateHud();
-      showToast('新しい魔法を習得した！');
-      closeDialog();
+      state.player.copper -= price; state.player.spells.push(id);
+      updateHud(); showToast('新しい魔法を習得した！'); closeDialog();
     }
 
     function buyPotion(price) {
       if (state.player.copper < price) { showToast('お金が足りません'); return; }
-      state.player.copper -= price;
-      state.player.potions++;
-      updateHud();
-      showToast('ポーションを購入した！');
-      closeDialog();
+      state.player.copper -= price; state.player.potions++;
+      updateHud(); showToast('ポーションを購入した！'); closeDialog();
     }
 
     function recruitMember(member, npcId = null) {
-      if (state.player.party.some(m => m.id === member.id) || state.player.roster.some(m => m.id === member.id)) {
-        showToast(`${member.name}はすでに仲間です`);
-        return;
-      }
-      if (state.player.party.length < 2) {
-        state.player.party.push(member);
-        showToast(`${member.name}がパーティに加わった！`);
-      } else {
-        state.player.roster.push(member);
-        showToast(`${member.name}が待機メンバーに加わった！`);
-      }
+      if (isAlreadyRecruited(member.id)) { showToast(`${member.name}はすでに仲間です`); return; }
+      if (state.player.party.length < 2) { state.player.party.push(member); showToast(`${member.name}がパーティに加わった！`); }
+      else { state.player.roster.push(member); showToast(`${member.name}が待機メンバーに加わった！`); }
       if (npcId && state.local?.npcs) {
         const npc = state.local.npcs.find(n => n.id === npcId);
-        if (npc) {
-          npc.fading = true;
-          npc.wander = false;
-          npc.moving = false;
-        }
+        if (npc) { npc.fading = true; npc.wander = false; npc.moving = false; }
       }
       updateHud();
     }
@@ -2514,6 +2153,7 @@
       if (id === 'modal-status') renderStatusModal();
       if (id === 'modal-party') renderPartyModal();
       if (id === 'modal-map') renderWorldMapModal();
+      if (id === 'modal-debug') renderDebugModal();
     }
 
     function closeAllModals() {
@@ -2523,12 +2163,46 @@
       if (!state.battle.active) state.ui.activeModal = null;
     }
 
+    function renderDebugModal() {
+      const pos = state.mode === 'local'
+        ? `王都 (${state.local.x}, ${state.local.y})`
+        : (state.mode === 'dungeon' ? `地下迷宮 B${state.dungeon.floor}F (${state.dungeon.x}, ${state.dungeon.y})` : `ワールド (${state.player.wx}, ${state.player.wy})`);
+      document.getElementById('dbg-coord-info').textContent =
+        `現在地: ${pos} / 魔法熟練Lv.${state.player.prof.magic} / バトルエンジン: ${window.Battle3DSEngine ? 'battle_3ds.js (GIF対応)' : 'フォールバック'}`;
+      updateDebugJsonStatus();
+    }
+
+    function warpTo(dest) {
+      closeAllModals();
+      state.player.moving = false;
+      const setLocal = (x, y, label) => {
+        state.mode = 'local';
+        state.local.x = x; state.local.y = y; state.local.rx = x; state.local.ry = y; state.local.fromX = x; state.local.fromY = y;
+        showToast(`${label}へワープした`);
+      };
+      if (dest === 'capital_plaza') setLocal(31, 40, '王都・噴水広場');
+      else if (dest === 'capital_throne') setLocal(31, 9, '王都・玉座の間');
+      else if (dest === 'capital_smith') setLocal(9, 41, '王都・鍛冶街');
+      else if (dest === 'capital_elf') setLocal(13, 28, '王都・聖樹庭園');
+      else if (dest === 'capital_beast') setLocal(49, 28, '王都・獣人訓練場');
+      else if (dest === 'world') {
+        state.mode = 'world';
+        state.player.wx = 22; state.player.wy = 23; state.player.rx = 22; state.player.ry = 23; state.player.fromX = 22; state.player.fromY = 23;
+        showToast('ワールドマップへワープした');
+      } else if (dest === 'dungeon') {
+        generateDungeon(1);
+        state.mode = 'dungeon';
+        showToast('地下迷宮 B1Fへワープした');
+      }
+      updateHud();
+    }
+
     function renderStatusModal() {
       const w = WEAPON_DEFS[state.player.weaponId];
       const a = ARMOR_DEFS[state.player.armorId];
       const atk = w.atk + state.player.prof.sword * 2;
       const def = a.def + Math.floor(state.player.prof.sword * 0.8);
-      const html = `
+      document.getElementById('status-content').innerHTML = `
         <div class="list-item"><span>武器: <strong>${w.name}</strong> (攻撃力 ${atk})</span><span>防具: <strong>${a.name}</strong> (防御力 ${def})</span></div>
         <div class="list-item"><span>剣術熟練度: Lv.${state.player.prof.sword}</span><span>魔法熟練度: Lv.${state.player.prof.magic}</span></div>
         <div class="list-item"><span>所持ポーション: ${state.player.potions}個</span><span>残りSP: <strong style="color:#fbbf24;">${state.player.sp}</strong></span></div>
@@ -2537,7 +2211,6 @@
           <button class="action-btn primary" id="sp-mp">SP5で最大MP+10</button>
         </div>
       `;
-      document.getElementById('status-content').innerHTML = html;
       document.getElementById('sp-hp').onclick = () => {
         if (state.player.sp < 5) { showToast('SPが足りません'); return; }
         state.player.sp -= 5; state.player.maxHp += 15; state.player.hp += 15;
@@ -2555,38 +2228,23 @@
       const rosEl = document.getElementById('party-roster-list');
       actEl.innerHTML = `<div class="list-item"><span><strong>主人公</strong> (HP ${state.player.hp}/${state.player.maxHp})</span><span style="color:#fbbf24;">リーダー</span></div>`;
       state.player.party.forEach((m, i) => {
-        const row = document.createElement('div');
-        row.className = 'list-item';
+        const row = document.createElement('div'); row.className = 'list-item';
         row.innerHTML = `<span>${m.isMonster ? '[従魔] ' : ''}<strong>${m.name}</strong> (HP ${m.hp}/${m.maxHp} / 攻${m.atk})</span>`;
-        const btn = document.createElement('button');
-        btn.className = 'close-btn';
-        btn.textContent = '待機へ';
-        btn.onclick = () => {
-          state.player.party.splice(i, 1);
-          state.player.roster.push(m);
-          updateHud(); renderPartyModal();
-        };
-        row.appendChild(btn);
-        actEl.appendChild(row);
+        const btn = document.createElement('button'); btn.className = 'close-btn'; btn.textContent = '待機へ';
+        btn.onclick = () => { state.player.party.splice(i, 1); state.player.roster.push(m); updateHud(); renderPartyModal(); };
+        row.appendChild(btn); actEl.appendChild(row);
       });
 
       rosEl.innerHTML = state.player.roster.length ? '' : '<div style="font-size:12px;color:#64748b;">待機メンバーはまだいません</div>';
       state.player.roster.forEach((m, i) => {
-        const row = document.createElement('div');
-        row.className = 'list-item';
+        const row = document.createElement('div'); row.className = 'list-item';
         row.innerHTML = `<span>${m.isMonster ? '[従魔] ' : ''}<strong>${m.name}</strong> (HP ${m.hp}/${m.maxHp} / 攻${m.atk})</span>`;
-        const btn = document.createElement('button');
-        btn.className = 'choice-btn';
-        btn.style.padding = '4px 10px';
-        btn.textContent = '同行させる';
+        const btn = document.createElement('button'); btn.className = 'choice-btn'; btn.style.padding = '4px 10px'; btn.textContent = '同行させる';
         btn.onclick = () => {
           if (state.player.party.length >= 2) { showToast('同行メンバーは最大2名までです'); return; }
-          state.player.roster.splice(i, 1);
-          state.player.party.push(m);
-          updateHud(); renderPartyModal();
+          state.player.roster.splice(i, 1); state.player.party.push(m); updateHud(); renderPartyModal();
         };
-        row.appendChild(btn);
-        rosEl.appendChild(row);
+        row.appendChild(btn); rosEl.appendChild(row);
       });
     }
 
@@ -2595,24 +2253,20 @@
       const g = c.getContext('2d');
       const cellPx = c.width / WORLD_SIZE;
       const cols = { deepSea: '#1e3a8a', shallowSea: '#0284c7', beach: '#fde68a', grass: '#3f7d20', flowers: '#4d9429', forest: '#166534', desert: '#d97706', wasteland: '#78716c', mountain: '#57534e', snow: '#e2e8f0', volcano: '#991b1b' };
-      for (let y = 0; y < WORLD_SIZE; y++) {
-        for (let x = 0; x < WORLD_SIZE; x++) {
-          g.fillStyle = cols[state.world[y][x].biome] || '#3f7d20';
-          g.fillRect(x * cellPx, y * cellPx, cellPx + 0.5, cellPx + 0.5);
-        }
+      for (let y = 0; y < WORLD_SIZE; y++) for (let x = 0; x < WORLD_SIZE; x++) {
+        g.fillStyle = cols[state.world[y][x].biome] || '#3f7d20';
+        g.fillRect(x * cellPx, y * cellPx, cellPx + 0.5, cellPx + 0.5);
       }
       state.pois.forEach(p => {
         g.fillStyle = p.type === 'capital' ? '#ffffff' : (p.type === 'dungeon' ? '#c084fc' : '#fb923c');
         g.fillRect(p.x * cellPx - 2, p.y * cellPx - 2, cellPx + 4, cellPx + 4);
       });
       g.fillStyle = '#fde047';
-      g.beginPath();
-      g.arc(state.player.wx * cellPx + cellPx / 2, state.player.wy * cellPx + cellPx / 2, 4, 0, Math.PI * 2);
-      g.fill();
+      g.beginPath(); g.arc(state.player.wx * cellPx + cellPx / 2, state.player.wy * cellPx + cellPx / 2, 4, 0, Math.PI * 2); g.fill();
     }
 
     function updateHud() {
-      const loc = state.mode === 'local' ? '王都アエテルナ' : (state.mode === 'dungeon' ? `古の迷宮 B${state.dungeon.floor}F` : '流転の大地');
+      const loc = state.mode === 'local' ? (state.local.name || '王都アエテルナ') : (state.mode === 'dungeon' ? `古の迷宮 B${state.dungeon.floor}F` : '流転の大地');
       document.getElementById('hud-loc').textContent = loc;
       document.getElementById('hud-tick').textContent = `Tick:${state.tick}`;
       document.getElementById('txt-hp').textContent = `${state.player.hp}/${state.player.maxHp}`;
@@ -2680,88 +2334,24 @@
           this.popup(this.getEx(idx, this.enemies.length, this.canvas.width), 38, ok ? '契約成功！' : '警戒された…', ok ? '#f472b6' : '#cbd5e1');
         }
         playVictory() {}
-        drawBackdrop(g, w, h) {
-          const hor = Math.floor(h * 0.52);
-          const themes = {
-            grass:    { skyTop: '#0f2557', skyMid: '#2563eb', skyBot: '#93c5fd', mtFar: '#475569', mtNear: '#1e4620', gndTop: '#4d7c0f', gndBot: '#14532d', fog: 'rgba(186,230,253,0.45)' },
-            forest:   { skyTop: '#022c22', skyMid: '#065f46', skyBot: '#34d399', mtFar: '#064e3b', mtNear: '#022c22', gndTop: '#15803d', gndBot: '#052e16', fog: 'rgba(52,211,153,0.34)' },
-            desert:   { skyTop: '#7c2d12', skyMid: '#d97706', skyBot: '#fde68a', mtFar: '#9a3412', mtNear: '#b45309', gndTop: '#f59e0b', gndBot: '#92400e', fog: 'rgba(253,230,138,0.46)' },
-            snow:     { skyTop: '#1e293b', skyMid: '#64748b', skyBot: '#e2e8f0', mtFar: '#94a3b8', mtNear: '#64748b', gndTop: '#f1f5f9', gndBot: '#94a3b8', fog: 'rgba(241,245,249,0.55)' },
-            volcano:  { skyTop: '#1c0404', skyMid: '#7f1d1d', skyBot: '#ef4444', mtFar: '#450a0a', mtNear: '#290606', gndTop: '#44403c', gndBot: '#0c0a09', fog: 'rgba(239,68,68,0.35)' },
-            dungeon:  { skyTop: '#020617', skyMid: '#0f172a', skyBot: '#1e293b', mtFar: '#0f172a', mtNear: '#1e293b', gndTop: '#334155', gndBot: '#0f172a', fog: 'rgba(15,23,42,0.65)' }
-          };
-          const th = themes[this.biome] || themes.grass;
-          const sky = g.createLinearGradient(0, 0, 0, hor);
-          sky.addColorStop(0, th.skyTop); sky.addColorStop(0.6, th.skyMid); sky.addColorStop(1, th.skyBot);
-          g.fillStyle = sky; g.fillRect(0, 0, w, hor);
-          if (this.biome === 'dungeon') {
-            for (let i = 0; i < 5; i++) {
-              const ax = i * (w / 5);
-              g.fillStyle = '#1e293b'; g.fillRect(ax + 6, 0, 18, hor);
-              g.fillStyle = '#f97316'; g.beginPath(); g.arc(ax + 15, hor * 0.48, 3.5, 0, Math.PI * 2); g.fill();
-            }
-          } else {
-            g.fillStyle = 'rgba(255,255,255,0.2)';
-            for (let i = 0; i < 4; i++) {
-              const cx = ((i * 175 + this.clock * 3) % (w + 120)) - 60;
-              g.beginPath(); g.ellipse(cx, 16 + (i % 2) * 14, 36, 7, 0, 0, Math.PI * 2); g.fill();
-            }
-            g.fillStyle = th.mtFar; g.beginPath(); g.moveTo(0, hor);
-            for (let x = 0; x <= w + 28; x += 28) g.lineTo(x, hor - (22 + Math.sin(x * 0.02) * 14 + Math.cos(x * 0.05) * 8));
-            g.lineTo(w, hor); g.closePath(); g.fill();
-            g.fillStyle = th.mtNear; g.beginPath(); g.moveTo(0, hor);
-            for (let x = 0; x <= w + 20; x += 20) g.lineTo(x, hor - (10 + Math.cos(x * 0.045) * 6));
-            g.lineTo(w, hor); g.closePath(); g.fill();
-          }
-          const gnd = g.createLinearGradient(0, hor, 0, h);
-          gnd.addColorStop(0, th.gndTop); gnd.addColorStop(1, th.gndBot);
-          g.fillStyle = gnd; g.fillRect(0, hor, w, h - hor);
-          if (this.groundTex) {
-            g.save();
-            const gndH = h - hor;
-            for (let s = 0; s < 12; s++) {
-              const t0 = s / 12, t1 = (s + 1) / 12;
-              const sy = hor + Math.floor(t0 * t0 * gndH);
-              const sh = Math.max(1, hor + Math.ceil(t1 * t1 * gndH) - sy);
-              const tileW = Math.max(18, Math.floor(42 * (0.35 + t1 * 1.45)));
-              g.globalAlpha = 0.24 + t1 * 0.36;
-              for (let x = 0; x < w + tileW; x += tileW) g.drawImage(this.groundTex, x, sy, tileW + 1, sh + 1);
-            }
-            g.restore();
-          }
-          const fog = g.createLinearGradient(0, hor - 12, 0, hor + 18);
-          fog.addColorStop(0, 'rgba(0,0,0,0)'); fog.addColorStop(0.45, th.fog); fog.addColorStop(1, 'rgba(0,0,0,0)');
-          g.fillStyle = fog; g.fillRect(0, hor - 12, w, 30);
-        }
         loop() {
           if (!this.active) return;
           const g = this.ctx, w = this.canvas.width, h = this.canvas.height;
           this.clock += 0.04;
           g.save(); g.imageSmoothingEnabled = false; g.clearRect(0, 0, w, h);
           if (this.shakeTime > 0) { this.shakeTime--; g.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8); }
-          this.drawBackdrop(g, w, h);
-          const total = this.enemies.length;
-          const baseSize = total >= 3 ? 74 : (total === 2 ? 84 : 94);
+          const hor = Math.floor(h * 0.52);
+          g.fillStyle = '#1e3a8a'; g.fillRect(0, 0, w, hor);
+          g.fillStyle = '#14532d'; g.fillRect(0, hor, w, h - hor);
+          const total = this.enemies.length, baseSize = total >= 3 ? 74 : (total === 2 ? 84 : 94);
           this.enemies.forEach((en, i) => {
             const curHp = en.ref ? en.ref.hp : en.hp;
-            if (curHp <= 0) {
-              en.alpha = Math.max(0, en.alpha - 0.045);
-              en.offY += 0.35;
-              if (en.alpha <= 0.01) return;
-            } else {
-              en.offY *= 0.8; en.scale += (1 - en.scale) * 0.16;
-            }
+            if (curHp <= 0) { en.alpha = Math.max(0, en.alpha - 0.045); en.offY += 0.35; if (en.alpha <= 0.01) return; }
+            else { en.offY *= 0.8; en.scale += (1 - en.scale) * 0.16; }
             if (en.flash > 0) en.flash--;
             const ex = this.getEx(i, total, w), ey = h * 0.55 + en.offY - (curHp > 0 ? Math.sin(this.clock * 2 + i) * 3 : 0);
             const sz = baseSize * en.scale;
-            g.save();
-            g.globalAlpha = en.alpha;
-            g.fillStyle = 'rgba(2, 6, 23, 0.52)';
-            g.beginPath(); g.ellipse(ex, h * 0.58 + baseSize * 0.38, sz * 0.38, 8, 0, 0, Math.PI * 2); g.fill();
-            if (curHp > 0 && i === this.selectedTarget && total > 1) {
-              g.fillStyle = '#fbbf24';
-              g.beginPath(); g.moveTo(ex, ey - sz * 0.52); g.lineTo(ex - 6, ey - sz * 0.52 - 8); g.lineTo(ex + 6, ey - sz * 0.52 - 8); g.closePath(); g.fill();
-            }
+            g.save(); g.globalAlpha = en.alpha;
             if (en.flash === 0 || (en.flash % 4) < 2) {
               if (en.canvas) g.drawImage(en.canvas, ex - sz / 2, ey - sz / 2, sz, sz);
               else { g.fillStyle = '#38bdf8'; g.beginPath(); g.arc(ex, ey, 26, 0, Math.PI * 2); g.fill(); }
@@ -2795,10 +2385,7 @@
     function checkEncounter(biome) {
       if (state.player.safeSteps > 0) { state.player.safeSteps--; return; }
       state.player.encGauge += 14 + Math.random() * 14;
-      if (state.player.encGauge >= 100) {
-        state.player.encGauge = 0;
-        startBattle(biome);
-      }
+      if (state.player.encGauge >= 100) { state.player.encGauge = 0; startBattle(biome); }
     }
 
     function startBattle(biome) {
@@ -2808,20 +2395,11 @@
       const enemies = [];
       for (let i = 0; i < count; i++) {
         const tpl = list[Math.floor(Math.random() * list.length)];
-        enemies.push({
-          ...tpl,
-          maxHp: tpl.hp,
-          canvas: state.assets.monReady ? state.assets.monSprites[tpl.idx] : null
-        });
+        enemies.push({ ...tpl, maxHp: tpl.hp, canvas: state.assets.monReady ? state.assets.monSprites[tpl.idx] : null });
       }
 
-      state.battle.active = true;
-      state.battle.biome = biome;
-      state.battle.enemies = enemies;
-      state.battle.targetIdx = 0;
-      state.battle.actorIdx = 0;
-      state.battle.defendingIds = {};
-      state.battle.busy = false;
+      state.battle.active = true; state.battle.biome = biome; state.battle.enemies = enemies;
+      state.battle.targetIdx = 0; state.battle.actorIdx = 0; state.battle.defendingIds = {}; state.battle.busy = false;
       state.ui.activeModal = 'modal-battle';
 
       const cv = document.getElementById('battleStageCanvas');
@@ -2839,20 +2417,16 @@
       document.getElementById('battle-log').innerHTML = '';
       document.getElementById('battle-subcmds').classList.remove('show');
       addBattleLog(count > 1 ? `${enemies.map(e => e.name).join('・')} があらわれた！` : `${enemies[0].name} があらわれた！`);
-      renderBattleBars();
-      updateBattleCmdButtons();
-      setBattleCmdsDisabled(false);
+      renderBattleBars(); updateBattleCmdButtons(); setBattleCmdsDisabled(false);
       document.getElementById('modal-battle').classList.add('show');
     }
 
     function getBattlePartyList() {
-      const hero = {
+      return [{
         id: 'hero', name: '主人公', isHero: true, isMonster: false,
-        hp: state.player.hp, maxHp: state.player.maxHp,
-        mp: state.player.mp, maxMp: state.player.maxMp,
+        hp: state.player.hp, maxHp: state.player.maxHp, mp: state.player.mp, maxMp: state.player.maxMp,
         spells: state.player.spells
-      };
-      return [hero, ...state.player.party];
+      }, ...state.player.party];
     }
 
     function getCurrentBattleActor() {
@@ -2868,35 +2442,20 @@
       const btnRun   = document.getElementById('cmd-run');
 
       if (actor.isHero) {
-        btnMagic.textContent = 'まほう';
-        btnMagic.style.display = '';
-        btnItem.style.display = '';
-        btnScout.style.display = '';
-        btnRun.style.display = '';
+        btnMagic.textContent = 'まほう'; btnMagic.style.display = ''; btnItem.style.display = ''; btnScout.style.display = ''; btnRun.style.display = '';
       } else if (actor.spells && actor.spells.length > 0) {
-        btnMagic.textContent = 'まほう';
-        btnMagic.style.display = '';
-        btnItem.style.display = '';
-        btnScout.style.display = 'none';
-        btnRun.style.display = 'none';
+        btnMagic.textContent = 'まほう'; btnMagic.style.display = ''; btnItem.style.display = ''; btnScout.style.display = 'none'; btnRun.style.display = 'none';
       } else {
-        btnMagic.textContent = actor.skill ? actor.skill.name : 'とくぎ';
-        btnMagic.style.display = '';
-        btnItem.style.display = actor.isMonster ? 'none' : '';
-        btnScout.style.display = 'none';
-        btnRun.style.display = 'none';
+        btnMagic.textContent = actor.skill ? actor.skill.name : 'とくぎ'; btnMagic.style.display = '';
+        btnItem.style.display = actor.isMonster ? 'none' : ''; btnScout.style.display = 'none'; btnRun.style.display = 'none';
       }
-      if (state.battle.active && !state.battle.busy) {
-        document.getElementById('battle-title').textContent = `▶ ${actor.name} のコマンド`;
-      }
+      if (state.battle.active && !state.battle.busy) document.getElementById('battle-title').textContent = `▶ ${actor.name} のコマンド`;
     }
 
     function addBattleLog(msg) {
       const el = document.getElementById('battle-log');
-      const div = document.createElement('div');
-      div.textContent = msg;
-      el.appendChild(div);
-      el.scrollTop = el.scrollHeight;
+      const div = document.createElement('div'); div.textContent = msg;
+      el.appendChild(div); el.scrollTop = el.scrollHeight;
     }
 
     function setBattleCmdsDisabled(flag) {
@@ -2914,25 +2473,17 @@
 
     function renderBattleBars() {
       ensureValidTarget();
-      const eBar = document.getElementById('battle-enemies-bar');
-      eBar.innerHTML = '';
+      const eBar = document.getElementById('battle-enemies-bar'); eBar.innerHTML = '';
       state.battle.enemies.forEach((en, idx) => {
         const pill = document.createElement('div');
         pill.className = `enemy-pill ${idx === state.battle.targetIdx ? 'selected' : ''} ${en.hp <= 0 ? 'dead' : ''}`;
         pill.innerHTML = `<div style="display:flex;justify-content:space-between;"><strong>${en.name}</strong><span>${Math.max(0, en.hp)}/${en.maxHp}</span></div>`;
-        pill.onclick = () => {
-          if (en.hp <= 0) return;
-          state.battle.targetIdx = idx;
-          if (state.battle.engine) state.battle.engine.setSelectedTarget(idx);
-          renderBattleBars();
-        };
+        pill.onclick = () => { if (en.hp <= 0) return; state.battle.targetIdx = idx; state.battle.engine?.setSelectedTarget(idx); renderBattleBars(); };
         eBar.appendChild(pill);
       });
 
-      const pBar = document.getElementById('battle-party-bar');
-      pBar.innerHTML = '';
-      const partyList = getBattlePartyList();
-      partyList.forEach((m, idx) => {
+      const pBar = document.getElementById('battle-party-bar'); pBar.innerHTML = '';
+      getBattlePartyList().forEach((m, idx) => {
         const div = document.createElement('div');
         const isCurrent = idx === state.battle.actorIdx && !state.battle.busy && m.hp > 0;
         div.className = `party-pill ${isCurrent ? 'active-actor' : ''} ${m.hp <= 0 ? 'dead' : ''}`;
@@ -2944,24 +2495,14 @@
 
     function advanceToNextActorOrEnemyTurn() {
       if (!state.battle.active) return;
-      if (state.battle.enemies.every(e => e.hp <= 0)) {
-        handleBattleVictory();
-        return;
-      }
-
+      if (state.battle.enemies.every(e => e.hp <= 0)) { handleBattleVictory(); return; }
       const list = getBattlePartyList();
       let nextIdx = state.battle.actorIdx + 1;
       while (nextIdx < list.length && list[nextIdx].hp <= 0) nextIdx++;
-
       if (nextIdx < list.length) {
-        state.battle.actorIdx = nextIdx;
-        state.battle.busy = false;
-        renderBattleBars();
-        updateBattleCmdButtons();
-        setBattleCmdsDisabled(false);
-      } else {
-        setTimeout(runEnemiesTurn, 420);
-      }
+        state.battle.actorIdx = nextIdx; state.battle.busy = false;
+        renderBattleBars(); updateBattleCmdButtons(); setBattleCmdsDisabled(false);
+      } else setTimeout(runEnemiesTurn, 420);
     }
 
     function battleAction(action, spellId = null) {
@@ -2991,8 +2532,7 @@
         const curMp = actor.isHero ? state.player.mp : (actor.mp ?? 0);
         if (!sp || curMp < sp.mp) { addBattleLog(`${actor.name}はMPが足りない！`); return; }
         state.battle.busy = true; setBattleCmdsDisabled(true);
-        if (actor.isHero) state.player.mp -= sp.mp;
-        else actor.mp -= sp.mp;
+        if (actor.isHero) state.player.mp -= sp.mp; else actor.mp -= sp.mp;
 
         const magicLv = actor.isHero ? state.player.prof.magic : (actor.id === 'lydia' ? 3 : 2);
         const magBonus = actor.isHero ? state.player.prof.magic * 4 : 8;
@@ -3013,10 +2553,7 @@
           actionWaitMs = state.battle.engine?.playPlayerMagic(sp.id, state.battle.targetIdx, dmg, false, false, magicLv) || 750;
           addBattleLog(`${actor.name}は${sp.name}を唱えた！（熟練Lv.${magicLv}） ${target.name}に ${dmg} のダメージ！`);
         }
-        if (actor.isHero && Math.random() < 0.35) {
-          state.player.prof.magic++;
-          addBattleLog(`魔法熟練度が Lv.${state.player.prof.magic} に上がった！`);
-        }
+        if (actor.isHero && Math.random() < 0.35) { state.player.prof.magic++; addBattleLog(`魔法熟練度が Lv.${state.player.prof.magic} に上がった！`); }
       } else if (action === 'skill') {
         const sk = actor.skill || { name: '魔物の一撃', mp: 0, mult: 1.45 };
         if (sk.mp > 0 && (actor.mp ?? 0) < sk.mp) { addBattleLog(`${actor.name}はMPが足りない！`); return; }
@@ -3041,41 +2578,26 @@
         addBattleLog(`${actor.name}はポーションを使った！ HPが ${rec} 回復した！`);
       } else if (action === 'scout') {
         state.battle.busy = true; setBattleCmdsDisabled(true);
-        const hpRatio = target.hp / target.maxHp;
-        const rate = clamp(0.25 + (1 - hpRatio) * 0.6, 0.25, 0.85);
+        const rate = clamp(0.25 + (1 - target.hp / target.maxHp) * 0.6, 0.25, 0.85);
         const ok = Math.random() < rate;
         state.battle.engine?.playScoutResult(state.battle.targetIdx, ok);
         if (ok) {
           addBattleLog(`${target.name} のスカウトに成功！従魔として契約した！`);
           recruitMember({
-            id: `mon_${Date.now()}_${Math.floor(Math.random() * 999)}`,
-            name: target.name, isMonster: true,
-            hp: target.maxHp, maxHp: target.maxHp, mp: 15, maxMp: 15,
-            atk: target.atk, def: target.def,
+            id: `mon_${Date.now()}_${Math.floor(Math.random() * 999)}`, name: target.name, isMonster: true,
+            hp: target.maxHp, maxHp: target.maxHp, mp: 15, maxMp: 15, atk: target.atk, def: target.def,
             skill: { name: 'ワイルドファング', mp: 5, mult: 1.55 }
           });
           target.hp = 0;
-        } else {
-          addBattleLog(`${target.name} は警戒して従わなかった…（HPを減らすと成功率アップ！）`);
-        }
+        } else addBattleLog(`${target.name} は警戒して従わなかった…（HPを減らすと成功率アップ！）`);
       } else if (action === 'run') {
-        if (Math.random() < 0.72) {
-          addBattleLog('うまく逃げ切った！');
-          setTimeout(() => endBattle(false), 450);
-          return;
-        }
+        if (Math.random() < 0.72) { addBattleLog('うまく逃げ切った！'); setTimeout(() => endBattle(false), 450); return; }
         state.battle.busy = true; setBattleCmdsDisabled(true);
         addBattleLog('逃げられなかった！');
       }
 
-      renderBattleBars();
-      updateHud();
-
-      if (state.battle.enemies.every(e => e.hp <= 0)) {
-        setTimeout(handleBattleVictory, Math.max(380, actionWaitMs));
-        return;
-      }
-
+      renderBattleBars(); updateHud();
+      if (state.battle.enemies.every(e => e.hp <= 0)) { setTimeout(handleBattleVictory, Math.max(380, actionWaitMs)); return; }
       setTimeout(advanceToNextActorOrEnemyTurn, actionWaitMs);
     }
 
@@ -3085,8 +2607,7 @@
       state.battle.enemies.forEach((en, idx) => {
         if (en.hp <= 0 || state.player.hp <= 0) return;
         const aliveAllies = state.player.party.filter(m => m.hp > 0);
-        const hitAlly = aliveAllies.length > 0 && Math.random() < 0.45;
-        if (hitAlly) {
+        if (aliveAllies.length > 0 && Math.random() < 0.45) {
           const ally = aliveAllies[Math.floor(Math.random() * aliveAllies.length)];
           let dmg = Math.max(2, en.atk - Math.floor(ally.def * 0.5) + Math.floor(Math.random() * 4));
           if (state.battle.defendingIds[ally.id]) dmg = Math.max(1, Math.floor(dmg * 0.45));
@@ -3102,38 +2623,26 @@
         }
       });
 
-      renderBattleBars();
-      updateHud();
-
+      renderBattleBars(); updateHud();
       if (state.player.hp <= 0) {
         addBattleLog('目の前が真っ暗になった… 王都アエテルナへ運び込まれた！');
         setTimeout(() => {
-          state.player.hp = state.player.maxHp;
-          state.player.mp = state.player.maxMp;
+          state.player.hp = state.player.maxHp; state.player.mp = state.player.maxMp;
           state.player.party.forEach(m => { m.hp = m.maxHp; if (m.maxMp) m.mp = m.maxMp; });
-          state.mode = 'local';
-          state.local.x = 31; state.local.y = 46;
-          state.local.rx = 31; state.local.ry = 46;
-          state.local.fromX = 31; state.local.fromY = 46;
+          warpTo('capital_plaza');
           endBattle(false);
-          updateHud();
         }, 950);
         return;
       }
 
-      state.battle.defendingIds = {};
-      state.battle.actorIdx = 0;
-      state.battle.busy = false;
-      renderBattleBars();
-      updateBattleCmdButtons();
-      setBattleCmdsDisabled(false);
+      state.battle.defendingIds = {}; state.battle.actorIdx = 0; state.battle.busy = false;
+      renderBattleBars(); updateBattleCmdButtons(); setBattleCmdsDisabled(false);
     }
 
     function handleBattleVictory() {
       const totalCopper = state.battle.enemies.reduce((s, e) => s + e.reward, 0);
       const gainSp = state.battle.enemies.length * 2;
-      state.player.copper += totalCopper;
-      state.player.sp += gainSp;
+      state.player.copper += totalCopper; state.player.sp += gainSp;
       state.player.questKills += state.battle.enemies.length;
       state.battle.engine?.playVictory();
       addBattleLog(`勝利した！ ${formatMoney(totalCopper)} と SP+${gainSp} を獲得！`);
@@ -3142,8 +2651,7 @@
     }
 
     function endBattle() {
-      state.battle.active = false;
-      state.battle.busy = false;
+      state.battle.active = false; state.battle.busy = false;
       state.battle.engine?.stop();
       document.getElementById('modal-battle').classList.remove('show');
       state.ui.activeModal = null;
@@ -3155,9 +2663,7 @@
     // =========================================================================
     function saveGame() {
       try {
-        localStorage.setItem(SAVE_KEY, JSON.stringify({
-          tick: state.tick, mode: state.mode, player: state.player
-        }));
+        localStorage.setItem(SAVE_KEY, JSON.stringify({ tick: state.tick, mode: state.mode, player: state.player }));
         showToast('冒険データをセーブしました！');
       } catch (e) { showToast('セーブに失敗しました'); }
     }
@@ -3170,9 +2676,8 @@
         state.tick = data.tick || 0;
         Object.assign(state.player, data.player);
         state.player.moving = false;
-        initCapitalMap();
-        updateHud();
-        closeAllModals();
+        applyCapitalJson(exportCurrentCapitalJson(), state.dataSources.capital, false);
+        updateHud(); closeAllModals();
         showToast('冒険データをロードしました！');
       } catch (e) { showToast('ロードに失敗しました'); }
     }
@@ -3185,6 +2690,10 @@
         } else if (e.code === 'KeyM') {
           if (!state.battle.active && !state.dialog.active) {
             state.ui.activeModal === 'modal-menu' ? closeAllModals() : openModal('modal-menu');
+          }
+        } else if (e.code === 'KeyD') {
+          if (!state.battle.active && !state.dialog.active) {
+            state.ui.activeModal === 'modal-debug' ? closeAllModals() : openModal('modal-debug');
           }
         } else if (e.code === 'Tab') {
           e.preventDefault();
@@ -3207,6 +2716,7 @@
         if (state.dialog.active && state.dialog.choices.length === 0) closeDialog();
       };
 
+      document.getElementById('btn-debug').onclick = () => openModal('modal-debug');
       document.getElementById('btn-grid').onclick = () => { state.showGrid = !state.showGrid; showToast(`グリッド表示: ${state.showGrid ? 'ON' : 'OFF'}`); };
       document.getElementById('btn-assets').onclick = () => openModal('modal-assets');
       document.getElementById('btn-dpad').onclick = () => document.getElementById('dpad').classList.toggle('show');
@@ -3218,9 +2728,70 @@
       document.getElementById('open-party').onclick = () => openModal('modal-party');
       document.getElementById('open-map').onclick = () => openModal('modal-map');
       document.getElementById('open-assets').onclick = () => openModal('modal-assets');
+      document.getElementById('open-debug').onclick = () => openModal('modal-debug');
       document.getElementById('btn-save').onclick = saveGame;
       document.getElementById('btn-load').onclick = loadGame;
       document.getElementById('btn-reload-assets').onclick = () => { bootstrapAssets(); showToast('画像アセットを再読込しました'); };
+
+      // デバッグ＆JSON管理パネル
+      document.getElementById('dbg-exp-capital').onclick = () => { downloadJsonFile('capital.json', exportCurrentCapitalJson(), true); showToast('capital.json を書き出しました'); };
+      document.getElementById('dbg-exp-world').onclick = () => { downloadJsonFile('world.json', exportCurrentWorldJson(), true); showToast('world.json を書き出しました'); };
+      document.getElementById('dbg-exp-master').onclick = () => { downloadJsonFile('master.json', exportCurrentMasterJson(), false); showToast('master.json を書き出しました'); };
+      document.getElementById('dbg-exp-all').onclick = () => {
+        downloadJsonFile('capital.json', exportCurrentCapitalJson(), true);
+        setTimeout(() => downloadJsonFile('world.json', exportCurrentWorldJson(), true), 250);
+        setTimeout(() => downloadJsonFile('master.json', exportCurrentMasterJson(), false), 500);
+        showToast('3種類のJSONファイルを書き出しました');
+      };
+      document.getElementById('dbg-reload-json').onclick = () => { bootstrapExternalJsonData(); showToast('外部JSONの再読込を試行しました'); };
+      document.getElementById('dbg-imp-json').onclick = () => document.getElementById('dbg-json-file').click();
+      document.getElementById('dbg-json-file').onchange = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const json = JSON.parse(reader.result);
+            if (json.schema === 'aether_local_map_v1' || (Array.isArray(json.map) && Array.isArray(json.npcs))) {
+              applyCapitalJson(json, `インポート (${file.name})`, true);
+              showToast(`王都JSON (${file.name}) を反映しました！`);
+            } else if (json.schema === 'aether_world_v1' || Array.isArray(json.biomes)) {
+              applyWorldJson(json, `インポート (${file.name})`);
+              showToast(`ワールドJSON (${file.name}) を反映しました！`);
+            } else if (json.schema === 'aether_master_v1' || json.weapons || json.monsters) {
+              applyMasterJson(json, `インポート (${file.name})`);
+              showToast(`マスタJSON (${file.name}) を反映しました！`);
+            } else {
+              showToast('未対応のJSON形式です');
+            }
+          } catch (err) {
+            showToast('JSONの解析に失敗しました: ' + err.message);
+          }
+          e.target.value = '';
+        };
+        reader.readAsText(file);
+      };
+
+      document.getElementById('dbg-start-battle').onclick = () => {
+        const biome = document.getElementById('dbg-biome').value;
+        closeAllModals();
+        startBattle(biome);
+      };
+      document.getElementById('dbg-mag-1').onclick = () => { state.player.prof.magic = 1; renderDebugModal(); showToast('魔法熟練度を Lv.1 に設定'); };
+      document.getElementById('dbg-mag-3').onclick = () => { state.player.prof.magic = 3; renderDebugModal(); showToast('魔法熟練度を Lv.3 に設定'); };
+      document.getElementById('dbg-mag-6').onclick = () => { state.player.prof.magic = 6; renderDebugModal(); showToast('魔法熟練度を Lv.6 に設定'); };
+      document.querySelectorAll('[data-warp]').forEach(btn => btn.onclick = () => warpTo(btn.dataset.warp));
+      document.getElementById('dbg-heal').onclick = () => {
+        state.player.hp = state.player.maxHp; state.player.mp = state.player.maxMp;
+        state.player.party.forEach(m => { m.hp = m.maxHp; if (m.maxMp) m.mp = m.maxMp; });
+        updateHud(); showToast('パーティ全員のHP/MPを全回復した');
+      };
+      document.getElementById('dbg-money').onclick = () => { state.player.copper += 1000; updateHud(); showToast('お金を +1000銅 増やした'); };
+      document.getElementById('dbg-sp').onclick = () => { state.player.sp += 50; updateHud(); showToast('SPを +50 増やした'); };
+      document.getElementById('dbg-all-spells').onclick = () => {
+        state.player.spells = SPELL_DEFS.map(s => s.id);
+        showToast('すべての魔法を習得した！');
+      };
 
       document.querySelectorAll('[data-close]').forEach(btn => btn.onclick = closeAllModals);
 
@@ -3239,19 +2810,14 @@
       document.getElementById('cmd-magic').onclick = () => {
         const actor = getCurrentBattleActor();
         const sub = document.getElementById('battle-subcmds');
-        if (!actor.isHero && (!actor.spells || actor.spells.length === 0)) {
-          battleAction('skill');
-          return;
-        }
+        if (!actor.isHero && (!actor.spells || actor.spells.length === 0)) { battleAction('skill'); return; }
         if (sub.classList.contains('show')) { sub.classList.remove('show'); return; }
         sub.innerHTML = '';
         const list = actor.isHero ? state.player.spells : actor.spells;
         list.forEach(id => {
-          const sp = SPELL_DEFS.find(s => s.id === id);
-          if (!sp) return;
+          const sp = SPELL_DEFS.find(s => s.id === id); if (!sp) return;
           const b = document.createElement('button');
-          b.className = 'choice-btn';
-          b.textContent = `${sp.name} (MP${sp.mp})`;
+          b.className = 'choice-btn'; b.textContent = `${sp.name} (MP${sp.mp})`;
           b.onclick = () => battleAction('magic', sp.id);
           sub.appendChild(b);
         });
@@ -3261,13 +2827,9 @@
       document.getElementById('battleStageCanvas').onclick = (e) => {
         if (!state.battle.active || state.battle.enemies.length <= 1) return;
         const rect = e.target.getBoundingClientRect();
-        const rx = (e.clientX - rect.left) / rect.width;
-        const total = state.battle.enemies.length;
-        const idx = clamp(Math.floor(rx * total), 0, total - 1);
+        const idx = clamp(Math.floor(((e.clientX - rect.left) / rect.width) * state.battle.enemies.length), 0, state.battle.enemies.length - 1);
         if (state.battle.enemies[idx]?.hp > 0) {
-          state.battle.targetIdx = idx;
-          state.battle.engine?.setSelectedTarget(idx);
-          renderBattleBars();
+          state.battle.targetIdx = idx; state.battle.engine?.setSelectedTarget(idx); renderBattleBars();
         }
       };
     }
@@ -3289,11 +2851,11 @@
     window.addEventListener('resize', resizeCanvas);
     window.addEventListener('DOMContentLoaded', () => {
       resizeCanvas();
-      generateCustomCharacterSprites();
-      initWorld();
-      initCapitalMap();
+      applyWorldJson(buildDefaultWorldJson(), '内蔵デフォルト');
+      applyCapitalJson(buildDefaultCapitalJson(), '内蔵デフォルト', false);
       bindEvents();
       bootstrapAssets();
+      bootstrapExternalJsonData();
       loadExternalBattleModule();
       updateHud();
       mainLoop();
