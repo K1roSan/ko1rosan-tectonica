@@ -1,1 +1,198 @@
-
+{
+  "schema": "aether_master_v1",
+  "weapons": {
+    "bronze_sword": {
+      "id": "bronze_sword",
+      "name": "銅の剣",
+      "atk": 12,
+      "price": 80
+    },
+    "iron_sword": {
+      "id": "iron_sword",
+      "name": "鉄の長剣",
+      "atk": 20,
+      "price": 220
+    },
+    "silver_blade": {
+      "id": "silver_blade",
+      "name": "銀の騎士剣",
+      "atk": 32,
+      "price": 520
+    }
+  },
+  "armors": {
+    "traveler_cloth": {
+      "id": "traveler_cloth",
+      "name": "旅人の服",
+      "def": 5,
+      "outfit": "traveler",
+      "price": 60
+    },
+    "iron_mail": {
+      "id": "iron_mail",
+      "name": "鉄の鎧",
+      "def": 12,
+      "outfit": "knight",
+      "price": 200
+    },
+    "mage_robe": {
+      "id": "mage_robe",
+      "name": "魔導ローブ",
+      "def": 9,
+      "outfit": "mage",
+      "price": 240
+    }
+  },
+  "spells": [
+    {
+      "id": "fire",
+      "name": "ファイア",
+      "mp": 6,
+      "power": 24,
+      "type": "single",
+      "desc": "敵1体に炎ダメージ"
+    },
+    {
+      "id": "blizzard",
+      "name": "ブリザード",
+      "mp": 10,
+      "power": 19,
+      "type": "aoe",
+      "desc": "敵全体に氷ダメージ"
+    },
+    {
+      "id": "heal",
+      "name": "ヒール",
+      "mp": 7,
+      "power": 38,
+      "type": "heal",
+      "desc": "味方全体のHPを回復"
+    }
+  ],
+  "monsters": [
+    {
+      "id": "slime",
+      "idx": 0,
+      "name": "ブルースライム",
+      "hp": 34,
+      "atk": 10,
+      "def": 3,
+      "reward": 22,
+      "biomes": [
+        "grass",
+        "forest"
+      ]
+    },
+    {
+      "id": "goblin",
+      "idx": 1,
+      "name": "ゴブリン兵",
+      "hp": 46,
+      "atk": 14,
+      "def": 5,
+      "reward": 34,
+      "biomes": [
+        "grass",
+        "forest",
+        "dungeon"
+      ]
+    },
+    {
+      "id": "wolf",
+      "idx": 2,
+      "name": "フォレストウルフ",
+      "hp": 52,
+      "atk": 17,
+      "def": 6,
+      "reward": 40,
+      "biomes": [
+        "grass",
+        "forest"
+      ]
+    },
+    {
+      "id": "skeleton",
+      "idx": 3,
+      "name": "スケルトン",
+      "hp": 60,
+      "atk": 19,
+      "def": 8,
+      "reward": 48,
+      "biomes": [
+        "dungeon",
+        "wasteland"
+      ]
+    },
+    {
+      "id": "orc",
+      "idx": 4,
+      "name": "オークブルート",
+      "hp": 76,
+      "atk": 22,
+      "def": 9,
+      "reward": 64,
+      "biomes": [
+        "forest",
+        "mountain",
+        "dungeon"
+      ]
+    },
+    {
+      "id": "scorpion",
+      "idx": 5,
+      "name": "サンドスコーピオン",
+      "hp": 64,
+      "atk": 20,
+      "def": 10,
+      "reward": 56,
+      "biomes": [
+        "desert",
+        "wasteland"
+      ]
+    },
+    {
+      "id": "golem",
+      "idx": 6,
+      "name": "ロックゴーレム",
+      "hp": 92,
+      "atk": 25,
+      "def": 13,
+      "reward": 85,
+      "biomes": [
+        "mountain",
+        "dungeon"
+      ]
+    },
+    {
+      "id": "drake",
+      "idx": 7,
+      "name": "フレイムドレイク",
+      "hp": 110,
+      "atk": 30,
+      "def": 14,
+      "reward": 120,
+      "biomes": [
+        "volcano",
+        "snow",
+        "dungeon"
+      ]
+    }
+  ],
+  "quests": [
+    {
+      "title": "街道の魔物討伐",
+      "need": 3,
+      "reward": 150
+    },
+    {
+      "title": "古の迷宮の探索",
+      "need": 5,
+      "reward": 320
+    },
+    {
+      "title": "流転の大地の守護者",
+      "need": 8,
+      "reward": 600
+    }
+  ]
+}

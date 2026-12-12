@@ -1,0 +1,1006 @@
+{
+  "schema": "aether_local_map_v1",
+  "id": "capital",
+  "name": "王都アエテルナ",
+  "size": 64,
+  "spawn": {
+    "x": 31,
+    "y": 46
+  },
+  "map": [
+    ["wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall"],
+    ["wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall","road","road","road","road","road","road","road","road","road","wall","road","road","road","road","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","road","road","road","road","wall","road","road","road","road","road","road","road","road","road","wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall","road","road","road","road","road","road","road","road","road","wall","road","road","road","road","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","road","road","road","road","wall","road","road","road","road","road","road","road","road","road","wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall","road","road","road","road","road","road","road","road","road","wall","road","road","road","road","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","road","road","road","road","wall","road","road","road","road","road","road","road","road","road","wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall","road","road","road","road","road","road","road","road","road","wall","road","road","road","road","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","road","road","road","road","wall","road","road","road","road","road","road","road","road","road","wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall","road","road","road","road","road","road","road","road","road","wall","road","road","road","road","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","road","road","road","road","wall","road","road","road","road","road","road","road","road","road","wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall","road","road","road","road","road","road","road","road","road","road","road","road","road","road","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","road","road","road","road","road","road","road","road","road","road","road","road","road","road","wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall","road","road","road","road","road","road","road","road","road","road","road","road","road","road","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","road","road","road","road","road","road","road","road","road","road","road","road","road","road","wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall","road","road","road","road","road","road","road","road","road","wall","road","road","road","road","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","road","road","road","road","wall","road","road","road","road","road","road","road","road","road","wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall","road","road","road","road","road","road","road","road","road","wall","road","road","road","road","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","road","road","road","road","wall","road","road","road","road","road","road","road","road","road","wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall","road","road","road","road","road","road","road","road","road","wall","road","road","road","road","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","road","road","road","road","wall","road","road","road","road","road","road","road","road","road","wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall","road","road","road","road","road","road","road","road","road","wall","road","road","road","road","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","road","road","road","road","wall","road","road","road","road","road","road","road","road","road","wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall","road","road","road","road","road","road","road","road","road","wall","road","road","road","road","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","carpet","road","road","road","road","wall","road","road","road","road","road","road","road","road","road","wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","road","road","road","road","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall"],
+    ["wall","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","wall"],
+    ["wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","grass","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","grass","grass","grass","grass","grass","grass","grass","grass","road","road","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","grass","road","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","grass","grass","grass","road","grass","grass","grass","grass","grass","grass","grass","grass","road","road","road","road","grass","grass","grass","grass","grass","grass","grass","grass","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","grass","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","grass","road","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","grass","grass","grass","road","grass","grass","grass","grass","grass","grass","grass","grass","road","road","road","road","grass","grass","grass","grass","grass","grass","grass","grass","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","grass","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","grass","road","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","grass","grass","grass","road","grass","grass","grass","grass","grass","grass","grass","grass","road","road","road","road","grass","grass","grass","grass","grass","grass","grass","grass","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","grass","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","grass","road","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","grass","grass","grass","road","grass","grass","grass","grass","grass","grass","grass","grass","road","road","road","road","grass","grass","grass","grass","grass","grass","grass","grass","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","grass","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","grass","road","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","grass","grass","grass","road","grass","grass","grass","grass","grass","grass","grass","grass","road","road","road","road","grass","grass","grass","grass","grass","grass","grass","grass","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","grass","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","grass","road","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","grass","grass","grass","road","grass","grass","grass","grass","grass","grass","grass","grass","road","road","road","road","grass","grass","grass","grass","grass","grass","grass","grass","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","grass","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","grass","road","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","grass","grass","grass","road","grass","grass","grass","grass","grass","grass","grass","grass","road","road","road","road","grass","grass","grass","grass","grass","grass","grass","grass","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","grass","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","grass","road","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","grass","grass","grass","road","grass","grass","grass","grass","grass","grass","grass","grass","road","road","road","road","grass","grass","grass","grass","grass","grass","grass","grass","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","grass","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","grass","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","grass","grass","grass","grass","grass","grass","grass","grass","road","road","road","road","grass","grass","grass","grass","grass","grass","grass","grass","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","grass","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","road","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","wall","wall","wall","wall","woodFloor","woodFloor","wall","wall","wall","grass","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","wall","wall","wall","wall","woodFloor","woodFloor","wall","wall","wall","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","wall","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","wall","grass","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","plaza","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","wall","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","wall","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","wall","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","wall","grass","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","wall","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","wall","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","wall","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","wall","grass","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","wall","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","wall","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","wall","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","wall","grass","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","wall","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","wall","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","wall","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","wall","grass","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","wall","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","wall","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","wall","wall","wall","wall","wall","wall","wall","wall","wall","grass","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","wall","wall","wall","wall","wall","wall","wall","wall","wall","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","wall","wall","wall","wall","woodFloor","woodFloor","wall","wall","wall","grass","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","wall","wall","wall","wall","woodFloor","woodFloor","wall","wall","wall","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","wall","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","wall","grass","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","wall","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","wall","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","wall","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","wall","grass","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","wall","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","wall","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","wall","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","wall","grass","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","wall","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","wall","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","wall","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","wall","grass","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","wall","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","wall","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","wall","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","wall","grass","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","grass","wall","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","wall","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","wall","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","woodFloor","wall","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","wall","wall","wall","wall","wall","wall","wall","wall","wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall","wall","wall","wall","wall","wall","wall","wall","wall","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall"],
+    ["wall","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","road","road","road","road","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","grass","wall"],
+    ["wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","road","road","road","road","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall"],
+    ["wall","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","moat","wall"],
+    ["wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","exit","exit","exit","exit","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall","wall"]
+  ],
+  "objects": [
+    {
+      "type": "stoneBridgeV",
+      "x": 30,
+      "y": 62,
+      "passable": true,
+      "edgeLeft": true,
+      "edgeRight": false
+    },
+    {
+      "type": "stoneBridgeV",
+      "x": 31,
+      "y": 62,
+      "passable": true,
+      "edgeLeft": false,
+      "edgeRight": false
+    },
+    {
+      "type": "stoneBridgeV",
+      "x": 32,
+      "y": 62,
+      "passable": true,
+      "edgeLeft": false,
+      "edgeRight": false
+    },
+    {
+      "type": "stoneBridgeV",
+      "x": 33,
+      "y": 62,
+      "passable": true,
+      "edgeLeft": false,
+      "edgeRight": true
+    },
+    {
+      "type": "gateArch",
+      "x": 30,
+      "y": 61,
+      "passable": true,
+      "overlay": true
+    },
+    {
+      "type": "fountain",
+      "x": 31,
+      "y": 36,
+      "passable": false
+    },
+    {
+      "type": "torchLamp",
+      "x": 26,
+      "y": 32,
+      "passable": false
+    },
+    {
+      "type": "torchLamp",
+      "x": 37,
+      "y": 32,
+      "passable": false
+    },
+    {
+      "type": "torchLamp",
+      "x": 26,
+      "y": 42,
+      "passable": false
+    },
+    {
+      "type": "torchLamp",
+      "x": 37,
+      "y": 42,
+      "passable": false
+    },
+    {
+      "type": "torchLamp",
+      "x": 29,
+      "y": 52,
+      "passable": false
+    },
+    {
+      "type": "torchLamp",
+      "x": 34,
+      "y": 52,
+      "passable": false
+    },
+    {
+      "type": "stallRed",
+      "x": 24,
+      "y": 34,
+      "passable": false
+    },
+    {
+      "type": "stallBlue",
+      "x": 39,
+      "y": 34,
+      "passable": false
+    },
+    {
+      "type": "stallRed",
+      "x": 24,
+      "y": 40,
+      "passable": false
+    },
+    {
+      "type": "stallBlue",
+      "x": 39,
+      "y": 40,
+      "passable": false
+    },
+    {
+      "type": "wagon",
+      "x": 23,
+      "y": 45,
+      "passable": false
+    },
+    {
+      "type": "wagon",
+      "x": 40,
+      "y": 45,
+      "passable": false
+    },
+    {
+      "type": "counter",
+      "x": 6,
+      "y": 44,
+      "passable": false
+    },
+    {
+      "type": "counter",
+      "x": 7,
+      "y": 44,
+      "passable": false
+    },
+    {
+      "type": "counter",
+      "x": 8,
+      "y": 44,
+      "passable": false
+    },
+    {
+      "type": "counter",
+      "x": 9,
+      "y": 44,
+      "passable": false
+    },
+    {
+      "type": "counter",
+      "x": 10,
+      "y": 44,
+      "passable": false
+    },
+    {
+      "type": "counter",
+      "x": 11,
+      "y": 44,
+      "passable": false
+    },
+    {
+      "type": "counter",
+      "x": 12,
+      "y": 44,
+      "passable": false
+    },
+    {
+      "type": "armorStand",
+      "x": 6,
+      "y": 43,
+      "passable": false
+    },
+    {
+      "type": "swordRack",
+      "x": 12,
+      "y": 43,
+      "passable": false
+    },
+    {
+      "type": "barrel",
+      "x": 6,
+      "y": 46,
+      "passable": false
+    },
+    {
+      "type": "counter",
+      "x": 6,
+      "y": 54,
+      "passable": false
+    },
+    {
+      "type": "counter",
+      "x": 7,
+      "y": 54,
+      "passable": false
+    },
+    {
+      "type": "counter",
+      "x": 8,
+      "y": 54,
+      "passable": false
+    },
+    {
+      "type": "counter",
+      "x": 9,
+      "y": 54,
+      "passable": false
+    },
+    {
+      "type": "counter",
+      "x": 10,
+      "y": 54,
+      "passable": false
+    },
+    {
+      "type": "counter",
+      "x": 11,
+      "y": 54,
+      "passable": false
+    },
+    {
+      "type": "barrel",
+      "x": 6,
+      "y": 56,
+      "passable": false
+    },
+    {
+      "type": "barrel",
+      "x": 7,
+      "y": 56,
+      "passable": false
+    },
+    {
+      "type": "barrel",
+      "x": 12,
+      "y": 56,
+      "passable": false
+    },
+    {
+      "type": "counter",
+      "x": 51,
+      "y": 44,
+      "passable": false
+    },
+    {
+      "type": "counter",
+      "x": 52,
+      "y": 44,
+      "passable": false
+    },
+    {
+      "type": "counter",
+      "x": 53,
+      "y": 44,
+      "passable": false
+    },
+    {
+      "type": "counter",
+      "x": 54,
+      "y": 44,
+      "passable": false
+    },
+    {
+      "type": "counter",
+      "x": 55,
+      "y": 44,
+      "passable": false
+    },
+    {
+      "type": "counter",
+      "x": 56,
+      "y": 44,
+      "passable": false
+    },
+    {
+      "type": "counter",
+      "x": 57,
+      "y": 44,
+      "passable": false
+    },
+    {
+      "type": "bookshelf",
+      "x": 51,
+      "y": 42,
+      "passable": false
+    },
+    {
+      "type": "bookshelf",
+      "x": 52,
+      "y": 42,
+      "passable": false
+    },
+    {
+      "type": "bookshelf",
+      "x": 57,
+      "y": 42,
+      "passable": false
+    },
+    {
+      "type": "chest",
+      "x": 57,
+      "y": 46,
+      "passable": false,
+      "chestId": "cap_mag_1",
+      "rewardType": "potion",
+      "amount": 2
+    },
+    {
+      "type": "counter",
+      "x": 51,
+      "y": 53,
+      "passable": false
+    },
+    {
+      "type": "counter",
+      "x": 52,
+      "y": 53,
+      "passable": false
+    },
+    {
+      "type": "counter",
+      "x": 53,
+      "y": 53,
+      "passable": false
+    },
+    {
+      "type": "counter",
+      "x": 54,
+      "y": 53,
+      "passable": false
+    },
+    {
+      "type": "counter",
+      "x": 55,
+      "y": 53,
+      "passable": false
+    },
+    {
+      "type": "counter",
+      "x": 56,
+      "y": 53,
+      "passable": false
+    },
+    {
+      "type": "bedBlue",
+      "x": 57,
+      "y": 54,
+      "passable": false
+    },
+    {
+      "type": "bedRed",
+      "x": 57,
+      "y": 55,
+      "passable": false
+    },
+    {
+      "type": "bedBlue",
+      "x": 57,
+      "y": 56,
+      "passable": false
+    },
+    {
+      "type": "fountain",
+      "x": 12,
+      "y": 25,
+      "passable": false
+    },
+    {
+      "type": "torchLamp",
+      "x": 7,
+      "y": 23,
+      "passable": false
+    },
+    {
+      "type": "torchLamp",
+      "x": 20,
+      "y": 23,
+      "passable": false
+    },
+    {
+      "type": "torchLamp",
+      "x": 7,
+      "y": 30,
+      "passable": false
+    },
+    {
+      "type": "torchLamp",
+      "x": 20,
+      "y": 30,
+      "passable": false
+    },
+    {
+      "type": "chest",
+      "x": 8,
+      "y": 24,
+      "passable": false,
+      "chestId": "cap_elf_1",
+      "rewardType": "potion",
+      "amount": 2
+    },
+    {
+      "type": "armorStand",
+      "x": 43,
+      "y": 24,
+      "passable": false
+    },
+    {
+      "type": "swordRack",
+      "x": 45,
+      "y": 24,
+      "passable": false
+    },
+    {
+      "type": "barrel",
+      "x": 55,
+      "y": 24,
+      "passable": false
+    },
+    {
+      "type": "barrel",
+      "x": 56,
+      "y": 24,
+      "passable": false
+    },
+    {
+      "type": "stallBlue",
+      "x": 52,
+      "y": 30,
+      "passable": false
+    },
+    {
+      "type": "torchLamp",
+      "x": 42,
+      "y": 23,
+      "passable": false
+    },
+    {
+      "type": "torchLamp",
+      "x": 57,
+      "y": 23,
+      "passable": false
+    },
+    {
+      "type": "chest",
+      "x": 56,
+      "y": 29,
+      "passable": false,
+      "chestId": "cap_beast_1",
+      "rewardType": "copper",
+      "amount": 180
+    },
+    {
+      "type": "stoneBridgeV",
+      "x": 30,
+      "y": 17,
+      "passable": true,
+      "edgeLeft": true,
+      "edgeRight": false
+    },
+    {
+      "type": "stoneBridgeV",
+      "x": 31,
+      "y": 17,
+      "passable": true,
+      "edgeLeft": false,
+      "edgeRight": false
+    },
+    {
+      "type": "stoneBridgeV",
+      "x": 32,
+      "y": 17,
+      "passable": true,
+      "edgeLeft": false,
+      "edgeRight": false
+    },
+    {
+      "type": "stoneBridgeV",
+      "x": 33,
+      "y": 17,
+      "passable": true,
+      "edgeLeft": false,
+      "edgeRight": true
+    },
+    {
+      "type": "torchLamp",
+      "x": 24,
+      "y": 5,
+      "passable": false
+    },
+    {
+      "type": "torchLamp",
+      "x": 39,
+      "y": 5,
+      "passable": false
+    },
+    {
+      "type": "torchLamp",
+      "x": 24,
+      "y": 10,
+      "passable": false
+    },
+    {
+      "type": "torchLamp",
+      "x": 39,
+      "y": 10,
+      "passable": false
+    },
+    {
+      "type": "torchLamp",
+      "x": 24,
+      "y": 14,
+      "passable": false
+    },
+    {
+      "type": "torchLamp",
+      "x": 39,
+      "y": 14,
+      "passable": false
+    },
+    {
+      "type": "chest",
+      "x": 13,
+      "y": 6,
+      "passable": false,
+      "chestId": "cap_king_1",
+      "rewardType": "copper",
+      "amount": 250
+    },
+    {
+      "type": "chest",
+      "x": 13,
+      "y": 12,
+      "passable": false,
+      "chestId": "cap_king_2",
+      "rewardType": "ore",
+      "amount": 2
+    },
+    {
+      "type": "bookshelf",
+      "x": 45,
+      "y": 5,
+      "passable": false
+    },
+    {
+      "type": "bookshelf",
+      "x": 46,
+      "y": 5,
+      "passable": false
+    },
+    {
+      "type": "bedRed",
+      "x": 51,
+      "y": 6,
+      "passable": false
+    },
+    {
+      "type": "torchLamp",
+      "x": 45,
+      "y": 13,
+      "passable": false
+    }
+  ],
+  "npcs": [
+    {
+      "id": "king",
+      "name": "アエテルナ国王",
+      "outfit": "king",
+      "x": 31,
+      "y": 6,
+      "dir": "down",
+      "wander": false,
+      "actionType": "king_heal",
+      "dialog": "おお、よくぞ参った若き冒険者よ！\nこの「流転の大地」には各地に古の迷宮が口を開けておる。\n各族の者たちと手を取り合い、大地の異変を鎮めるのじゃ。\nそなたらに王家の加護を授けようぞ！（パーティ全員のHP・MPが全回復した！）"
+    },
+    {
+      "id": "princess",
+      "name": "王女セレスティア",
+      "outfit": "princess",
+      "x": 33,
+      "y": 6,
+      "dir": "down",
+      "wander": false,
+      "actionType": "talk",
+      "dialog": "まあ、旅の方ですね。ようこそ王都アエテルナへお越しくださいました。\n外の世界は魔物も多いと聞いておりますわ。\nどうかご無理はなさらず……わたくしも、あなたの無事を星々にお祈りしておりますね。"
+    },
+    {
+      "id": "guard_l",
+      "name": "近衛兵",
+      "outfit": "knight",
+      "x": 28,
+      "y": 9,
+      "dir": "down",
+      "wander": false,
+      "actionType": "talk",
+      "dialog": "西翼の宝物庫には冒険者への支援物資がある。通路から入って役立てるがよい！"
+    },
+    {
+      "id": "guard_r",
+      "name": "近衛兵",
+      "outfit": "knight",
+      "x": 35,
+      "y": 9,
+      "dir": "down",
+      "wander": false,
+      "actionType": "talk",
+      "dialog": "この王都にはエルフ・ドワーフ・獣人の各族が集まっておる。北西の庭園や北東の訓練場も訪ねてみるとよいぞ。"
+    },
+    {
+      "id": "blacksmith",
+      "name": "鍛冶師ボルグ（ドワーフ）",
+      "speaker": "鍛冶師ボルグ",
+      "outfit": "dwarf_m",
+      "x": 9,
+      "y": 43,
+      "dir": "down",
+      "wander": false,
+      "actionType": "shop",
+      "dialog": "ガハハ！よく来たな兄ちゃん！いい鉄の匂いがするだろ？\n俺の打った一級品の武具、どれを持っていくんだい！",
+      "shopItems": [
+        {
+          "kind": "weapon",
+          "id": "iron_sword"
+        },
+        {
+          "kind": "weapon",
+          "id": "silver_blade"
+        },
+        {
+          "kind": "armor",
+          "id": "iron_mail"
+        }
+      ]
+    },
+    {
+      "id": "dwarf_f_hilda",
+      "name": "酒場のヒルダ（ドワーフ）",
+      "speaker": "酒場のヒルダ",
+      "outfit": "dwarf_f",
+      "x": 11,
+      "y": 52,
+      "dir": "down",
+      "wander": true,
+      "actionType": "talk",
+      "dialog": "おや、あんた顔色がちょっと冴えないねぇ！ちゃんと飯は食ってるかい？\n迷宮に潜るなら、あたしの特製エールと鍛冶街の防具でしっかり腹ごしらえしてから行きなよ！"
+    },
+    {
+      "id": "guild",
+      "name": "ギルド受付",
+      "outfit": "human_m",
+      "x": 9,
+      "y": 55,
+      "dir": "up",
+      "wander": false,
+      "actionType": "guild"
+    },
+    {
+      "id": "ally_gain",
+      "name": "剣士ガイン（人間）",
+      "speaker": "剣士ガイン",
+      "outfit": "knight",
+      "x": 11,
+      "y": 51,
+      "dir": "down",
+      "wander": false,
+      "actionType": "recruit",
+      "dialog": "おい、あんた流転の大地へ挑むんだろう？\n一人じゃ無茶だぜ。腕利きが必要なら俺の剣を貸してやるよ！",
+      "recruit": {
+        "id": "gain",
+        "name": "剣士ガイン",
+        "role": "warrior",
+        "isMonster": false,
+        "hp": 115,
+        "maxHp": 115,
+        "mp": 20,
+        "maxMp": 20,
+        "atk": 20,
+        "def": 10,
+        "skill": {
+          "name": "渾身斬り",
+          "mp": 6,
+          "mult": 1.7
+        }
+      }
+    },
+    {
+      "id": "inn",
+      "name": "宿屋の女将（人間）",
+      "speaker": "宿屋の女将",
+      "outfit": "human_f",
+      "x": 54,
+      "y": 54,
+      "dir": "up",
+      "wander": false,
+      "actionType": "inn",
+      "cost": 30,
+      "dialog": "あら、お疲れさま！うちのふかふかベッドでゆっくり休んでいかない？一泊 銅30 だよ。"
+    },
+    {
+      "id": "town_girl",
+      "name": "街娘ミーナ（人間）",
+      "speaker": "街娘ミーナ",
+      "outfit": "human_f",
+      "x": 35,
+      "y": 41,
+      "dir": "left",
+      "wander": true,
+      "actionType": "talk",
+      "dialog": "こんにちは！王都の大通りがすごく賑やかになったでしょう？\n北西の聖樹庭園に行くと、エルフの人たちが綺麗な歌をうたっているのが聞こえるのよ♪"
+    },
+    {
+      "id": "mage_shop",
+      "name": "魔導書店員",
+      "outfit": "mage",
+      "x": 54,
+      "y": 43,
+      "dir": "down",
+      "wander": false,
+      "actionType": "shop",
+      "dialog": "秘伝の魔導書と回復薬を取り揃えています。魔法の熟練度が上がると、魔方陣もより壮大になりますよ。",
+      "shopItems": [
+        {
+          "kind": "spell",
+          "id": "blizzard",
+          "price": 180
+        },
+        {
+          "kind": "armor",
+          "id": "mage_robe"
+        },
+        {
+          "kind": "potion",
+          "price": 40
+        }
+      ]
+    },
+    {
+      "id": "ally_lydia",
+      "name": "魔導士リディア（人間）",
+      "speaker": "魔導士リディア",
+      "outfit": "mage",
+      "x": 35,
+      "y": 35,
+      "dir": "left",
+      "wander": true,
+      "actionType": "recruit",
+      "dialog": "ねえ、迷宮の調査に私も連れて行ってくれない？\n回復も攻撃魔法も得意だから、きっと役に立てるわ！",
+      "recruit": {
+        "id": "lydia",
+        "name": "魔導士リディア",
+        "role": "mage",
+        "isMonster": false,
+        "hp": 85,
+        "maxHp": 85,
+        "mp": 45,
+        "maxMp": 45,
+        "atk": 16,
+        "def": 7,
+        "spells": [
+          "fire",
+          "blizzard",
+          "heal"
+        ]
+      }
+    },
+    {
+      "id": "elf_m_silvas",
+      "name": "森の賢者シルヴァス（エルフ）",
+      "speaker": "シルヴァス",
+      "outfit": "elf_m",
+      "x": 10,
+      "y": 27,
+      "dir": "right",
+      "wander": true,
+      "actionType": "recruit",
+      "declineLabel": "森の話を聞くだけ",
+      "dialog": "……ふむ。人の子よ、大地のエーテルが深く揺らいでいるのを感じるか？\n三百年の時を経ても、これほどのうねりは稀有なものだ。\n良ければ私の弓と精霊魔法で、君の旅を見届けよう。",
+      "recruit": {
+        "id": "silvas",
+        "name": "賢者シルヴァス",
+        "role": "mage",
+        "isMonster": false,
+        "hp": 92,
+        "maxHp": 92,
+        "mp": 52,
+        "maxMp": 52,
+        "atk": 18,
+        "def": 8,
+        "spells": [
+          "blizzard",
+          "heal"
+        ]
+      }
+    },
+    {
+      "id": "elf_f_eliana",
+      "name": "巫女エリアーナ（エルフ）",
+      "speaker": "巫女エリアーナ",
+      "outfit": "elf_f",
+      "x": 16,
+      "y": 26,
+      "dir": "left",
+      "wander": true,
+      "actionType": "talk",
+      "dialog": "星々の導きが、あなたに穏やかに降り注ぎますように……。\n古の迷宮の奥では、大地に縛られた精霊たちが静かに嘆いているの。\nどうか澄んだ心で、この世界を歩んでくださいね。"
+    },
+    {
+      "id": "elf_f_luna",
+      "name": "星詠みリュナ（エルフ）",
+      "speaker": "星詠みリュナ",
+      "outfit": "elf_f_silver",
+      "x": 15,
+      "y": 29,
+      "dir": "right",
+      "wander": true,
+      "actionType": "talk",
+      "dialog": "魔法の熟練度を高めれば、古代ルーンの魔方陣が二重・三重に目覚めるはずよ。"
+    },
+    {
+      "id": "beast_m_garou",
+      "name": "狼狩人ガロウ（獣人）",
+      "speaker": "狼狩人ガロウ",
+      "outfit": "beast_m",
+      "x": 47,
+      "y": 27,
+      "dir": "down",
+      "wander": true,
+      "actionType": "recruit",
+      "declineLabel": "また今度だ",
+      "dialog": "グルル……おい、あんた中々いい匂い……いや、強い気配を纏ってるじゃねぇか。\n俺の鼻はごまかせねぇ。でかい獲物を狩りに行くなら、俺にも噛ませろよ！",
+      "recruit": {
+        "id": "garou",
+        "name": "狼狩人ガロウ",
+        "role": "warrior",
+        "isMonster": false,
+        "hp": 122,
+        "maxHp": 122,
+        "mp": 24,
+        "maxMp": 24,
+        "atk": 24,
+        "def": 9,
+        "skill": {
+          "name": "烈風爪",
+          "mp": 6,
+          "mult": 1.8
+        }
+      }
+    },
+    {
+      "id": "beast_f_myao",
+      "name": "斥候ミャオ（猫獣人）",
+      "speaker": "斥候ミャオ",
+      "outfit": "beast_f",
+      "x": 52,
+      "y": 26,
+      "dir": "left",
+      "wander": true,
+      "actionType": "talk",
+      "dialog": "にゃはっ！こんにゃ広い王都、走り回るだけでワクワクするにゃ！\nそうそう、戦闘中に「スカウト」を使うと弱った魔物と友達になれるらしいにゃん！\nあたしも強い従魔を連れて歩いてみたいにゃ〜！"
+    },
+    {
+      "id": "beast_f_mike",
+      "name": "薬草使いミケ（猫獣人）",
+      "speaker": "薬草使いミケ",
+      "outfit": "beast_f",
+      "x": 45,
+      "y": 29,
+      "dir": "right",
+      "wander": true,
+      "actionType": "talk",
+      "dialog": "にゃん♪ 薬草の香りは落ち着くにゃ〜。\n迷宮へ行くなら、回復手段をしっかり準備してから出発するにゃよ！"
+    },
+    {
+      "id": "beast_m_volf",
+      "name": "闘士ヴォルフ（狼獣人）",
+      "speaker": "闘士ヴォルフ",
+      "outfit": "beast_m",
+      "x": 49,
+      "y": 24,
+      "dir": "down",
+      "wander": false,
+      "actionType": "recruit",
+      "declineLabel": "今はいい",
+      "dialog": "オオッ！俺の鍛え上げた牙と爪、この大地でも負ける気はしねぇ！\n腕試しといこうぜ、相棒になるならいつでも声をかけな！",
+      "recruit": {
+        "id": "volf",
+        "name": "闘士ヴォルフ",
+        "role": "warrior",
+        "isMonster": false,
+        "hp": 130,
+        "maxHp": 130,
+        "mp": 20,
+        "maxMp": 20,
+        "atk": 25,
+        "def": 11,
+        "skill": {
+          "name": "猛狼連撃",
+          "mp": 6,
+          "mult": 1.85
+        }
+      }
+    },
+    {
+      "id": "beast_f_tama",
+      "name": "旅商人タマ（猫獣人）",
+      "speaker": "旅商人タマ",
+      "outfit": "beast_f",
+      "x": 54,
+      "y": 30,
+      "dir": "left",
+      "wander": true,
+      "actionType": "talk",
+      "dialog": "にゃふふ♪ 珍しい品や情報は、大地のあちこちに転がっているものにゃ。\n強敵に出会ったら、無茶をせず「にげる」や「ぼうぎょ」も使いこなすのが生き残るコツにゃよ〜。"
+    },
+    {
+      "id": "scholar",
+      "name": "地質学者",
+      "outfit": "human_m",
+      "x": 28,
+      "y": 38,
+      "dir": "right",
+      "wander": true,
+      "actionType": "talk",
+      "dialog": "「魔法の地図 [Tab]」を開くと、大陸の地形や迷宮の場所が一目でわかるよ。"
+    },
+    {
+      "id": "patrol",
+      "name": "巡回兵",
+      "outfit": "knight",
+      "x": 32,
+      "y": 48,
+      "dir": "down",
+      "wander": true,
+      "actionType": "talk",
+      "dialog": "南の大門をくぐると「流転の大地」だ。街の仲間を誘ってから出発すると心強いぞ！"
+    }
+  ]
+}
