@@ -6,6 +6,7 @@
 // =========================================================================
 (function (global) {
   const EFFECT_GITHUB_BASE = 'https://raw.githubusercontent.com/K1roSan/ko1rosan-tectonica/main/assets/effects/';
+  const BG_GITHUB_BASE = 'https://raw.githubusercontent.com/K1roSan/ko1rosan-tectonica/main/assets/backgrounds/';
   const SPELL_GIF_FILES = {
     fire: 'magic_fire.gif',
     blizzard: 'magic_blizzard.gif',
@@ -24,6 +25,7 @@
       this.clock = 0;
       this.biome = 'grass';
       this.groundTex = null;
+      this.bgCache = {};
       this.enemies = [];
       this.selectedTarget = 0;
 
@@ -77,8 +79,30 @@
       this.magicCircles = [];
       this.spellBursts = [];
       this.clearFxTimersAndGifs();
+      this.preloadBiomeBg(this.biome);
 
       if (!this.rafId) this.loop();
+    }
+
+    preloadBiomeBg(biome) {
+      if (this.bgCache[biome] !== undefined) return;
+      this.bgCache[biome] = null;
+      const candidates = [
+        `./assets/backgrounds/bg_${biome}.jpg`,
+        `./assets/backgrounds/bg_${biome}.png`,
+        `${BG_GITHUB_BASE}bg_${biome}.jpg`,
+        `${BG_GITHUB_BASE}bg_${biome}.png`
+      ];
+      let idx = 0;
+      const tryNext = () => {
+        if (idx >= candidates.length) return;
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => { this.bgCache[biome] = img; };
+        img.onerror = tryNext;
+        img.src = candidates[idx++];
+      };
+      tryNext();
     }
 
     setSelectedTarget(idx) {
@@ -325,35 +349,240 @@
     }
 
     drawBackdrop(g, w, h) {
-      const horizon = Math.floor(h * 0.54);
+      // カスタム背景画像が配置されていれば最優先で描画
+      const customBg = this.bgCache[this.biome];
+      if (customBg) {
+        const scale = Math.max(w / customBg.width, h / customBg.height);
+        const dw = customBg.width * scale;
+        const dh = customBg.height * scale;
+        g.drawImage(customBg, (w - dw) / 2, (h - dh) / 2, dw, dh);
+        const vig = g.createRadialGradient(w * 0.5, h * 0.5, w * 0.25, w * 0.5, h * 0.5, w * 0.68);
+        vig.addColorStop(0, 'rgba(0,0,0,0)');
+        vig.addColorStop(1, 'rgba(2,6,23,0.45)');
+        g.fillStyle = vig;
+        g.fillRect(0, 0, w, h);
+        return;
+      }
+
+      const horizon = Math.floor(h * 0.52);
       const themes = {
-        grass:    { skyTop: '#1e3a8a', skyBot: '#60a5fa', mtFar: '#334155', mtNear: '#166534', gndTop: '#4d7c0f', gndBot: '#14532d' },
-        forest:   { skyTop: '#064e3b', skyBot: '#10b981', mtFar: '#065f46', mtNear: '#022c22', gndTop: '#15803d', gndBot: '#052e16' },
-        desert:   { skyTop: '#92400e', skyBot: '#fcd34d', mtFar: '#b45309', mtNear: '#92400e', gndTop: '#d97706', gndBot: '#78350f' },
-        mountain: { skyTop: '#1e293b', skyBot: '#64748b', mtFar: '#334155', mtNear: '#0f172a', gndTop: '#475569', gndBot: '#1e293b' },
-        snow:     { skyTop: '#334155', skyBot: '#cbd5e1', mtFar: '#64748b', mtNear: '#475569', gndTop: '#e2e8f0', gndBot: '#94a3b8' },
-        volcano:  { skyTop: '#450a0a', skyBot: '#b91c1c', mtFar: '#7f1d1d', mtNear: '#450a0a', gndTop: '#292524', gndBot: '#0c0a09' },
-        dungeon:  { skyTop: '#020617', skyBot: '#1e293b', mtFar: '#0f172a', mtNear: '#1e293b', gndTop: '#334155', gndBot: '#0f172a' }
+        grass:    { skyTop: '#0f2557', skyMid: '#2563eb', skyBot: '#93c5fd', sun: '#fef08a', mtFar: '#475569', mtNear: '#1e4620', hill: '#166534', gndTop: '#4d7c0f', gndBot: '#14532d', fog: 'rgba(186,230,253,0.48)', mote: '#fef9c3' },
+        flowers:  { skyTop: '#1d4ed8', skyMid: '#60a5fa', skyBot: '#dbeafe', sun: '#fef08a', mtFar: '#64748b', mtNear: '#15803d', hill: '#22c55e', gndTop: '#65a30d', gndBot: '#166534', fog: 'rgba(219,234,254,0.52)', mote: '#fbcfe8' },
+        forest:   { skyTop: '#022c22', skyMid: '#065f46', skyBot: '#34d399', sun: '#a7f3d0', mtFar: '#064e3b', mtNear: '#022c22', hill: '#052e16', gndTop: '#15803d', gndBot: '#052e16', fog: 'rgba(52,211,153,0.34)', mote: '#bbf7d0' },
+        desert:   { skyTop: '#7c2d12', skyMid: '#d97706', skyBot: '#fde68a', sun: '#fffbeb', mtFar: '#9a3412', mtNear: '#b45309', hill: '#d97706', gndTop: '#f59e0b', gndBot: '#92400e', fog: 'rgba(253,230,138,0.46)', mote: '#fef3c7' },
+        wasteland:{ skyTop: '#1c1917', skyMid: '#57534e', skyBot: '#a8a29e', sun: '#fdba74', mtFar: '#44403c', mtNear: '#292524', hill: '#57534e', gndTop: '#78716c', gndBot: '#292524', fog: 'rgba(168,162,158,0.42)', mote: '#d6d3d1' },
+        mountain: { skyTop: '#0f172a', skyMid: '#334155', skyBot: '#94a3b8', sun: '#e2e8f0', mtFar: '#334155', mtNear: '#1e293b', hill: '#475569', gndTop: '#64748b', gndBot: '#1e293b', fog: 'rgba(203,213,225,0.42)', mote: '#e2e8f0' },
+        snow:     { skyTop: '#1e293b', skyMid: '#64748b', skyBot: '#e2e8f0', sun: '#ffffff', mtFar: '#94a3b8', mtNear: '#64748b', hill: '#cbd5e1', gndTop: '#f1f5f9', gndBot: '#94a3b8', fog: 'rgba(241,245,249,0.58)', mote: '#ffffff' },
+        volcano:  { skyTop: '#1c0404', skyMid: '#7f1d1d', skyBot: '#ef4444', sun: '#fb923c', mtFar: '#450a0a', mtNear: '#290606', hill: '#1c1917', gndTop: '#44403c', gndBot: '#0c0a09', fog: 'rgba(239,68,68,0.36)', mote: '#fb923c' },
+        dungeon:  { skyTop: '#020617', skyMid: '#0f172a', skyBot: '#1e293b', sun: '#f97316', mtFar: '#0f172a', mtNear: '#1e293b', hill: '#0f172a', gndTop: '#334155', gndBot: '#0f172a', fog: 'rgba(15,23,42,0.65)', mote: '#fdba74' }
       };
       const th = themes[this.biome] || themes.grass;
 
+      // 1. 空の3段階グラデーション
       const skyGrad = g.createLinearGradient(0, 0, 0, horizon);
       skyGrad.addColorStop(0, th.skyTop);
+      skyGrad.addColorStop(0.58, th.skyMid);
       skyGrad.addColorStop(1, th.skyBot);
       g.fillStyle = skyGrad;
       g.fillRect(0, 0, w, horizon);
 
       if (this.biome === 'dungeon') {
-        for (let i = 0; i < 6; i++) {
-          const px = i * 105 + 15;
-          g.fillStyle = '#0f172a';
-          g.fillRect(px, 0, 24, horizon);
-          const flicker = Math.sin(this.clock * 8 + i) * 1.5;
+        // 地下迷宮：奥行きのある石造りアーチ回廊と揺らめく壁松明
+        g.fillStyle = '#0b1120';
+        for (let y = 0; y < horizon; y += 14) {
+          g.fillRect(0, y, w, 1);
+        }
+        const archCount = 5;
+        const archW = w / archCount;
+        for (let i = 0; i < archCount; i++) {
+          const ax = i * archW;
+          // 暗い奥の窪みアーチ
+          g.fillStyle = '#020617';
+          g.beginPath();
+          g.arc(ax + archW * 0.5, horizon * 0.55, archW * 0.28, Math.PI, 0);
+          g.lineTo(ax + archW * 0.78, horizon);
+          g.lineTo(ax + archW * 0.22, horizon);
+          g.closePath();
+          g.fill();
+
+          // 左右の石柱
+          g.fillStyle = '#1e293b';
+          g.fillRect(ax + 4, 0, 18, horizon);
+          g.fillStyle = '#334155';
+          g.fillRect(ax + 6, 0, 5, horizon);
+
+          // 壁松明の暖かい光輪と炎
+          const tx = ax + 13;
+          const ty = horizon * 0.46;
+          const fl = Math.sin(this.clock * 7 + i * 2.1) * 2;
+          const glow = g.createRadialGradient(tx, ty, 2, tx, ty, 34 + fl);
+          glow.addColorStop(0, 'rgba(251, 146, 60, 0.55)');
+          glow.addColorStop(0.5, 'rgba(234, 88, 12, 0.18)');
+          glow.addColorStop(1, 'rgba(234, 88, 12, 0)');
+          g.fillStyle = glow;
+          g.beginPath();
+          g.arc(tx, ty, 34 + fl, 0, Math.PI * 2);
+          g.fill();
+
           g.fillStyle = '#f97316';
           g.beginPath();
-          g.arc(px + 12, horizon * 0.48, 4.5 + flicker * 0.3, 0, Math.PI * 2);
+          g.arc(tx, ty, 3.8 + fl * 0.25, 0, Math.PI * 2);
+          g.fill();
+          g.fillStyle = '#fef08a';
+          g.beginPath();
+          g.arc(tx, ty - 1, 1.8, 0, Math.PI * 2);
           g.fill();
         }
+      } else {
+        // 太陽／月の光輪
+        const sunX = w * 0.76;
+        const sunY = horizon * 0.34;
+        const sunHalo = g.createRadialGradient(sunX, sunY, 4, sunX, sunY, 54);
+        sunHalo.addColorStop(0, th.sun);
+        sunHalo.addColorStop(0.3, 'rgba(255,255,255,0.28)');
+        sunHalo.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = sunHalo;
+        g.beginPath();
+        g.arc(sunX, sunY, 54, 0, Math.PI * 2);
+        g.fill();
+
+        // ゆっくり流れる雲
+        g.fillStyle = this.biome === 'volcano' ? 'rgba(127, 29, 29, 0.45)' : 'rgba(255, 255, 255, 0.22)';
+        for (let i = 0; i < 4; i++) {
+          const cx = ((i * 175 + this.clock * (3 + i * 0.6)) % (w + 140)) - 70;
+          const cy = 14 + (i % 2) * 16;
+          g.beginPath();
+          g.ellipse(cx, cy, 38 + (i % 3) * 10, 8, 0, 0, Math.PI * 2);
+          g.ellipse(cx + 20, cy - 4, 24, 7, 0, 0, Math.PI * 2);
+          g.fill();
+        }
+
+        // 遠景の山脈（ギザギザ稜線）
+        g.fillStyle = th.mtFar;
+        g.beginPath();
+        g.moveTo(0, horizon);
+        for (let x = 0; x <= w + 28; x += 28) {
+          const peak = 24 + Math.sin(x * 0.018 + 0.6) * 15 + Math.cos(x * 0.052) * 9;
+          g.lineTo(x, horizon - peak);
+        }
+        g.lineTo(w, horizon);
+        g.closePath();
+        g.fill();
+
+        // 中景の丘・樹林帯シルエット
+        g.fillStyle = th.mtNear;
+        g.beginPath();
+        g.moveTo(0, horizon);
+        for (let x = 0; x <= w + 18; x += 18) {
+          const ridge = this.biome === 'desert'
+            ? 10 + Math.sin(x * 0.024) * 7
+            : 12 + Math.cos(x * 0.045) * 6 + ((x % 36 === 0) ? 4 : 0);
+          g.lineTo(x, horizon - ridge);
+        }
+        g.lineTo(w, horizon);
+        g.closePath();
+        g.fill();
+
+        // 森・草原の木立シルエットまたは木漏れ日
+        if (this.biome === 'forest' || this.biome === 'grass' || this.biome === 'flowers') {
+          g.fillStyle = th.hill;
+          const step = this.biome === 'forest' ? 16 : 34;
+          for (let x = 6; x < w; x += step) {
+            const thH = this.biome === 'forest' ? (16 + (x * 7) % 14) : (9 + (x * 5) % 9);
+            g.beginPath();
+            g.moveTo(x, horizon - thH);
+            g.lineTo(x - 8, horizon + 1);
+            g.lineTo(x + 8, horizon + 1);
+            g.closePath();
+            g.fill();
+          }
+          if (this.biome === 'forest') {
+            // 斜めの木漏れ日シャフト
+            g.save();
+            g.fillStyle = 'rgba(167, 243, 208, 0.08)';
+            for (let i = 0; i < 3; i++) {
+              const bx = 90 + i * 185;
+              g.beginPath();
+              g.moveTo(bx, 0);
+              g.lineTo(bx + 36, 0);
+              g.lineTo(bx - 30, h);
+              g.lineTo(bx - 76, h);
+              g.closePath();
+              g.fill();
+            }
+            g.restore();
+          }
+        }
+      }
+
+      // 2. 地面ベースグラデーション
+      const gndGrad = g.createLinearGradient(0, horizon, 0, h);
+      gndGrad.addColorStop(0, th.gndTop);
+      gndGrad.addColorStop(1, th.gndBot);
+      g.fillStyle = gndGrad;
+      g.fillRect(0, horizon, w, h - horizon);
+
+      // 3. 32bit地形タイルを遠近パース（モード7風）で地面へ投影
+      if (this.groundTex) {
+        g.save();
+        const gndH = h - horizon;
+        const strips = 14;
+        for (let s = 0; s < strips; s++) {
+          const t0 = s / strips;
+          const t1 = (s + 1) / strips;
+          const sy = horizon + Math.floor(t0 * t0 * gndH);
+          const syNext = horizon + Math.ceil(t1 * t1 * gndH);
+          const sh = Math.max(1, syNext - sy);
+          const depth = 0.35 + t1 * 1.45;
+          const tileW = Math.max(18, Math.floor(42 * depth));
+          const offsetX = -Math.floor(((w * 0.5) % tileW));
+          g.globalAlpha = 0.24 + t1 * 0.36;
+          for (let x = offsetX; x < w + tileW; x += tileW) {
+            g.drawImage(this.groundTex, x, sy, tileW + 1, sh + 1);
+          }
+        }
+        g.restore();
+      } else {
+        // テクスチャ未読込時でも奥行きラインを入れて立体感を出す
+        g.save();
+        g.strokeStyle = 'rgba(255,255,255,0.08)';
+        for (let i = 1; i <= 5; i++) {
+          const y = horizon + Math.pow(i / 5, 1.8) * (h - horizon);
+          g.beginPath();
+          g.moveTo(0, y);
+          g.lineTo(w, y);
+          g.stroke();
+        }
+        g.restore();
+      }
+
+      // 4. 地平線の霧ブレンド（空と地面の境界を自然になじませる）
+      const fogGrad = g.createLinearGradient(0, horizon - 14, 0, horizon + 20);
+      fogGrad.addColorStop(0, 'rgba(0,0,0,0)');
+      fogGrad.addColorStop(0.45, th.fog);
+      fogGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = fogGrad;
+      g.fillRect(0, horizon - 14, w, 34);
+
+      // 5. 空気中の光粒・ホタル・雪・火の粉
+      g.save();
+      g.fillStyle = th.mote;
+      for (let i = 0; i < 12; i++) {
+        const mx = (i * 53 + Math.sin(this.clock * 0.8 + i) * 24 + w) % w;
+        const speedY = this.biome === 'volcano' ? -14 : (this.biome === 'snow' ? 16 : -5);
+        const my = ((i * 29 + this.clock * speedY) % h + h) % h;
+        g.globalAlpha = 0.25 + 0.35 * Math.abs(Math.sin(this.clock * 1.5 + i));
+        g.fillRect(mx, my, 2, 2);
+      }
+      g.restore();
+
+      // 6. 四隅のソフトビネット（画面に締まりを出す）
+      const vig = g.createRadialGradient(w * 0.5, h * 0.52, w * 0.28, w * 0.5, h * 0.52, w * 0.65);
+      vig.addColorStop(0, 'rgba(0,0,0,0)');
+      vig.addColorStop(1, 'rgba(2,6,23,0.48)');
+      g.fillStyle = vig;
+      g.fillRect(0, 0, w, h);
+    }
       } else {
         g.fillStyle = th.mtFar;
         g.beginPath();
