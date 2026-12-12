@@ -190,6 +190,16 @@
       const ex = this.getEnemyScreenX(targetIdx, this.enemies.length, w);
       const en = this.enemies[targetIdx];
       if (en) {
+        en.flash = 16;
+        en.offY = -10;
+        en.scale = 0.9;
+      }
+      this.shakeTime = 10;
+      this.shakePower = 5;
+      this.spawnParticles(ex, h * 0.52, ['#fde047', '#ffffff', '#f97316'], 18, 3.6);
+      this.spawnPopup(ex, h * 0.28, `-${dmg}`, '#fde047');
+    }
+
     // 透明GIFをステージ上の指定座標に重ねて再生する（プリロード済Blobで遅延ゼロ再生）
     spawnGifOverlay(spellKey, canvasX, canvasY, sizePx, durationMs, blendMode = 'normal') {
       if (!this.gifLayer || !SPELL_GIF_FILES[spellKey]) return;
