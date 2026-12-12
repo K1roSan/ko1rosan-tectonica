@@ -16,7 +16,7 @@
       this.clock = 0;
       this.biome = 'grass';
       this.groundTex = null;
-      this.enemies = []; // [{ idx, name, hp, maxHp, canvas, flash, offY, scale }]
+      this.enemies = [];
       this.selectedTarget = 0;
 
       this.shakeTime = 0;
@@ -92,8 +92,8 @@
     }
 
     playPlayerAttack(targetIdx, dmg) {
-      const w = this.canvas.width || 560;
-      const h = this.canvas.height || 132;
+      const w = this.canvas.width || 580;
+      const h = this.canvas.height || 148;
       const ex = this.getEnemyScreenX(targetIdx, this.enemies.length, w);
       const en = this.enemies[targetIdx];
       if (en) {
@@ -107,8 +107,8 @@
     }
 
     playPlayerMagic(spellId, targetIdx, val, isHeal = false, isAoe = false) {
-      const w = this.canvas.width || 560;
-      const h = this.canvas.height || 132;
+      const w = this.canvas.width || 580;
+      const h = this.canvas.height || 148;
       if (isHeal) {
         this.spawnParticles(w * 0.5, h * 0.82, ['#4ade80', '#bbf7d0', '#fef08a'], 26, 2.8);
         this.spawnPopup(w * 0.5, h * 0.72, `味方全体 HP +${val}`, '#4ade80');
@@ -143,8 +143,8 @@
     }
 
     playEnemyAttack(attackerIdx, targetName, dmg) {
-      const w = this.canvas.width || 560;
-      const h = this.canvas.height || 132;
+      const w = this.canvas.width || 580;
+      const h = this.canvas.height || 148;
       const en = this.enemies[attackerIdx];
       if (en) {
         en.scale = 1.22;
@@ -157,8 +157,8 @@
     }
 
     playScoutResult(targetIdx, success) {
-      const w = this.canvas.width || 560;
-      const h = this.canvas.height || 132;
+      const w = this.canvas.width || 580;
+      const h = this.canvas.height || 148;
       const ex = this.getEnemyScreenX(targetIdx, this.enemies.length, w);
       if (success) {
         this.spawnParticles(ex, h * 0.5, ['#f472b6', '#fbcfe8', '#fde047'], 30, 4.0);
@@ -170,8 +170,8 @@
     }
 
     playVictory() {
-      const w = this.canvas.width || 560;
-      const h = this.canvas.height || 132;
+      const w = this.canvas.width || 580;
+      const h = this.canvas.height || 148;
       this.spawnParticles(w * 0.5, h * 0.52, ['#fbbf24', '#fef08a', '#38bdf8'], 32, 4.0);
     }
 
@@ -251,8 +251,8 @@
     loop() {
       if (!this.active || !this.ready) return;
       const g = this.ctx;
-      const w = this.canvas.width || 560;
-      const h = this.canvas.height || 132;
+      const w = this.canvas.width || 580;
+      const h = this.canvas.height || 148;
       this.clock += 0.04;
 
       g.save();
@@ -266,7 +266,6 @@
 
       this.drawBackdrop(g, w, h);
 
-      // 複数モンスターの横並び正面配置
       const total = this.enemies.length;
       const baseSize = total >= 3 ? 74 : (total === 2 ? 84 : 94);
       this.enemies.forEach((en, idx) => {
@@ -280,13 +279,11 @@
         const ey = h * 0.54 + en.offY - eBob;
         const eSize = baseSize * en.scale;
 
-        // 接地影
         g.fillStyle = 'rgba(2, 6, 23, 0.52)';
         g.beginPath();
         g.ellipse(ex, h * 0.58 + baseSize * 0.38, eSize * 0.38, 8, 0, 0, Math.PI * 2);
         g.fill();
 
-        // ターゲット選択カーソル（▼）
         if (idx === this.selectedTarget && total > 1) {
           const curY = ey - eSize * 0.52 - 6 + Math.sin(this.clock * 5) * 2.5;
           g.fillStyle = '#fbbf24';
@@ -310,7 +307,6 @@
         }
       });
 
-      // パーティクル演出
       for (let i = this.particles.length - 1; i >= 0; i--) {
         const pt = this.particles[i];
         pt.x += pt.vx;
@@ -324,7 +320,6 @@
       }
       g.globalAlpha = 1;
 
-      // ダメージ・回復ポップアップ
       for (let i = this.popups.length - 1; i >= 0; i--) {
         const pop = this.popups[i];
         pop.y += pop.vy;
