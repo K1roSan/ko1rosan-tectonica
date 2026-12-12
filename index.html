@@ -1286,18 +1286,7 @@
 
     function advanceWorldTick() {
       state.tick++;
-      if (state.mode === 'world' && state.tick % 20 === 0) {
-        for (let i = 0; i < 6; i++) {
-          const rx = 3 + Math.floor(Math.random() * (WORLD_SIZE - 6));
-          const ry = 3 + Math.floor(Math.random() * (WORLD_SIZE - 6));
-          if (Math.hypot(rx - state.player.wx, ry - state.player.wy) < 8) continue;
-          if (state.pois.some(p => Math.hypot(p.x - rx, p.y - ry) < 3)) continue;
-          const cell = state.world[ry][rx];
-          if (cell.biome === 'grass') cell.biome = 'forest';
-          else if (cell.biome === 'forest') cell.biome = 'flowers';
-          else if (cell.biome === 'desert') cell.biome = 'wasteland';
-        }
-      }
+      // マップの自動変更（地殻変動）は無効化（固定マップ／JSON管理へ移行準備）
     }
 
     function initCapitalMap() {
@@ -2790,10 +2779,10 @@
 
     function loadExternalBattleModule() {
       const s = document.createElement('script');
-      s.src = `./js/battle_3ds.js?v=20261213_5sheets`;
+      s.src = `./js/battle_3ds.js?v=20261213_giffix`;
       s.onerror = () => {
         const s2 = document.createElement('script');
-        s2.src = `https://raw.githubusercontent.com/K1roSan/ko1rosan-tectonica/main/js/battle_3ds.js?v=20261213_5sheets`;
+        s2.src = `https://raw.githubusercontent.com/K1roSan/ko1rosan-tectonica/main/js/battle_3ds.js?v=20261213_giffix`;
         document.head.appendChild(s2);
       };
       document.head.appendChild(s);
