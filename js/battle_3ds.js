@@ -31,8 +31,8 @@
       this.camTimer = 0;
       this.shakeTime = 0;
       this.shakePower = 0;
-      this.playerPos = { x: 2.3, y: 0.95, z: 1.4 };
-      this.enemyPos = { x: -2.3, y: 1.25, z: -1.4 };
+      this.playerPos = { x: -2.0, y: 0.9, z: 0.4 };
+      this.enemyPos = { x: 2.0, y: 1.15, z: -0.3 };
       this.playerOffset = { x: 0, y: 0, z: 0 };
       this.enemyOffset = { x: 0, y: 0, z: 0 };
       this.enemyFlash = 0;
@@ -51,9 +51,9 @@
       this.scene = new THREE.Scene();
       this.scene.fog = new THREE.FogExp2(0x0f172a, 0.042);
 
-      this.camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 100);
-      this.camera.position.set(5.4, 3.4, 5.2);
-      this.camera.lookAt(0, 0.9, 0);
+      this.camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 100);
+      this.camera.position.set(0.3, 2.3, 5.8);
+      this.camera.lookAt(0, 0.85, 0);
 
       this.renderer = new THREE.WebGLRenderer({
         canvas: this.canvas,
@@ -115,7 +115,7 @@
       this.enemyShadow = makeShadow(0.98);
 
       // プレイヤー立体スプライト
-      const pGeo = new THREE.PlaneGeometry(1.75, 1.75);
+      const pGeo = new THREE.PlaneGeometry(1.65, 1.65);
       const pMat = new THREE.MeshBasicMaterial({
         transparent: true,
         alphaTest: 0.1,
@@ -126,7 +126,7 @@
       this.scene.add(this.playerMesh);
 
       // モンスター立体スプライト
-      const eGeo = new THREE.PlaneGeometry(2.35, 2.35);
+      const eGeo = new THREE.PlaneGeometry(2.15, 2.15);
       const eMat = new THREE.MeshBasicMaterial({
         transparent: true,
         alphaTest: 0.1,
@@ -342,7 +342,7 @@
       if (!this.ready) return;
       this.camMode = 'playerAct';
       this.camTimer = 34;
-      this.playerOffset = { x: -1.8, y: 0.35, z: -1.1 };
+      this.playerOffset = { x: 2.3, y: 0.35, z: -0.4 };
       this.enemyFlash = 14;
       this.shakeTime = 12;
       this.shakePower = 0.16;
@@ -372,7 +372,7 @@
       if (!this.ready) return;
       this.camMode = 'enemyAct';
       this.camTimer = 32;
-      this.enemyOffset = { x: 1.7, y: 0.3, z: 1.0 };
+      this.enemyOffset = { x: -2.2, y: 0.3, z: 0.4 };
       this.playerFlash = 14;
       this.shakeTime = 14;
       this.shakePower = 0.22;
@@ -428,24 +428,24 @@
         this.playerMesh.visible = true;
       }
 
-      let targetCamX = 4.9 + Math.sin(this.clock * 0.45) * 1.1;
-      let targetCamY = 3.2 + Math.cos(this.clock * 0.35) * 0.25;
-      let targetCamZ = 4.9 + Math.cos(this.clock * 0.45) * 0.9;
-      let lookX = 0, lookY = 0.95, lookZ = 0;
+      let targetCamX = 0.2 + Math.sin(this.clock * 0.45) * 0.75;
+      let targetCamY = 2.25 + Math.cos(this.clock * 0.35) * 0.18;
+      let targetCamZ = 5.8 + Math.cos(this.clock * 0.45) * 0.35;
+      let lookX = 0, lookY = 0.85, lookZ = 0;
 
       if (this.camTimer > 0) {
         this.camTimer--;
         if (this.camMode === 'playerAct') {
-          targetCamX = 2.6; targetCamY = 2.5; targetCamZ = 3.6;
-          lookX = -1.2; lookY = 1.1; lookZ = -0.8;
+          targetCamX = 1.4; targetCamY = 2.0; targetCamZ = 4.5;
+          lookX = 1.2; lookY = 0.95; lookZ = -0.2;
         } else if (this.camMode === 'enemyAct') {
-          targetCamX = 4.4; targetCamY = 2.6; targetCamZ = 3.2;
-          lookX = 1.3; lookY = 0.95; lookZ = 0.8;
+          targetCamX = -1.4; targetCamY = 2.0; targetCamZ = 4.5;
+          lookX = -1.2; lookY = 0.85; lookZ = 0.2;
         } else if (this.camMode === 'victory') {
-          targetCamX = 3.8 + Math.sin(this.clock * 1.5) * 1.8;
-          targetCamY = 2.4;
-          targetCamZ = 3.8 + Math.cos(this.clock * 1.5) * 1.8;
-          lookX = this.playerPos.x * 0.6; lookY = 1.0; lookZ = this.playerPos.z * 0.6;
+          targetCamX = -1.2 + Math.sin(this.clock * 1.5) * 1.4;
+          targetCamY = 2.1;
+          targetCamZ = 4.6 + Math.cos(this.clock * 1.5) * 1.0;
+          lookX = this.playerPos.x; lookY = 0.9; lookZ = this.playerPos.z;
         }
         if (this.camTimer === 0) this.camMode = 'idle';
       }
