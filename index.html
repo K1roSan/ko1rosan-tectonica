@@ -2221,10 +2221,10 @@
 
     function loadExternalBattleModule() {
       const s = document.createElement('script');
-      s.src = `./js/battle_3ds.js?v=20261212_fxfix`;
+      s.src = `./js/battle_3ds.js?v=20261212_fxfix2`;
       s.onerror = () => {
         const s2 = document.createElement('script');
-        s2.src = `https://raw.githubusercontent.com/K1roSan/ko1rosan-tectonica/main/js/battle_3ds.js?v=20261212_fxfix`;
+        s2.src = `https://raw.githubusercontent.com/K1roSan/ko1rosan-tectonica/main/js/battle_3ds.js?v=20261212_fxfix2`;
         document.head.appendChild(s2);
       };
       document.head.appendChild(s);
