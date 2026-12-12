@@ -70,10 +70,10 @@
           fetch(url, { mode: 'cors' })
             .then(res => {
               if (!res.ok) throw new Error('not found');
-              return res.blob();
+              return res.arrayBuffer();
             })
-            .then(blob => {
-              this.gifBlobs[key] = blob;
+            .then(buf => {
+              this.gifBlobs[key] = new Blob([buf], { type: 'image/gif' });
               this.gifUrls[key] = url;
             })
             .catch(() => tryFetch(idx + 1));
