@@ -581,22 +581,23 @@
 
     function processTerrainTileset(img, label) {
       const t = {};
-      t.grass      = sliceGridCell(img, 4, 4, 0, 0, 1, 1, 0.02);
-      t.flowers    = sliceGridCell(img, 4, 4, 1, 0, 1, 1, 0.02);
-      t.forest     = sliceGridCell(img, 4, 4, 2, 0, 1, 1, 0.02);
-      t.pine       = sliceGridCell(img, 4, 4, 3, 0, 1, 1, 0.02);
-      t.dirt       = sliceGridCell(img, 4, 4, 0, 1, 1, 1, 0.02);
-      t.stoneRoad  = sliceGridCell(img, 4, 4, 1, 1, 1, 1, 0.02);
-      t.desert     = sliceGridCell(img, 4, 4, 2, 1, 1, 1, 0.02);
-      t.wasteland  = sliceGridCell(img, 4, 4, 3, 1, 1, 1, 0.02);
-      t.deepSea    = sliceGridCell(img, 4, 4, 0, 2, 1, 1, 0.02);
-      t.shallowSea = sliceGridCell(img, 4, 4, 1, 2, 1, 1, 0.02);
-      t.river      = sliceGridCell(img, 4, 4, 2, 2, 1, 1, 0.02);
-      t.beach      = sliceGridCell(img, 4, 4, 3, 2, 1, 1, 0.02);
-      t.mountain   = sliceGridCell(img, 4, 4, 0, 3, 1, 1, 0.02);
-      t.cliff      = sliceGridCell(img, 4, 4, 1, 3, 1, 1, 0.02);
-      t.snow       = sliceGridCell(img, 4, 4, 2, 3, 1, 1, 0.02);
-      t.volcano    = sliceGridCell(img, 4, 4, 3, 3, 1, 1, 0.02);
+      // 端の明暗差（ビネット）を避けて中央を切り出し、タイル継ぎ目を目立たなくする
+      t.grass      = sliceGridCell(img, 4, 4, 0, 0, 1, 1, 0.09);
+      t.flowers    = sliceGridCell(img, 4, 4, 1, 0, 1, 1, 0.07);
+      t.forest     = sliceGridCell(img, 4, 4, 2, 0, 1, 1, 0.05);
+      t.pine       = sliceGridCell(img, 4, 4, 3, 0, 1, 1, 0.05);
+      t.dirt       = sliceGridCell(img, 4, 4, 0, 1, 1, 1, 0.08);
+      t.stoneRoad  = sliceGridCell(img, 4, 4, 1, 1, 1, 1, 0.06);
+      t.desert     = sliceGridCell(img, 4, 4, 2, 1, 1, 1, 0.08);
+      t.wasteland  = sliceGridCell(img, 4, 4, 3, 1, 1, 1, 0.08);
+      t.deepSea    = sliceGridCell(img, 4, 4, 0, 2, 1, 1, 0.08);
+      t.shallowSea = sliceGridCell(img, 4, 4, 1, 2, 1, 1, 0.08);
+      t.river      = sliceGridCell(img, 4, 4, 2, 2, 1, 1, 0.05);
+      t.beach      = sliceGridCell(img, 4, 4, 3, 2, 1, 1, 0.05);
+      t.mountain   = sliceGridCell(img, 4, 4, 0, 3, 1, 1, 0.04);
+      t.cliff      = sliceGridCell(img, 4, 4, 1, 3, 1, 1, 0.04);
+      t.snow       = sliceGridCell(img, 4, 4, 2, 3, 1, 1, 0.04);
+      t.volcano    = sliceGridCell(img, 4, 4, 3, 3, 1, 1, 0.04);
       state.assets.tiles = t;
       state.assets.terrainReady = true;
       setAssetStatus('terrain', `読込済: ${label}`);
@@ -635,9 +636,10 @@
       out.stallRed   = removeOuterSampledBg(sliceGridCell(img, 10, 10, 1, 3, 1, 1, 0.02), 'light');
       out.stallBlue  = removeOuterSampledBg(sliceGridCell(img, 10, 10, 3, 3, 1, 1, 0.02), 'light');
       out.wagon      = removeOuterSampledBg(sliceGridCell(img, 10, 10, 6, 5, 1, 1, 0.02), 'light');
-      out.stoneWall  = sliceGridCell(img, 10, 10, 5, 1, 1, 1, 0.02);
-      out.stoneRoad  = sliceGridCell(img, 10, 10, 0, 7, 1, 1, 0.02);
-      out.brickFloor = sliceGridCell(img, 10, 10, 2, 7, 1, 1, 0.02);
+      // 城壁タイルは上端の白い余白を確実に除外するため、少し下・内側から切り出す
+      out.stoneWall  = sliceGridCell(img, 10, 10, 5.06, 1.24, 0.88, 0.72, 0.0);
+      out.stoneRoad  = sliceGridCell(img, 10, 10, 0, 7, 1, 1, 0.08);
+      out.brickFloor = sliceGridCell(img, 10, 10, 2, 7, 1, 1, 0.08);
       out.armorStand = removeOuterSampledBg(sliceGridCell(img, 10, 10, 7, 6, 1, 1, 0.02), 'light');
       out.swordRack  = removeOuterSampledBg(sliceGridCell(img, 10, 10, 8, 5, 1, 1, 0.02), 'light');
       out.barrel     = removeOuterSampledBg(sliceGridCell(img, 10, 10, 2, 8, 1, 1, 0.02), 'light');
@@ -810,14 +812,14 @@
         }
       }
 
-      // 南の正面大門＆お堀の石橋
+      // 南の正面大門＆お堀の石橋（左端・中央・右端を区別して1本の連続した石橋にする）
       for (let x = 16; x <= 19; x++) {
         map[S - 3][x] = 'road';
         map[S - 2][x] = 'moat';
         map[S - 1][x] = 'exit';
-        addObj('stoneBridgeV', x, S - 2, true);
+        addObj('stoneBridgeV', x, S - 2, true, { edgeLeft: x === 16, edgeRight: x === 19 });
       }
-      addObj('gateArch', 17, S - 3, true);
+      addObj('gateArch', 16, S - 3, true, { overlay: true });
 
       // 中央大通り & 赤レンガ噴水広場
       for (let y = 13; y <= S - 4; y++) {
@@ -870,7 +872,7 @@
 
       // 内堀 (y=12) と王宮への石橋
       for (let x = 1; x <= S - 2; x++) map[12][x] = 'moat';
-      for (let x = 16; x <= 19; x++) addObj('stoneBridgeV', x, 12, true);
+      for (let x = 16; x <= 19; x++) addObj('stoneBridgeV', x, 12, true, { edgeLeft: x === 16, edgeRight: x === 19 });
 
       // 北の王宮（玉座の間 + 西翼宝物庫）
       for (let y = 2; y <= 11; y++) {
@@ -1056,29 +1058,52 @@
         if (spr) {
           g.translate(px + size * 0.5, py + size * 0.5 + bobY);
           if (flipX) g.scale(-1, 1);
-          g.drawImage(spr, -size * 0.52, -size * 0.68, size * 1.04, size * 1.18);
+          g.drawImage(spr, -size * 0.52, -size * 0.62, size * 1.04, size * 1.08);
           g.restore();
           return;
         }
       }
 
-      // 画像ロード前の代替ドット風キャラ
-      const cx = px + size / 2, cy = py + size / 2 + bobY;
-      const bodyCol = outfit === 'knight' ? '#94a3b8' : (outfit === 'mage' ? '#6366f1' : (outfit === 'merchant' ? '#d97706' : '#16a34a'));
+      // フォールバック描画（画像ロード前）
+      const cx = px + size * 0.5;
+      const cy = py + size * 0.5 + bobY;
       g.fillStyle = 'rgba(0,0,0,0.35)';
-      g.beginPath(); g.ellipse(cx, py + size - 6, 12, 5, 0, 0, Math.PI * 2); g.fill();
-      g.fillStyle = bodyCol;
-      g.fillRect(cx - 10, cy - 4, 20, 18);
+      g.beginPath();
+      g.ellipse(cx, py + size * 0.86, size * 0.28, size * 0.1, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = outfit === 'knight' ? '#94a3b8' : (outfit === 'mage' ? '#3b82f6' : (outfit === 'merchant' ? '#f59e0b' : '#22c55e'));
+      g.fillRect(cx - size * 0.22, cy - size * 0.08, size * 0.44, size * 0.42);
       g.fillStyle = '#fde68a';
-      g.beginPath(); g.arc(cx, cy - 10, 9, 0, Math.PI * 2); g.fill();
+      g.beginPath();
+      g.arc(cx, cy - size * 0.2, size * 0.18, 0, Math.PI * 2);
+      g.fill();
       g.restore();
+    }
+
+    function drawSeamlessTile(ctx, spr, x, y, sx, sy, mirror = true) {
+      if (!mirror) {
+        ctx.drawImage(spr, sx, sy, TILE_PX, TILE_PX);
+        return;
+      }
+      const flipX = (x & 1) === 1;
+      const flipY = (y & 1) === 1;
+      if (!flipX && !flipY) {
+        ctx.drawImage(spr, sx, sy, TILE_PX, TILE_PX);
+        return;
+      }
+      ctx.save();
+      ctx.translate(sx + (flipX ? TILE_PX : 0), sy + (flipY ? TILE_PX : 0));
+      ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1);
+      ctx.drawImage(spr, 0, 0, TILE_PX, TILE_PX);
+      ctx.restore();
     }
 
     function drawWorldTile(ctx, x, y, sx, sy) {
       const cell = state.world[y][x];
       const t = state.assets.tiles;
       if (state.assets.terrainReady && t[cell.biome]) {
-        ctx.drawImage(t[cell.biome], sx, sy, TILE_PX, TILE_PX);
+        const useMirror = cell.biome === 'grass' || cell.biome === 'desert' || cell.biome === 'wasteland' || cell.biome === 'deepSea' || cell.biome === 'shallowSea';
+        drawSeamlessTile(ctx, t[cell.biome], x, y, sx, sy, useMirror);
       } else {
         const cols = { deepSea: '#1e3a8a', shallowSea: '#0284c7', beach: '#fde68a', grass: '#3f7d20', flowers: '#4d9429', forest: '#166534', desert: '#d97706', wasteland: '#78716c', mountain: '#57534e', snow: '#cbd5e1', volcano: '#7f1d1d' };
         ctx.fillStyle = cols[cell.biome] || '#3f7d20';
@@ -1110,6 +1135,15 @@
       const tt = state.assets.townTiles;
       if (state.assets.townReady && tt.stoneWall) {
         ctx.drawImage(tt.stoneWall, sx, sy, TILE_PX, TILE_PX);
+        // 上辺に立体的な石の天面ハイライト、下辺に暗い縁取りを加えて壁のまとまりを出す
+        if (state.local.map[y - 1]?.[x] !== 'wall') {
+          ctx.fillStyle = 'rgba(226, 232, 240, 0.22)';
+          ctx.fillRect(sx, sy, TILE_PX, 4);
+        }
+        if (state.local.map[y + 1]?.[x] !== 'wall') {
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+          ctx.fillRect(sx, sy + TILE_PX - 4, TILE_PX, 4);
+        }
         return;
       }
       ctx.fillStyle = '#475569';
@@ -1127,8 +1161,16 @@
       const tt = state.assets.townTiles;
 
       if (type === 'moat') {
-        if (state.assets.terrainReady && t.shallowSea) ctx.drawImage(t.shallowSea, sx, sy, TILE_PX, TILE_PX);
+        if (state.assets.terrainReady && t.shallowSea) drawSeamlessTile(ctx, t.shallowSea, x, y, sx, sy, true);
         else { ctx.fillStyle = '#0284c7'; ctx.fillRect(sx, sy, TILE_PX, TILE_PX); }
+        // お堀の北岸（上の壁・芝生）から水面に落ちる半透明の影
+        if (state.local.map[y - 1]?.[x] !== 'moat') {
+          const grad = ctx.createLinearGradient(0, sy, 0, sy + 14);
+          grad.addColorStop(0, 'rgba(2, 6, 23, 0.55)');
+          grad.addColorStop(1, 'rgba(2, 6, 23, 0)');
+          ctx.fillStyle = grad;
+          ctx.fillRect(sx, sy, TILE_PX, 14);
+        }
         return;
       }
       if (type === 'wall') {
@@ -1145,33 +1187,46 @@
           const seamX = sx + (((x * 17 + y * 13 + i * 23) % 3) + 1) * Math.floor(TILE_PX / 4);
           ctx.fillRect(seamX, sy + i * plankH, 1, plankH);
         }
-        return;
-      }
-      if (type === 'carpet') {
+      } else if (type === 'carpet') {
         ctx.fillStyle = '#991b1b';
         ctx.fillRect(sx, sy, TILE_PX, TILE_PX);
         ctx.fillStyle = '#b91c1c';
         ctx.fillRect(sx + 2, sy + 2, TILE_PX - 4, TILE_PX - 4);
-        // 絨毯の金縁
         ctx.fillStyle = '#fbbf24';
         if (state.local.map[y - 1]?.[x] !== 'carpet') ctx.fillRect(sx, sy, TILE_PX, 3);
         if (state.local.map[y + 1]?.[x] !== 'carpet') ctx.fillRect(sx, sy + TILE_PX - 3, TILE_PX, 3);
         if (state.local.map[y]?.[x - 1] !== 'carpet') ctx.fillRect(sx, sy, 3, TILE_PX);
         if (state.local.map[y]?.[x + 1] !== 'carpet') ctx.fillRect(sx + TILE_PX - 3, sy, 3, TILE_PX);
-        return;
-      }
-      if (type === 'plaza') {
-        if (state.assets.townReady && tt.brickFloor) ctx.drawImage(tt.brickFloor, sx, sy, TILE_PX, TILE_PX);
+      } else if (type === 'plaza') {
+        if (state.assets.townReady && tt.brickFloor) drawSeamlessTile(ctx, tt.brickFloor, x, y, sx, sy, true);
         else { ctx.fillStyle = '#9a3412'; ctx.fillRect(sx, sy, TILE_PX, TILE_PX); }
-        return;
-      }
-      if (type === 'road' || type === 'exit') {
-        if (state.assets.townReady && tt.stoneRoad) ctx.drawImage(tt.stoneRoad, sx, sy, TILE_PX, TILE_PX);
+      } else if (type === 'road' || type === 'exit') {
+        if (state.assets.townReady && tt.stoneRoad) drawSeamlessTile(ctx, tt.stoneRoad, x, y, sx, sy, true);
         else { ctx.fillStyle = '#94a3b8'; ctx.fillRect(sx, sy, TILE_PX, TILE_PX); }
-        return;
+        // 道路と芝生の境界にやわらかい縁取りを乗せて直線的な硬さを和らげる
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+        if (state.local.map[y]?.[x - 1] === 'grass') ctx.fillRect(sx, sy, 3, TILE_PX);
+        if (state.local.map[y]?.[x + 1] === 'grass') ctx.fillRect(sx + TILE_PX - 3, sy, 3, TILE_PX);
+      } else {
+        if (state.assets.terrainReady && t.grass) drawSeamlessTile(ctx, t.grass, x, y, sx, sy, true);
+        else { ctx.fillStyle = '#3f7d20'; ctx.fillRect(sx, sy, TILE_PX, TILE_PX); }
       }
-      if (state.assets.terrainReady && t.grass) ctx.drawImage(t.grass, sx, sy, TILE_PX, TILE_PX);
-      else { ctx.fillStyle = '#3f7d20'; ctx.fillRect(sx, sy, TILE_PX, TILE_PX); }
+
+      // 北側に壁がある床には半透明の落ち影を描画（壁と地面の立体感を強調）
+      if (state.local.map[y - 1]?.[x] === 'wall') {
+        const sh = ctx.createLinearGradient(0, sy, 0, sy + 16);
+        sh.addColorStop(0, 'rgba(2, 6, 23, 0.42)');
+        sh.addColorStop(1, 'rgba(2, 6, 23, 0)');
+        ctx.fillStyle = sh;
+        ctx.fillRect(sx, sy, TILE_PX, 16);
+      }
+      if (state.local.map[y]?.[x - 1] === 'wall') {
+        const shL = ctx.createLinearGradient(sx, 0, sx + 10, 0);
+        shL.addColorStop(0, 'rgba(2, 6, 23, 0.24)');
+        shL.addColorStop(1, 'rgba(2, 6, 23, 0)');
+        ctx.fillStyle = shL;
+        ctx.fillRect(sx, sy, 10, TILE_PX);
+      }
     }
 
     function drawLocalObject(ctx, obj, sx, sy) {
@@ -1179,19 +1234,42 @@
       const ot = state.assets.objTiles;
 
       if (obj.type === 'stoneBridgeV') {
-        if (state.assets.townReady && tt.stoneRoad) ctx.drawImage(tt.stoneRoad, sx + 4, sy, TILE_PX - 8, TILE_PX);
-        else { ctx.fillStyle = '#cbd5e1'; ctx.fillRect(sx + 4, sy, TILE_PX - 8, TILE_PX); }
-        ctx.fillStyle = '#64748b';
-        ctx.fillRect(sx + 2, sy, 5, TILE_PX);
-        ctx.fillRect(sx + TILE_PX - 7, sy, 5, TILE_PX);
+        // 4マス幅を1本の連続した石橋として描画（両端のみ欄干＋水面への落ち影）
+        if (state.assets.townReady && tt.stoneRoad) drawSeamlessTile(ctx, tt.stoneRoad, obj.x, obj.y, sx, sy, true);
+        else { ctx.fillStyle = '#cbd5e1'; ctx.fillRect(sx, sy, TILE_PX, TILE_PX); }
+
+        if (obj.edgeLeft) {
+          ctx.fillStyle = 'rgba(2, 6, 23, 0.45)';
+          ctx.fillRect(sx - 6, sy, 6, TILE_PX);
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillRect(sx, sy, 7, TILE_PX);
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(sx + 6, sy, 2, TILE_PX);
+        }
+        if (obj.edgeRight) {
+          ctx.fillStyle = 'rgba(2, 6, 23, 0.45)';
+          ctx.fillRect(sx + TILE_PX, sy, 6, TILE_PX);
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillRect(sx + TILE_PX - 7, sy, 7, TILE_PX);
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(sx + TILE_PX - 8, sy, 2, TILE_PX);
+        }
         return;
       }
       if (obj.type === 'gateArch') {
+        // 道路4マス幅(16..19)より大きく左右の城壁にしっかり被せる（幅4.6マス）
+        const gateW = TILE_PX * 4.6;
+        const gateH = TILE_PX * 2.15;
+        const gx = sx - TILE_PX * 0.3;
+        const gy = sy - TILE_PX * 0.95;
+        // 門の下に半透明の落ち影
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.38)';
+        ctx.fillRect(gx + 8, sy + TILE_PX - 8, gateW - 16, 12);
         if (state.assets.objectsReady && ot.gate) {
-          ctx.drawImage(ot.gate, sx - TILE_PX * 0.5, sy - TILE_PX * 0.65, TILE_PX * 3, TILE_PX * 1.75);
+          ctx.drawImage(ot.gate, gx, gy, gateW, gateH);
         } else {
           ctx.fillStyle = '#475569';
-          ctx.fillRect(sx - TILE_PX * 0.5, sy - 10, TILE_PX * 3, TILE_PX + 10);
+          ctx.fillRect(gx, gy, gateW, gateH);
         }
         return;
       }
@@ -1288,13 +1366,18 @@
             drawLocalGround(ctx, x, y, Math.round(x * TILE_PX - camX), Math.round(y * TILE_PX - camY));
           }
         }
+        // 下層オブジェクト（橋・家具・宝箱・噴水など）
         for (const obj of state.local.objects) {
-          drawLocalObject(ctx, obj, Math.round(obj.x * TILE_PX - camX), Math.round(obj.y * TILE_PX - camY));
+          if (!obj.overlay) drawLocalObject(ctx, obj, Math.round(obj.x * TILE_PX - camX), Math.round(obj.y * TILE_PX - camY));
         }
         for (const npc of state.local.npcs) {
           drawCharacterSprite(ctx, Math.round(npc.rx * TILE_PX - camX), Math.round(npc.ry * TILE_PX - camY), npc.outfit, npc.dir, !!npc.moving, TILE_PX, Math.floor(state.animTick / 10));
         }
         drawCharacterSprite(ctx, Math.round(state.local.rx * TILE_PX - camX), Math.round(state.local.ry * TILE_PX - camY), outfit, state.player.dir, state.player.moving, TILE_PX, state.player.stepCount);
+        // 上層オーバーレイ（城門アーチなど：キャラの手前に描画してくぐる立体感を出す）
+        for (const obj of state.local.objects) {
+          if (obj.overlay) drawLocalObject(ctx, obj, Math.round(obj.x * TILE_PX - camX), Math.round(obj.y * TILE_PX - camY));
+        }
       } else if (state.mode === 'dungeon') {
         const S = state.dungeon.size;
         const mapW = S * TILE_PX, mapH = S * TILE_PX;
@@ -1802,7 +1885,7 @@
         }
         start(opts) {
           this.active = true; this.biome = opts.biome || 'grass'; this.groundTex = opts.groundTex || null;
-          this.enemies = (opts.enemies || []).map(e => ({ ...e, flash: 0, offY: 0, scale: 1 }));
+          this.enemies = (opts.enemies || []).map(e => ({ ref: e, canvas: e.canvas || null, hp: e.hp, flash: 0, offY: 0, scale: 1, alpha: 1 }));
           this.selectedTarget = 0; this.particles = []; this.popups = [];
           if (!this.rafId) this.loop();
         }
@@ -1851,11 +1934,20 @@
           const total = this.enemies.length;
           const baseSize = total >= 3 ? 74 : (total === 2 ? 84 : 94);
           this.enemies.forEach((en, i) => {
-            if (en.hp <= 0) return;
-            en.offY *= 0.8; en.scale += (1 - en.scale) * 0.16; if (en.flash > 0) en.flash--;
-            const ex = this.getEx(i, total, w), ey = h * 0.55 + en.offY - Math.sin(this.clock * 2 + i) * 3;
+            const curHp = en.ref ? en.ref.hp : en.hp;
+            if (curHp <= 0) {
+              en.alpha = Math.max(0, en.alpha - 0.045);
+              en.offY += 0.35;
+              if (en.alpha <= 0.01) return;
+            } else {
+              en.offY *= 0.8; en.scale += (1 - en.scale) * 0.16;
+            }
+            if (en.flash > 0) en.flash--;
+            const ex = this.getEx(i, total, w), ey = h * 0.55 + en.offY - (curHp > 0 ? Math.sin(this.clock * 2 + i) * 3 : 0);
             const sz = baseSize * en.scale;
-            if (i === this.selectedTarget && total > 1) {
+            g.save();
+            g.globalAlpha = en.alpha;
+            if (curHp > 0 && i === this.selectedTarget && total > 1) {
               g.fillStyle = '#fbbf24';
               g.beginPath(); g.moveTo(ex, ey - sz * 0.52); g.lineTo(ex - 6, ey - sz * 0.52 - 8); g.lineTo(ex + 6, ey - sz * 0.52 - 8); g.closePath(); g.fill();
             }
@@ -1863,6 +1955,7 @@
               if (en.canvas) g.drawImage(en.canvas, ex - sz / 2, ey - sz / 2, sz, sz);
               else { g.fillStyle = '#38bdf8'; g.beginPath(); g.arc(ex, ey, 26, 0, Math.PI * 2); g.fill(); }
             }
+            g.restore();
           });
           for (let i = this.popups.length - 1; i >= 0; i--) {
             const p = this.popups[i]; p.y -= 1; p.life--;
@@ -1879,10 +1972,10 @@
 
     function loadExternalBattleModule() {
       const s = document.createElement('script');
-      s.src = `./js/battle_3ds.js?v=20261212_clean`;
+      s.src = `./js/battle_3ds.js?v=20261212_fade`;
       s.onerror = () => {
         const s2 = document.createElement('script');
-        s2.src = `https://raw.githubusercontent.com/K1roSan/ko1rosan-tectonica/main/js/battle_3ds.js?v=20261212_clean`;
+        s2.src = `https://raw.githubusercontent.com/K1roSan/ko1rosan-tectonica/main/js/battle_3ds.js?v=20261212_fade`;
         document.head.appendChild(s2);
       };
       document.head.appendChild(s);
