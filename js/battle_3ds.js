@@ -5,6 +5,14 @@
 // 配置パス: ko1rosan-tectonica/js/battle_3ds.js
 // =========================================================================
 (function (global) {
+  const EFFECT_GITHUB_BASE = 'https://raw.githubusercontent.com/K1roSan/ko1rosan-tectonica/main/assets/effects/';
+  const SPELL_GIF_FILES = {
+    fire: 'magic_fire.gif',
+    blizzard: 'magic_blizzard.gif',
+    heal: 'magic_heal.gif',
+    circle: 'magic_circle.gif'
+  };
+
   class Battle3DSEngine {
     constructor(canvas) {
       this.canvas = canvas;
@@ -21,33 +29,93 @@
 
       this.shakeTime = 0;
       this.shakePower = 0;
+      this.flashAlpha = 0;
+      this.flashColor = '#ffffff';
       this.particles = [];
       this.popups = [];
+      this.magicCircles = [];
+      this.spellBursts = [];
+      this.pendingTimers = [];
+
+      // 透明GIFアニメーション重ね掛け用オーバーレイ層を自動生成
+      this.gifLayer = null;
+      if (canvas && canvas.parentElement) {
+        let layer = canvas.parentElement.querySelector('.battle-gif-layer');
+        if (!layer) {
+          layer = document.createElement('div');
+          layer.className = 'battle-gif-layer';
+          layer.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:5;';
+          canvas.parentElement.appendChild(layer);
+        }
+        this.gifLayer = layer;
+      }
     }
 
-    start(opts) {
-      if (!this.ready) return;
+    start(opts = {}) {
       this.active = true;
-      this.clock = 0;
       this.biome = opts.biome || 'grass';
       this.groundTex = opts.groundTex || null;
-      const rawEnemies = opts.enemies || (opts.enemy ? [opts.enemy] : []);
-      this.enemies = rawEnemies.map(e => ({
+      const list = Array.isArray(opts.enemies)
+        ? opts.enemies
+        : (opts.enemy ? [opts.enemy] : []);
+      this.enemies = list.map(e => ({
         ref: e,
         canvas: e.canvas || null,
         hp: e.hp,
+        maxHp: e.maxHp || e.hp,
         flash: 0,
         offY: 0,
-        scale: 1.0,
-        alpha: 1.0,
+        scale: 1,
+        alpha: 1,
         fadedBurst: false
       }));
       this.selectedTarget = 0;
       this.shakeTime = 0;
+      this.flashAlpha = 0;
       this.particles = [];
       this.popups = [];
+      this.magicCircles = [];
+      this.spellBursts = [];
+      this.clearFxTimersAndGifs();
 
       if (!this.rafId) this.loop();
+    }
+
+    setSelectedTarget(idx) {
+      this.selectedTarget = idx;
+    }
+
+    getEnemyScreenX(idx, total, w) {
+      if (total <= 1) return w * 0.5;
+      if (total === 2) return idx === 0 ? w * 0.34 : w * 0.66;
+      return [w * 0.24, w * 0.5, w * 0.76][idx] || w * 0.5;
+    }
+
+    spawnParticles(x, y, colors, count = 16, speed = 3.2) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = (0.4 + Math.random() * 0.9) * speed;
+        const life = 18 + Math.floor(Math.random() * 18);
+        this.particles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 1.2,
+          size: 3 + Math.random() * 3.5,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          life,
+          maxLife: life
+        });
+      }
+    }
+
+    spawnPopup(x, y, text, color) {
+      this.popups.push({ x, y, text, color, vy: -1.4, life: 42 });
+    }
+
+    clearFxTimersAndGifs() {
+      this.pendingTimers.forEach(id => clearTimeout(id));
+      this.pendingTimers = [];
+      if (this.gifLayer) this.gifLayer.innerHTML = '';
     }
 
     stop() {
@@ -58,42 +126,9 @@
       }
       this.particles = [];
       this.popups = [];
-    }
-
-    setSelectedTarget(idx) {
-      this.selectedTarget = idx;
-    }
-
-    getEnemyScreenX(index, total, w) {
-      if (total <= 1) return w * 0.5;
-      if (total === 2) return index === 0 ? w * 0.34 : w * 0.66;
-      const positions = [w * 0.24, w * 0.5, w * 0.76];
-      return positions[index] ?? w * 0.5;
-    }
-
-    spawnParticles(x, y, colors, count = 20, speed = 3.2) {
-      for (let i = 0; i < count; i++) {
-        const ang = Math.random() * Math.PI * 2;
-        const spd = (0.3 + Math.random() * 0.9) * speed;
-        this.particles.push({
-          x, y,
-          vx: Math.cos(ang) * spd,
-          vy: Math.sin(ang) * spd - 1.2,
-          size: 3 + Math.random() * 4,
-          color: colors[i % colors.length],
-          life: 24 + Math.floor(Math.random() * 14),
-          maxLife: 38
-        });
-      }
-    }
-
-    spawnPopup(x, y, text, color = '#fde047') {
-      this.popups.push({
-        x, y, text, color,
-        vy: -1.25,
-        life: 44,
-        maxLife: 44
-      });
+      this.magicCircles = [];
+      this.spellBursts = [];
+      this.clearFxTimersAndGifs();
     }
 
     playPlayerAttack(targetIdx, dmg) {
@@ -111,41 +146,149 @@
       this.spawnPopup(ex, h * 0.28, `-${dmg}`, '#fde047');
     }
 
-    playPlayerMagic(spellId, targetIdx, val, isHeal = false, isAoe = false) {
+    // 透明GIFをステージ上の指定座標に重ねて再生する（未配置時は自動で非表示フォールバック）
+    spawnGifOverlay(spellKey, canvasX, canvasY, sizePx, durationMs, blendMode = 'screen') {
+      if (!this.gifLayer || !SPELL_GIF_FILES[spellKey]) return;
       const w = this.canvas.width || 580;
       const h = this.canvas.height || 148;
-      if (isHeal) {
-        this.spawnParticles(w * 0.5, h * 0.82, ['#4ade80', '#bbf7d0', '#fef08a'], 26, 2.8);
-        this.spawnPopup(w * 0.5, h * 0.72, `味方全体 HP +${val}`, '#4ade80');
-        return;
-      }
-      const cols = spellId === 'blizzard'
-        ? ['#38bdf8', '#e0f2fe', '#7dd3fc']
-        : ['#f97316', '#fde047', '#ef4444'];
-      const txtCol = spellId === 'blizzard' ? '#7dd3fc' : '#fb923c';
-      this.shakeTime = 12;
-      this.shakePower = 6;
+      const file = SPELL_GIF_FILES[spellKey];
+      const bust = `?t=${Date.now()}_${Math.floor(Math.random() * 9999)}`;
 
-      if (isAoe) {
+      const img = document.createElement('img');
+      img.alt = '';
+      img.style.cssText = `
+        position:absolute;
+        left:${(canvasX / w) * 100}%;
+        top:${(canvasY / h) * 100}%;
+        width:${sizePx}px;
+        height:${sizePx}px;
+        transform:translate(-50%, -50%);
+        pointer-events:none;
+        image-rendering:pixelated;
+        mix-blend-mode:${blendMode};
+        opacity:0.95;
+      `;
+
+      let triedFallback = false;
+      img.onerror = () => {
+        if (!triedFallback) {
+          triedFallback = true;
+          img.src = `${EFFECT_GITHUB_BASE}${file}${bust}`;
+        } else {
+          img.remove();
+        }
+      };
+      img.src = `./assets/effects/${file}${bust}`;
+      this.gifLayer.appendChild(img);
+
+      const tid = setTimeout(() => img.remove(), durationMs);
+      this.pendingTimers.push(tid);
+    }
+
+    spawnMagicCircle(x, y, palette, tier, durationFrames) {
+      this.magicCircles.push({
+        x, y,
+        colorMain: palette.main,
+        colorSub: palette.sub,
+        tier,
+        maxRadius: 28 + tier * 11,
+        life: durationFrames,
+        maxLife: durationFrames,
+        rot: Math.random() * Math.PI
+      });
+    }
+
+    spawnSpellBurst(x, y, spellId, palette, tier) {
+      this.spellBursts.push({
+        x, y, spellId,
+        colorMain: palette.main,
+        colorSub: palette.sub,
+        tier,
+        life: 24 + tier * 6,
+        maxLife: 24 + tier * 6
+      });
+    }
+
+    playPlayerMagic(spellId, targetIdx, val, isHeal = false, isAoe = false, magicLv = 1) {
+      const w = this.canvas.width || 580;
+      const h = this.canvas.height || 148;
+
+      // 習熟度に応じた演出ティア (1: 初級 Lv1-2 / 2: 中級 Lv3-5 / 3: 上級 Lv6+)
+      const tier = magicLv >= 6 ? 3 : (magicLv >= 3 ? 2 : 1);
+      const layers = tier; // 重ね掛け回数
+      const castDelay = 280; // 魔方陣展開の溜め時間(ms)
+      const layerInterval = tier === 3 ? 170 : 190;
+      const gifDuration = 480 + tier * 150;
+      const totalDuration = castDelay + (layers - 1) * layerInterval + gifDuration;
+
+      const palette = isHeal
+        ? { main: '#4ade80', sub: '#fef08a', txt: '#4ade80', cols: ['#4ade80', '#bbf7d0', '#fef08a'] }
+        : (spellId === 'blizzard'
+          ? { main: '#38bdf8', sub: '#e0f2fe', txt: '#7dd3fc', cols: ['#38bdf8', '#e0f2fe', '#7dd3fc', '#ffffff'] }
+          : { main: '#f97316', sub: '#fde047', txt: '#fb923c', cols: ['#f97316', '#fde047', '#ef4444', '#ffffff'] });
+
+      // 対象座標リストを決定
+      const targets = [];
+      if (isHeal) {
+        targets.push({ x: w * 0.5, y: h * 0.78, idx: -1 });
+      } else if (isAoe) {
         this.enemies.forEach((en, idx) => {
           const curHp = en.ref ? en.ref.hp : en.hp;
           if (curHp <= 0 && en.alpha <= 0.05) return;
-          const ex = this.getEnemyScreenX(idx, this.enemies.length, w);
-          en.flash = 16;
-          en.offY = -9;
-          this.spawnParticles(ex, h * 0.52, cols, 16, 3.8);
-          this.spawnPopup(ex, h * 0.28, `-${val}`, txtCol);
+          targets.push({ x: this.getEnemyScreenX(idx, this.enemies.length, w), y: h * 0.54, idx });
         });
+        if (!targets.length) targets.push({ x: w * 0.5, y: h * 0.54, idx: 0 });
       } else {
-        const ex = this.getEnemyScreenX(targetIdx, this.enemies.length, w);
-        const en = this.enemies[targetIdx];
-        if (en) {
-          en.flash = 16;
-          en.offY = -9;
-        }
-        this.spawnParticles(ex, h * 0.52, cols, 26, 4.0);
-        this.spawnPopup(ex, h * 0.28, `-${val}`, txtCol);
+        targets.push({ x: this.getEnemyScreenX(targetIdx, this.enemies.length, w), y: h * 0.54, idx: targetIdx });
       }
+
+      // 1. 発動開始：魔方陣を展開（Canvas描画 + 任意でmagic_circle.gifを重ね掛け）
+      const circleFrames = Math.ceil((totalDuration / 1000) * 60);
+      targets.forEach(pt => {
+        this.spawnMagicCircle(pt.x, pt.y + (isHeal ? 6 : 22), palette, tier, circleFrames);
+        this.spawnGifOverlay('circle', pt.x, pt.y + (isHeal ? 6 : 16), 74 + tier * 18, Math.min(totalDuration, 900), 'screen');
+        this.spawnParticles(pt.x, pt.y + 10, palette.cols, 8 + tier * 5, 2.2);
+      });
+
+      // 2. 習熟度に応じた時間差・多重重ね掛け発動（透明GIF + 属性バースト + 画面演出）
+      for (let step = 0; step < layers; step++) {
+        const delay = castDelay + step * layerInterval;
+        const tid = setTimeout(() => {
+          if (!this.active) return;
+          const scalePx = (78 + tier * 18) + step * 14;
+          const jitter = step === 0 ? 0 : (step % 2 === 1 ? -14 : 14);
+
+          if (!isHeal) {
+            this.shakeTime = 8 + tier * 4;
+            this.shakePower = 3 + tier * 2;
+          }
+          if (tier >= 2 || step === layers - 1) {
+            this.flashColor = palette.sub;
+            this.flashAlpha = 0.14 + tier * 0.09;
+          }
+
+          targets.forEach(pt => {
+            const fxX = pt.x + jitter;
+            const fxY = pt.y + (step === 0 ? 0 : -6);
+            this.spawnGifOverlay(isHeal ? 'heal' : spellId, fxX, fxY, scalePx, gifDuration, 'screen');
+            this.spawnSpellBurst(fxX, fxY, isHeal ? 'heal' : spellId, palette, tier);
+            this.spawnParticles(fxX, fxY, palette.cols, 14 + tier * 7, 3.0 + tier * 0.6);
+
+            if (step === 0) {
+              if (isHeal) {
+                this.spawnPopup(w * 0.5, h * 0.66, `味方全体 HP +${val}`, palette.txt);
+              } else {
+                const en = this.enemies[pt.idx];
+                if (en) { en.flash = 16; en.offY = -9; }
+                this.spawnPopup(pt.x, h * 0.28, `-${val}`, palette.txt);
+              }
+            }
+          });
+        }, delay);
+        this.pendingTimers.push(tid);
+      }
+
+      return totalDuration;
     }
 
     playEnemyAttack(attackerIdx, targetName, dmg) {
@@ -274,6 +417,92 @@
 
       const total = this.enemies.length;
       const baseSize = total >= 3 ? 74 : (total === 2 ? 84 : 94);
+
+      // 地面に展開する魔方陣（敵の足元に敷く）
+      for (let i = this.magicCircles.length - 1; i >= 0; i--) {
+        const mc = this.magicCircles[i];
+        mc.life--;
+        mc.rot += 0.045 + mc.tier * 0.015;
+        const prog = 1 - mc.life / mc.maxLife;
+        const expand = Math.min(1, prog * 5.2);
+        const fade = mc.life < 16 ? mc.life / 16 : 1;
+        const r = mc.maxRadius * expand;
+
+        g.save();
+        g.translate(mc.x, mc.y);
+        g.scale(1, 0.44); // 地面に張り付く遠近感
+        g.globalAlpha = 0.88 * fade;
+
+        // 発光ベース
+        const grd = g.createRadialGradient(0, 0, r * 0.1, 0, 0, r * 1.15);
+        grd.addColorStop(0, mc.colorSub);
+        grd.addColorStop(0.6, mc.colorMain);
+        grd.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = grd;
+        g.globalAlpha = 0.28 * fade;
+        g.beginPath();
+        g.arc(0, 0, r * 1.15, 0, Math.PI * 2);
+        g.fill();
+
+        // 外周リング & 魔法幾何学（熟練度で二重・三重化）
+        g.globalAlpha = 0.92 * fade;
+        g.strokeStyle = mc.colorMain;
+        g.lineWidth = 2.2;
+        g.beginPath();
+        g.arc(0, 0, r, 0, Math.PI * 2);
+        g.stroke();
+
+        // 回転する六芒星／魔法陣紋様
+        g.save();
+        g.rotate(mc.rot);
+        g.strokeStyle = mc.colorSub;
+        g.lineWidth = 1.6;
+        for (let k = 0; k < 2; k++) {
+          g.beginPath();
+          for (let p = 0; p < 3; p++) {
+            const ang = (p * Math.PI * 2) / 3 + k * Math.PI;
+            const px = Math.cos(ang) * r * 0.86;
+            const py = Math.sin(ang) * r * 0.86;
+            if (p === 0) g.moveTo(px, py);
+            else g.lineTo(px, py);
+          }
+          g.closePath();
+          g.stroke();
+        }
+        g.restore();
+
+        // ティア2以上：逆回転する内輪
+        if (mc.tier >= 2) {
+          g.save();
+          g.rotate(-mc.rot * 1.4);
+          g.strokeStyle = mc.colorMain;
+          g.lineWidth = 1.8;
+          g.setLineDash([5, 4]);
+          g.beginPath();
+          g.arc(0, 0, r * 0.62, 0, Math.PI * 2);
+          g.stroke();
+          g.setLineDash([]);
+          g.restore();
+        }
+
+        // ティア3（上級）：さらに外側のルーン大輪
+        if (mc.tier >= 3) {
+          g.save();
+          g.rotate(mc.rot * 0.7);
+          g.strokeStyle = mc.colorSub;
+          g.lineWidth = 2;
+          g.setLineDash([7, 5]);
+          g.beginPath();
+          g.arc(0, 0, r * 1.24, 0, Math.PI * 2);
+          g.stroke();
+          g.setLineDash([]);
+          g.restore();
+        }
+
+        g.restore();
+        if (mc.life <= 0) this.magicCircles.splice(i, 1);
+      }
+
       this.enemies.forEach((en, idx) => {
         const curHp = en.ref ? en.ref.hp : en.hp;
         if (curHp <= 0) {
@@ -328,6 +557,53 @@
         g.restore();
       });
 
+      // 属性エフェクトバースト（透明GIFと重なって迫力を増す＆GIF未配置時の補完）
+      for (let i = this.spellBursts.length - 1; i >= 0; i--) {
+        const sb = this.spellBursts[i];
+        sb.life--;
+        const t = 1 - sb.life / sb.maxLife;
+        const alpha = Math.sin(t * Math.PI);
+        g.save();
+        g.globalAlpha = Math.max(0, alpha * 0.85);
+        g.globalCompositeOperation = 'lighter';
+
+        if (sb.spellId === 'fire') {
+          const rad = (18 + sb.tier * 10) * (0.5 + t * 0.9);
+          const grd = g.createRadialGradient(sb.x, sb.y, 2, sb.x, sb.y, rad);
+          grd.addColorStop(0, '#ffffff');
+          grd.addColorStop(0.4, sb.colorSub);
+          grd.addColorStop(0.8, sb.colorMain);
+          grd.addColorStop(1, 'rgba(239,68,68,0)');
+          g.fillStyle = grd;
+          g.beginPath();
+          g.arc(sb.x, sb.y - t * 14, rad, 0, Math.PI * 2);
+          g.fill();
+        } else if (sb.spellId === 'blizzard') {
+          const len = (20 + sb.tier * 10) * (0.4 + t * 0.8);
+          g.strokeStyle = sb.colorSub;
+          g.lineWidth = 2 + sb.tier * 0.6;
+          for (let k = 0; k < 6; k++) {
+            const ang = (k * Math.PI) / 3 + t * 1.2;
+            g.beginPath();
+            g.moveTo(sb.x, sb.y);
+            g.lineTo(sb.x + Math.cos(ang) * len, sb.y + Math.sin(ang) * len);
+            g.stroke();
+          }
+        } else {
+          // 回復の光柱
+          const colW = 24 + sb.tier * 12;
+          const grd = g.createLinearGradient(sb.x, sb.y + 30, sb.x, sb.y - 65);
+          grd.addColorStop(0, sb.colorMain);
+          grd.addColorStop(0.5, sb.colorSub);
+          grd.addColorStop(1, 'rgba(74,222,128,0)');
+          g.fillStyle = grd;
+          g.fillRect(sb.x - colW / 2, sb.y - 65, colW, 95);
+        }
+
+        g.restore();
+        if (sb.life <= 0) this.spellBursts.splice(i, 1);
+      }
+
       for (let i = this.particles.length - 1; i >= 0; i--) {
         const pt = this.particles[i];
         pt.x += pt.vx;
@@ -357,6 +633,14 @@
         if (pop.life <= 0) this.popups.splice(i, 1);
       }
       g.globalAlpha = 1;
+
+      if (this.flashAlpha > 0.01) {
+        g.fillStyle = this.flashColor;
+        g.globalAlpha = this.flashAlpha;
+        g.fillRect(0, 0, w, h);
+        this.flashAlpha *= 0.86;
+        g.globalAlpha = 1;
+      }
 
       g.restore();
       this.rafId = requestAnimationFrame(() => this.loop());
