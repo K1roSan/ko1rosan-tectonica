@@ -38,6 +38,8 @@
       this.magicCircles = [];
       this.spellBursts = [];
       this.pendingTimers = [];
+      this.gifBlobs = {};
+      this.gifUrls = {};
 
       // 透明GIFアニメーション重ね掛け用オーバーレイ層を自動生成
       this.gifLayer = null;
@@ -51,6 +53,33 @@
         }
         this.gifLayer = layer;
       }
+
+      // 4種類の魔法GIFを起動時にプリロードして発動時の遅延をなくす
+      this.preloadEffectGifs();
+    }
+
+    preloadEffectGifs() {
+      Object.entries(SPELL_GIF_FILES).forEach(([key, file]) => {
+        const candidates = [
+          `./assets/effects/${file}`,
+          `${EFFECT_GITHUB_BASE}${file}`
+        ];
+        const tryFetch = (idx) => {
+          if (idx >= candidates.length) return;
+          const url = candidates[idx];
+          fetch(url, { mode: 'cors' })
+            .then(res => {
+              if (!res.ok) throw new Error('not found');
+              return res.blob();
+            })
+            .then(blob => {
+              this.gifBlobs[key] = blob;
+              this.gifUrls[key] = url;
+            })
+            .catch(() => tryFetch(idx + 1));
+        };
+        tryFetch(0);
+      });
     }
 
     start(opts = {}) {
@@ -161,22 +190,12 @@
       const ex = this.getEnemyScreenX(targetIdx, this.enemies.length, w);
       const en = this.enemies[targetIdx];
       if (en) {
-        en.flash = 14;
-        en.offY = -8;
-      }
-      this.shakeTime = 9;
-      this.shakePower = 4;
-      this.spawnParticles(ex, h * 0.52, ['#fef08a', '#ffffff', '#f59e0b'], 20, 3.6);
-      this.spawnPopup(ex, h * 0.28, `-${dmg}`, '#fde047');
-    }
-
-    // 透明GIFをステージ上の指定座標に重ねて再生する（未配置時は自動で非表示フォールバック）
-    spawnGifOverlay(spellKey, canvasX, canvasY, sizePx, durationMs, blendMode = 'screen') {
+    // 透明GIFをステージ上の指定座標に重ねて再生する（プリロード済Blobで遅延ゼロ再生）
+    spawnGifOverlay(spellKey, canvasX, canvasY, sizePx, durationMs, blendMode = 'normal') {
       if (!this.gifLayer || !SPELL_GIF_FILES[spellKey]) return;
       const w = this.canvas.width || 580;
       const h = this.canvas.height || 148;
       const file = SPELL_GIF_FILES[spellKey];
-      const bust = `?t=${Date.now()}_${Math.floor(Math.random() * 9999)}`;
 
       const img = document.createElement('img');
       img.alt = '';
@@ -188,24 +207,34 @@
         height:${sizePx}px;
         transform:translate(-50%, -50%);
         pointer-events:none;
-        image-rendering:pixelated;
         mix-blend-mode:${blendMode};
-        opacity:0.95;
+        opacity:0.98;
       `;
 
-      let triedFallback = false;
-      img.onerror = () => {
-        if (!triedFallback) {
-          triedFallback = true;
-          img.src = `${EFFECT_GITHUB_BASE}${file}${bust}`;
-        } else {
-          img.remove();
-        }
-      };
-      img.src = `./assets/effects/${file}${bust}`;
+      let objectUrl = null;
+      if (this.gifBlobs[spellKey]) {
+        // Blobから都度ObjectURLを発行することで、通信待ちゼロ＆必ず1コマ目から再生する
+        objectUrl = URL.createObjectURL(this.gifBlobs[spellKey]);
+        img.src = objectUrl;
+      } else {
+        const bust = `?t=${Date.now()}_${Math.floor(Math.random() * 9999)}`;
+        let triedFallback = false;
+        img.onerror = () => {
+          if (!triedFallback) {
+            triedFallback = true;
+            img.src = `${EFFECT_GITHUB_BASE}${file}${bust}`;
+          } else {
+            img.remove();
+          }
+        };
+        img.src = `${this.gifUrls[spellKey] || `./assets/effects/${file}`}${bust}`;
+      }
       this.gifLayer.appendChild(img);
 
-      const tid = setTimeout(() => img.remove(), durationMs);
+      const tid = setTimeout(() => {
+        img.remove();
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+      }, durationMs);
       this.pendingTimers.push(tid);
     }
 
@@ -270,7 +299,7 @@
       const circleFrames = Math.ceil((totalDuration / 1000) * 60);
       targets.forEach(pt => {
         this.spawnMagicCircle(pt.x, pt.y + (isHeal ? 6 : 22), palette, tier, circleFrames);
-        this.spawnGifOverlay('circle', pt.x, pt.y + (isHeal ? 6 : 16), 74 + tier * 18, Math.min(totalDuration, 900), 'screen');
+        this.spawnGifOverlay('circle', pt.x, pt.y + (isHeal ? 6 : 16), 88 + tier * 20, Math.min(totalDuration, 950), 'normal');
         this.spawnParticles(pt.x, pt.y + 10, palette.cols, 8 + tier * 5, 2.2);
       });
 
@@ -279,7 +308,7 @@
         const delay = castDelay + step * layerInterval;
         const tid = setTimeout(() => {
           if (!this.active) return;
-          const scalePx = (78 + tier * 18) + step * 14;
+          const scalePx = (92 + tier * 20) + step * 16;
           const jitter = step === 0 ? 0 : (step % 2 === 1 ? -14 : 14);
 
           if (!isHeal) {
@@ -294,7 +323,7 @@
           targets.forEach(pt => {
             const fxX = pt.x + jitter;
             const fxY = pt.y + (step === 0 ? 0 : -6);
-            this.spawnGifOverlay(isHeal ? 'heal' : spellId, fxX, fxY, scalePx, gifDuration, 'screen');
+            this.spawnGifOverlay(isHeal ? 'heal' : spellId, fxX, fxY, scalePx, gifDuration, 'normal');
             this.spawnSpellBurst(fxX, fxY, isHeal ? 'heal' : spellId, palette, tier);
             this.spawnParticles(fxX, fxY, palette.cols, 14 + tier * 7, 3.0 + tier * 0.6);
 
@@ -605,17 +634,6 @@
       const total = this.enemies.length;
       const baseSize = total >= 3 ? 74 : (total === 2 ? 84 : 94);
 
-      // 地面に展開する魔方陣（敵の足元に敷く）
-      for (let i = this.magicCircles.length - 1; i >= 0; i--) {
-        const mc = this.magicCircles[i];
-        mc.life--;
-        mc.rot += 0.045 + mc.tier * 0.015;
-        const prog = 1 - mc.life / mc.maxLife;
-        const expand = Math.min(1, prog * 5.2);
-        const fade = mc.life < 16 ? mc.life / 16 : 1;
-        const r = mc.maxRadius * expand;
-
-        g.save();
       // 地面に展開する魔方陣（無回転・古代ルーンが静かに発光・脈動）
       for (let i = this.magicCircles.length - 1; i >= 0; i--) {
         const mc = this.magicCircles[i];
