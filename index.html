@@ -1776,13 +1776,15 @@
       for (let y = 0; y < WORLD_H; y++) {
         const row = [];
         for (let x = 0; x < WORLD_W; x++) {
-          const nx = (x - 32) / 26;
-          const ny = (y - 32) / 26;
+          const nx = (x - 32) / 28;
+          const ny = (y - 32) / 28;
           const dist = Math.hypot(nx, ny);
-          const ridge = Math.sin(x * 0.21) * Math.cos(y * 0.19) * 0.28 + Math.sin((x + y) * 0.13) * 0.18;
-          const elev = clamp(0.88 - dist * 0.68 + ridge, 0.05, 1.0);
+          const ridge = Math.sin(x * 0.21) * Math.cos(y * 0.19) * 0.16 + Math.sin((x + y) * 0.13) * 0.11;
+          // 中央は平地(0.55前後)にし、辺境や山脈帯にのみ高い山が出るよう調整
+          const mtBelt = Math.max(0, Math.sin(x * 0.14 - 1.2) * Math.cos(y * 0.14 + 0.6)) * 0.34;
+          const elev = clamp(0.62 - dist * 0.48 + ridge + mtBelt, 0.05, 0.94);
           const moist = clamp(0.55 + Math.cos(x * 0.16 - y * 0.14) * 0.35, 0.05, 1.0);
-          const temp = clamp(0.65 - (y / WORLD_H) * 0.45 + Math.sin(x * 0.1) * 0.15, 0.05, 1.0);
+          const temp = clamp(0.72 - (y / WORLD_H) * 0.55 + Math.sin(x * 0.1) * 0.12, 0.05, 1.0);
           row.push({ elev, moist, temp, biome: 'grass', bridge: null });
         }
         state.world.push(row);
@@ -1798,12 +1800,12 @@
 
       // POI周辺は平地に整地
       for (const poi of state.pois) {
-        for (let dy = -2; dy <= 2; dy++) {
-          for (let dx = -2; dx <= 2; dx++) {
+        for (let dy = -3; dy <= 3; dy++) {
+          for (let dx = -3; dx <= 3; dx++) {
             const wx = poi.x + dx, wy = poi.y + dy;
             if (state.world[wy]?.[wx]) {
-              state.world[wy][wx].elev = 0.52;
-              state.world[wy][wx].moist = 0.55;
+              state.world[wy][wx].elev = 0.50;
+              state.world[wy][wx].moist = 0.52;
             }
           }
         }
@@ -2263,8 +2265,9 @@
     }
 
     function drawWorldPoi(poi, sx, sy) {
-      if (state.assets.objReady && state.assets.objTiles[poi.type]) {
-        const spr = state.assets.objTiles[poi.type];
+      const key = poi.type === 'capital' ? 'castle' : poi.type;
+      if (state.assets.objReady && state.assets.objTiles[key]) {
+        const spr = state.assets.objTiles[key];
         if (poi.type === 'capital') {
           ctx.drawImage(spr, sx - TILE_PX * 0.45, sy - TILE_PX * 0.75, TILE_PX * 1.9, TILE_PX * 1.85);
         } else {
@@ -2553,25 +2556,28 @@
         const highMt = (cell.biome === 'snow' || cell.biome === 'volcano') && !state.pois.some(p => p.x === nx && p.y === ny);
         if (blocked || highMt) return;
         state.player.fromX = state.player.wx; state.player.fromY = state.player.wy;
+        state.player.rx = state.player.wx; state.player.ry = state.player.wy;
         state.player.toX = nx; state.player.toY = ny;
-        state.player.moving = true; state.player.moveProg = 0;
+        state.player.moving = true; state.player.moveProg = 0.14;
       } else if (state.mode === 'local') {
         const nx = state.local.x + dx, ny = state.local.y + dy;
         const tile = state.local.map[ny]?.[nx];
         if (!tile || tile === 'wall' || tile === 'moat' || tile === 'counter') return;
         if (state.local.objs.some(o => o.x === nx && o.y === ny && !o.passable)) return;
         if (state.local.npcs.some(n => n.x === nx && n.y === ny)) return;
-        state.player.fromX = state.local.x; state.player.fromY = state.local.y;
-        state.player.toX = nx; state.player.toY = ny;
-        state.player.moving = true; state.player.moveProg = 0;
+        state.local.fromX = state.local.x; state.local.fromY = state.local.y;
+        state.local.rx = state.local.x; state.local.ry = state.local.y;
+        state.local.toX = nx; state.local.toY = ny;
+        state.player.moving = true; state.player.moveProg = 0.14;
       } else if (state.mode === 'dungeon') {
         const nx = state.dungeon.x + dx, ny = state.dungeon.y + dy;
         const tile = state.dungeon.map[ny]?.[nx];
         if (!tile || tile === 'wall') return;
         if (state.dungeon.objs.some(o => o.x === nx && o.y === ny && !o.passable)) return;
-        state.player.fromX = state.dungeon.x; state.player.fromY = state.dungeon.y;
-        state.player.toX = nx; state.player.toY = ny;
-        state.player.moving = true; state.player.moveProg = 0;
+        state.dungeon.fromX = state.dungeon.x; state.dungeon.fromY = state.dungeon.y;
+        state.dungeon.rx = state.dungeon.x; state.dungeon.ry = state.dungeon.y;
+        state.dungeon.toX = nx; state.dungeon.toY = ny;
+        state.player.moving = true; state.player.moveProg = 0.14;
       }
     }
 
@@ -2589,6 +2595,8 @@
           if (poi.type === 'capital') {
             state.mode = 'local';
             state.local.x = 17; state.local.y = 32;
+            state.local.fromX = 17; state.local.fromY = 32;
+            state.local.toX = 17; state.local.toY = 32;
             state.local.rx = 17; state.local.ry = 32;
             updateHud();
             return;
@@ -2618,18 +2626,22 @@
           startBattle();
         }
       } else if (state.mode === 'local') {
-        state.local.x = state.player.toX; state.local.y = state.player.toY;
+        state.local.x = state.local.toX; state.local.y = state.local.toY;
+        state.local.fromX = state.local.x; state.local.fromY = state.local.y;
         state.local.rx = state.local.x; state.local.ry = state.local.y;
         if (state.local.map[state.local.y][state.local.x] === 'exit') {
           clearKeys();
           state.mode = 'world';
           state.player.wx = 32; state.player.wy = 33;
+          state.player.fromX = 32; state.player.fromY = 33;
+          state.player.toX = 32; state.player.toY = 33;
           state.player.rx = 32; state.player.ry = 33;
           state.player.safeSteps = 6;
           updateHud();
         }
       } else if (state.mode === 'dungeon') {
-        state.dungeon.x = state.player.toX; state.dungeon.y = state.player.toY;
+        state.dungeon.x = state.dungeon.toX; state.dungeon.y = state.dungeon.toY;
+        state.dungeon.fromX = state.dungeon.x; state.dungeon.fromY = state.dungeon.y;
         state.dungeon.rx = state.dungeon.x; state.dungeon.ry = state.dungeon.y;
         const tile = state.dungeon.map[state.dungeon.y][state.dungeon.x];
         if (tile === 'slime') {
