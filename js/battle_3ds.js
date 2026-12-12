@@ -1,7 +1,7 @@
 'use strict';
 
 // =========================================================================
-// 流転の大地 - Aether Tectonica : クラシックJRPG 2Dバトル演出エンジン
+// 流転の大地 - Aether Tectonica : 複数敵＆パーティ対応 JRPGバトル演出エンジン
 // 配置パス: ko1rosan-tectonica/js/battle_3ds.js
 // =========================================================================
 (function (global) {
@@ -16,15 +16,11 @@
       this.clock = 0;
       this.biome = 'grass';
       this.groundTex = null;
-      this.enemyCanvas = null;
+      this.enemies = []; // [{ idx, name, hp, maxHp, canvas, flash, offY, scale }]
+      this.selectedTarget = 0;
 
       this.shakeTime = 0;
       this.shakePower = 0;
-      this.enemyOffX = 0;
-      this.enemyOffY = 0;
-      this.enemyScale = 1.0;
-      this.enemyFlash = 0;
-
       this.particles = [];
       this.popups = [];
     }
@@ -35,13 +31,14 @@
       this.clock = 0;
       this.biome = opts.biome || 'grass';
       this.groundTex = opts.groundTex || null;
-      this.enemyCanvas = opts.enemyCanvas || null;
-
+      this.enemies = (opts.enemies || []).map(e => ({
+        ...e,
+        flash: 0,
+        offY: 0,
+        scale: 1.0
+      }));
+      this.selectedTarget = 0;
       this.shakeTime = 0;
-      this.enemyOffX = 0;
-      this.enemyOffY = 0;
-      this.enemyScale = 1.0;
-      this.enemyFlash = 0;
       this.particles = [];
       this.popups = [];
 
@@ -56,6 +53,17 @@
       }
       this.particles = [];
       this.popups = [];
+    }
+
+    setSelectedTarget(idx) {
+      this.selectedTarget = idx;
+    }
+
+    getEnemyScreenX(index, total, w) {
+      if (total <= 1) return w * 0.5;
+      if (total === 2) return index === 0 ? w * 0.34 : w * 0.66;
+      const positions = [w * 0.24, w * 0.5, w * 0.76];
+      return positions[index] ?? w * 0.5;
     }
 
     spawnParticles(x, y, colors, count = 20, speed = 3.2) {
@@ -77,57 +85,93 @@
     spawnPopup(x, y, text, color = '#fde047') {
       this.popups.push({
         x, y, text, color,
-        vy: -1.3,
+        vy: -1.25,
         life: 44,
         maxLife: 44
       });
     }
 
-    playPlayerAttack(dmg) {
-      this.enemyFlash = 14;
-      this.enemyOffY = -8;
-      this.shakeTime = 10;
-      this.shakePower = 5;
+    playPlayerAttack(targetIdx, dmg) {
       const w = this.canvas.width || 560;
-      const h = this.canvas.height || 136;
-      this.spawnParticles(w * 0.5, h * 0.52, ['#fef08a', '#ffffff', '#f59e0b'], 22, 3.8);
-      this.spawnPopup(w * 0.5, h * 0.32, `-${dmg}`, '#fde047');
+      const h = this.canvas.height || 132;
+      const ex = this.getEnemyScreenX(targetIdx, this.enemies.length, w);
+      const en = this.enemies[targetIdx];
+      if (en) {
+        en.flash = 14;
+        en.offY = -8;
+      }
+      this.shakeTime = 9;
+      this.shakePower = 4;
+      this.spawnParticles(ex, h * 0.52, ['#fef08a', '#ffffff', '#f59e0b'], 20, 3.6);
+      this.spawnPopup(ex, h * 0.28, `-${dmg}`, '#fde047');
     }
 
-    playPlayerMagic(spellId, val, isHeal = false) {
+    playPlayerMagic(spellId, targetIdx, val, isHeal = false, isAoe = false) {
       const w = this.canvas.width || 560;
-      const h = this.canvas.height || 136;
+      const h = this.canvas.height || 132;
       if (isHeal) {
-        this.spawnParticles(w * 0.5, h * 0.55, ['#4ade80', '#bbf7d0', '#fef08a'], 24, 2.8);
-        this.spawnPopup(w * 0.5, h * 0.32, `HP +${val}`, '#4ade80');
+        this.spawnParticles(w * 0.5, h * 0.82, ['#4ade80', '#bbf7d0', '#fef08a'], 26, 2.8);
+        this.spawnPopup(w * 0.5, h * 0.72, `味方全体 HP +${val}`, '#4ade80');
+        return;
+      }
+      const cols = spellId === 'blizzard'
+        ? ['#38bdf8', '#e0f2fe', '#7dd3fc']
+        : ['#f97316', '#fde047', '#ef4444'];
+      const txtCol = spellId === 'blizzard' ? '#7dd3fc' : '#fb923c';
+      this.shakeTime = 12;
+      this.shakePower = 6;
+
+      if (isAoe) {
+        this.enemies.forEach((en, idx) => {
+          if (en.hp <= 0) return;
+          const ex = this.getEnemyScreenX(idx, this.enemies.length, w);
+          en.flash = 16;
+          en.offY = -9;
+          this.spawnParticles(ex, h * 0.52, cols, 16, 3.8);
+          this.spawnPopup(ex, h * 0.28, `-${val}`, txtCol);
+        });
       } else {
-        const cols = spellId === 'blizzard'
-          ? ['#38bdf8', '#e0f2fe', '#7dd3fc']
-          : ['#f97316', '#fde047', '#ef4444'];
-        const txtCol = spellId === 'blizzard' ? '#7dd3fc' : '#fb923c';
-        this.enemyFlash = 16;
-        this.enemyOffY = -10;
-        this.shakeTime = 12;
-        this.shakePower = 6;
-        this.spawnParticles(w * 0.5, h * 0.52, cols, 28, 4.2);
-        this.spawnPopup(w * 0.5, h * 0.32, `-${val}`, txtCol);
+        const ex = this.getEnemyScreenX(targetIdx, this.enemies.length, w);
+        const en = this.enemies[targetIdx];
+        if (en) {
+          en.flash = 16;
+          en.offY = -9;
+        }
+        this.spawnParticles(ex, h * 0.52, cols, 26, 4.0);
+        this.spawnPopup(ex, h * 0.28, `-${val}`, txtCol);
       }
     }
 
-    playEnemyAttack(dmg) {
-      this.enemyScale = 1.24;
-      this.enemyOffY = 12;
-      this.shakeTime = 14;
-      this.shakePower = 7;
+    playEnemyAttack(attackerIdx, targetName, dmg) {
       const w = this.canvas.width || 560;
-      const h = this.canvas.height || 136;
-      this.spawnParticles(w * 0.5, h * 0.65, ['#ef4444', '#fca5a5', '#f97316'], 18, 3.5);
-      this.spawnPopup(w * 0.5, h * 0.72, `-${dmg} ダメージ！`, '#f87171');
+      const h = this.canvas.height || 132;
+      const en = this.enemies[attackerIdx];
+      if (en) {
+        en.scale = 1.22;
+        en.offY = 10;
+      }
+      this.shakeTime = 12;
+      this.shakePower = 6;
+      this.spawnParticles(w * 0.5, h * 0.84, ['#ef4444', '#fca5a5', '#f97316'], 16, 3.2);
+      this.spawnPopup(w * 0.5, h * 0.76, `${targetName}に -${dmg}`, '#f87171');
+    }
+
+    playScoutResult(targetIdx, success) {
+      const w = this.canvas.width || 560;
+      const h = this.canvas.height || 132;
+      const ex = this.getEnemyScreenX(targetIdx, this.enemies.length, w);
+      if (success) {
+        this.spawnParticles(ex, h * 0.5, ['#f472b6', '#fbcfe8', '#fde047'], 30, 4.0);
+        this.spawnPopup(ex, h * 0.26, '契約成功！', '#f472b6');
+      } else {
+        this.spawnParticles(ex, h * 0.5, ['#94a3b8', '#cbd5e1'], 12, 2.2);
+        this.spawnPopup(ex, h * 0.26, '警戒された…', '#cbd5e1');
+      }
     }
 
     playVictory() {
       const w = this.canvas.width || 560;
-      const h = this.canvas.height || 136;
+      const h = this.canvas.height || 132;
       this.spawnParticles(w * 0.5, h * 0.52, ['#fbbf24', '#fef08a', '#38bdf8'], 32, 4.0);
     }
 
@@ -151,16 +195,15 @@
       g.fillRect(0, 0, w, horizon);
 
       if (this.biome === 'dungeon') {
-        g.fillStyle = '#0f172a';
         for (let i = 0; i < 6; i++) {
           const px = i * 105 + 15;
+          g.fillStyle = '#0f172a';
           g.fillRect(px, 0, 24, horizon);
           const flicker = Math.sin(this.clock * 8 + i) * 1.5;
           g.fillStyle = '#f97316';
           g.beginPath();
           g.arc(px + 12, horizon * 0.48, 4.5 + flicker * 0.3, 0, Math.PI * 2);
           g.fill();
-          g.fillStyle = '#0f172a';
         }
       } else {
         g.fillStyle = th.mtFar;
@@ -209,12 +252,8 @@
       if (!this.active || !this.ready) return;
       const g = this.ctx;
       const w = this.canvas.width || 560;
-      const h = this.canvas.height || 136;
+      const h = this.canvas.height || 132;
       this.clock += 0.04;
-
-      this.enemyOffX *= 0.8;
-      this.enemyOffY *= 0.8;
-      this.enemyScale += (1.0 - this.enemyScale) * 0.16;
 
       g.save();
       g.imageSmoothingEnabled = false;
@@ -227,28 +266,49 @@
 
       this.drawBackdrop(g, w, h);
 
-      // 中央にモンスターを堂々と正面配置
-      const eBob = Math.sin(this.clock * 2.2) * 3.5;
-      const ex = w * 0.5 + this.enemyOffX;
-      const ey = h * 0.54 + this.enemyOffY - eBob;
-      const eSize = 96 * this.enemyScale;
+      // 複数モンスターの横並び正面配置
+      const total = this.enemies.length;
+      const baseSize = total >= 3 ? 74 : (total === 2 ? 84 : 94);
+      this.enemies.forEach((en, idx) => {
+        if (en.hp <= 0) return;
+        en.offY *= 0.8;
+        en.scale += (1.0 - en.scale) * 0.16;
+        if (en.flash > 0) en.flash--;
 
-      g.fillStyle = 'rgba(2, 6, 23, 0.52)';
-      g.beginPath();
-      g.ellipse(ex, h * 0.58 + 38, 38 * this.enemyScale, 9, 0, 0, Math.PI * 2);
-      g.fill();
+        const eBob = Math.sin(this.clock * 2.2 + idx * 1.4) * 3;
+        const ex = this.getEnemyScreenX(idx, total, w);
+        const ey = h * 0.54 + en.offY - eBob;
+        const eSize = baseSize * en.scale;
 
-      if (this.enemyFlash > 0) this.enemyFlash--;
-      if (this.enemyFlash === 0 || (this.enemyFlash % 4) < 2) {
-        if (this.enemyCanvas) {
-          g.drawImage(this.enemyCanvas, ex - eSize / 2, ey - eSize / 2, eSize, eSize);
-        } else {
-          g.fillStyle = '#38bdf8';
+        // 接地影
+        g.fillStyle = 'rgba(2, 6, 23, 0.52)';
+        g.beginPath();
+        g.ellipse(ex, h * 0.58 + baseSize * 0.38, eSize * 0.38, 8, 0, 0, Math.PI * 2);
+        g.fill();
+
+        // ターゲット選択カーソル（▼）
+        if (idx === this.selectedTarget && total > 1) {
+          const curY = ey - eSize * 0.52 - 6 + Math.sin(this.clock * 5) * 2.5;
+          g.fillStyle = '#fbbf24';
           g.beginPath();
-          g.arc(ex, ey, 32, 0, Math.PI * 2);
+          g.moveTo(ex, curY + 7);
+          g.lineTo(ex - 6, curY);
+          g.lineTo(ex + 6, curY);
+          g.closePath();
           g.fill();
         }
-      }
+
+        if (en.flash === 0 || (en.flash % 4) < 2) {
+          if (en.canvas) {
+            g.drawImage(en.canvas, ex - eSize / 2, ey - eSize / 2, eSize, eSize);
+          } else {
+            g.fillStyle = '#38bdf8';
+            g.beginPath();
+            g.arc(ex, ey, 28, 0, Math.PI * 2);
+            g.fill();
+          }
+        }
+      });
 
       // パーティクル演出
       for (let i = this.particles.length - 1; i >= 0; i--) {
@@ -271,7 +331,7 @@
         pop.vy *= 0.94;
         pop.life--;
         g.globalAlpha = Math.min(1, pop.life / 14);
-        g.font = '900 19px sans-serif';
+        g.font = '900 17px sans-serif';
         g.textAlign = 'center';
         g.strokeStyle = '#020617';
         g.lineWidth = 4;
