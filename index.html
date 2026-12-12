@@ -2221,10 +2221,10 @@
 
     function loadExternalBattleModule() {
       const s = document.createElement('script');
-      s.src = `./js/battle_3ds.js?v=20261212_bgfx`;
+      s.src = `./js/battle_3ds.js?v=20261212_fxfix`;
       s.onerror = () => {
         const s2 = document.createElement('script');
-        s2.src = `https://raw.githubusercontent.com/K1roSan/ko1rosan-tectonica/main/js/battle_3ds.js?v=20261212_bgfx`;
+        s2.src = `https://raw.githubusercontent.com/K1roSan/ko1rosan-tectonica/main/js/battle_3ds.js?v=20261212_fxfix`;
         document.head.appendChild(s2);
       };
       document.head.appendChild(s);
@@ -2263,8 +2263,11 @@
       state.ui.activeModal = 'modal-battle';
 
       const cv = document.getElementById('battleStageCanvas');
-      if (!state.battle.engine) {
-        state.battle.engine = window.Battle3DSEngine ? new window.Battle3DSEngine(cv) : createFallbackBattleEngine(cv);
+      if (window.Battle3DSEngine && !(state.battle.engine instanceof window.Battle3DSEngine)) {
+        state.battle.engine?.stop();
+        state.battle.engine = new window.Battle3DSEngine(cv);
+      } else if (!state.battle.engine) {
+        state.battle.engine = createFallbackBattleEngine(cv);
       }
       const gTex = biome === 'dungeon' ? state.assets.dungeonTiles.floor : state.assets.tiles[biome];
       state.battle.engine.start({ biome, groundTex: gTex, enemies });
