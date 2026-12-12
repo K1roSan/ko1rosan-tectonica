@@ -31,7 +31,8 @@
       this.clock = 0;
       this.biome = opts.biome || 'grass';
       this.groundTex = opts.groundTex || null;
-      this.enemies = (opts.enemies || []).map(e => ({
+      const rawEnemies = opts.enemies || (opts.enemy ? [opts.enemy] : []);
+      this.enemies = rawEnemies.map(e => ({
         ...e,
         flash: 0,
         offY: 0,
