@@ -177,7 +177,13 @@
     .party-pill {
       flex: 1; min-width: 130px; padding: 5px 8px; border-radius: 6px;
       background: #0f172a; border: 1px solid #475569; font-size: 11px;
+      transition: border-color 0.15s, background 0.15s;
     }
+    .party-pill.active-actor {
+      border: 2px solid var(--dq-gold); background: #1e293b;
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.35);
+    }
+    .party-pill.dead { opacity: 0.45; }
     .battle-log {
       height: 76px; overflow-y: auto; padding: 8px 10px; background: #020617;
       border: 1px solid #334155; border-radius: 6px; font-size: 12px; line-height: 1.45;
@@ -476,7 +482,7 @@
       dialog: { active: false, speaker: '', text: '', choices: [], onClose: null },
       battle: {
         active: false, biome: 'grass', enemies: [], targetIdx: 0,
-        defending: false, busy: false, engine: null
+        actorIdx: 0, defendingIds: {}, busy: false, engine: null
       },
       ui: { activeModal: null },
       keys: {},
@@ -665,13 +671,76 @@
     }
 
     function processCharacterTileset(img, label) {
-      const outfits = ['traveler', 'knight', 'mage', 'merchant'];
+      // char_human_m_6x4_01.png の実際の行並び: 0:騎士, 1:魔導士, 2:旅人, 3:狩人/商人
+      const outfits = ['knight', 'mage', 'traveler', 'merchant'];
       const frames = {};
+
+      // 横向きの「足が開いた絵」から、足が中央で揃った通過ポーズ（中割り）を自動合成する
+      const makeSideNeutral = (src) => {
+        const w = src.width, h = src.height;
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const g = c.getContext('2d');
+        g.imageSmoothingEnabled = false;
+        const splitY = Math.floor(h * 0.68);
+        // 上半身：通過ポーズは頭が少し高くなる（上へ2px）
+        g.drawImage(src, 0, 0, w, splitY, 0, -2, w, splitY);
+        // 下半身（足元）：横幅を中央へ56%にギュッと寄せて両足を揃えた立ち姿にする
+        const legH = h - splitY;
+        const legW = Math.max(1, Math.floor(w * 0.56));
+        const legX = Math.floor((w - legW) / 2);
+        g.drawImage(src, 0, splitY, w, legH, legX, splitY - 1, legW, legH + 1);
+        return c;
+      };
+
+      // 横向きの反対足踏み出し風バリエーション（腕・足の位相をわずかに変化）
+      const makeSideStepAlt = (src) => {
+        const w = src.width, h = src.height;
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const g = c.getContext('2d');
+        g.imageSmoothingEnabled = false;
+        const splitY = Math.floor(h * 0.68);
+        g.drawImage(src, 0, 0, w, splitY, 1, 1, w, splitY);
+        const legH = h - splitY;
+        const legW = Math.floor(w * 0.86);
+        const legX = Math.floor((w - legW) / 2) + 1;
+        g.drawImage(src, 0, splitY, w, legH, legX, splitY, legW, legH);
+        return c;
+      };
+
+      // 正面・背面の立ち中割りフレーム（足を少し中央へ寄せて1px高くする）
+      const makeFrontBackNeutral = (src) => {
+        const w = src.width, h = src.height;
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const g = c.getContext('2d');
+        g.imageSmoothingEnabled = false;
+        const splitY = Math.floor(h * 0.72);
+        g.drawImage(src, 0, 0, w, splitY, 0, -1, w, splitY);
+        const legH = h - splitY;
+        const legW = Math.floor(w * 0.84);
+        const legX = Math.floor((w - legW) / 2);
+        g.drawImage(src, 0, splitY, w, legH, legX, splitY - 1, legW, legH + 1);
+        return c;
+      };
+
       outfits.forEach((key, row) => {
-        frames[key] = [];
+        const raw = [];
         for (let col = 0; col < 6; col++) {
-          frames[key].push(removeOuterSampledBg(sliceGridCell(img, 6, 4, col, row, 1, 1, 0.01), 'light'));
+          raw.push(removeOuterSampledBg(sliceGridCell(img, 6, 4, col, row, 1, 1, 0.01), 'light'));
         }
+        const downNeutral = makeFrontBackNeutral(raw[0]);
+        const sideNeutral = makeSideNeutral(raw[2]);
+        const sideStepAlt = makeSideStepAlt(raw[3] || raw[2]);
+        const upNeutral   = makeFrontBackNeutral(raw[4]);
+
+        // 各方向とも [踏み出し1, 足揃え(中割り), 踏み出し2, 足揃え(中割り)] の4フェーズ構成
+        frames[key] = {
+          down:  [raw[0], downNeutral, raw[1], downNeutral],
+          right: [raw[2], sideNeutral, sideStepAlt, sideNeutral],
+          up:    [raw[4], upNeutral,   raw[5], upNeutral]
+        };
       });
       state.assets.charFrames = frames;
       state.assets.charReady = true;
@@ -904,8 +973,10 @@
 
       // NPC配置（固定店主・国王・衛兵 + 自律歩行住人）
       const addNpc = (id, name, outfit, x, y, dir, wander, onTalk) => {
-        npcs.push({ id, name, outfit, x, y, rx: x, ry: y, fromX: x, fromY: y, dir, wander, moving: false, moveProg: 0, waitTick: 20 + Math.floor(Math.random() * 50), onTalk });
+        npcs.push({ id, name, outfit, x, y, rx: x, ry: y, fromX: x, fromY: y, dir, wander, moving: false, moveProg: 0, alpha: 1, fading: false, gone: false, waitTick: 20 + Math.floor(Math.random() * 50), onTalk });
       };
+      const isAlreadyRecruited = (memberId) =>
+        state.player.party.some(m => m.id === memberId) || state.player.roster.some(m => m.id === memberId);
 
       addNpc('king', 'アエテルナ国王', 'knight', 17, 4, 'down', false, () => {
         state.player.hp = state.player.maxHp;
@@ -945,17 +1016,17 @@
           openDialog('ギルド受付', `現在の依頼は「${q.title}」です。\n魔物をあと ${q.need - state.player.questKills} 体討伐して報告してください。`);
         }
       });
-      addNpc('ally_gain', '剣士ガイン', 'knight', 8, 23, 'down', false, () => {
-        const has = state.player.party.some(m => m.id === 'gain') || state.player.roster.some(m => m.id === 'gain');
-        if (has) {
-          openDialog('剣士ガイン', '俺はいつでも行けるぜ！メニューの「なかま・従魔編成」でパーティに入れてくれ。');
-        } else {
+      if (!isAlreadyRecruited('gain')) {
+        addNpc('ally_gain', '剣士ガイン', 'knight', 8, 23, 'down', false, () => {
           openDialog('剣士ガイン', 'おい、あんた流転の大地へ挑むのか？腕利きが必要なら俺も連れて行けよ！', [
-            { label: '仲間に誘う', action: () => { recruitMember({ id: 'gain', name: '剣士ガイン', isMonster: false, hp: 115, maxHp: 115, atk: 20, def: 10 }); closeDialog(); } },
+            { label: '仲間に誘う', action: () => {
+              recruitMember({ id: 'gain', name: '剣士ガイン', role: 'warrior', isMonster: false, hp: 115, maxHp: 115, mp: 20, maxMp: 20, atk: 20, def: 10, skill: { name: '渾身斬り', mp: 6, mult: 1.7 } }, 'ally_gain');
+              closeDialog();
+            }},
             { label: 'また今度', action: closeDialog }
           ]);
-        }
-      });
+        });
+      }
       addNpc('mage_shop', '魔導書店員', 'mage', 28, 15, 'down', false, () => {
         openDialog('魔導書店員', '秘伝の魔導書と回復薬を取り揃えています。', [
           { label: 'ブリザード習得 (銀1銅80)', action: () => learnSpell('blizzard', 180) },
@@ -979,17 +1050,17 @@
           { label: 'やめる', action: closeDialog }
         ]);
       });
-      addNpc('ally_lydia', '魔導士リディア', 'mage', 20, 20, 'left', true, () => {
-        const has = state.player.party.some(m => m.id === 'lydia') || state.player.roster.some(m => m.id === 'lydia');
-        if (has) {
-          openDialog('魔導士リディア', '魔法の支援なら任せて！一緒に迷宮を調べましょう。');
-        } else {
+      if (!isAlreadyRecruited('lydia')) {
+        addNpc('ally_lydia', '魔導士リディア', 'mage', 20, 20, 'left', true, () => {
           openDialog('魔導士リディア', '地殻変動の調査に同行させてほしいな。回復も攻撃魔法も得意なのよ！', [
-            { label: '仲間に誘う', action: () => { recruitMember({ id: 'lydia', name: '魔導士リディア', isMonster: false, hp: 85, maxHp: 85, atk: 18, def: 7 }); closeDialog(); } },
+            { label: '仲間に誘う', action: () => {
+              recruitMember({ id: 'lydia', name: '魔導士リディア', role: 'mage', isMonster: false, hp: 85, maxHp: 85, mp: 45, maxMp: 45, atk: 16, def: 7, spells: ['fire', 'blizzard', 'heal'] }, 'ally_lydia');
+              closeDialog();
+            }},
             { label: 'また今度', action: closeDialog }
           ]);
-        }
-      });
+        });
+      }
       addNpc('scholar', '地質学者', 'traveler', 15, 21, 'right', true, () => {
         openDialog('地質学者', 'この世界では時間が経つと視界の外で少しずつ地形が変化するんだよ。\nたまに「魔法の地図 [Tab]」で大陸の様子を確かめてみるといい。');
       });
@@ -1041,20 +1112,28 @@
     // =========================================================================
     // 5. 描画エンジン（ワールド・王都・ダンジョン・キャラクター）
     // =========================================================================
-    function drawCharacterSprite(g, px, py, outfit, dir, walkAnim, size = TILE_PX, stepSeed = 0) {
+    function drawCharacterSprite(g, px, py, outfit, dir, walkAnim, size = TILE_PX, stepSeed = 0, moveProg = 0, alpha = 1) {
+      if (alpha <= 0.01) return;
       g.save();
-      const step = walkAnim ? ((stepSeed + (state.player.moveProg > 0.45 ? 1 : 0)) % 2) : 0;
-      const bobY = walkAnim && step === 1 ? -2 : 0;
+      g.globalAlpha = alpha;
+
+      // 4フェーズ歩行サイクル: 静止時は足揃え(1)、歩行中は「踏み出し(0/2) → 足揃え(1/3)」を1歩ごとに明確に切り替える
+      let phase = 1;
+      if (walkAnim) {
+        const sub = moveProg < 0.55 ? 0 : 1; // 前半は踏み出し、後半は足揃え
+        phase = ((stepSeed % 2) * 2 + sub) % 4;
+      }
+      const bobY = (walkAnim && (phase === 1 || phase === 3)) ? -2 : 0;
 
       if (state.assets.charReady && state.assets.charFrames?.[outfit]) {
-        const frames = state.assets.charFrames[outfit];
-        let frameIdx = step;
+        const set = state.assets.charFrames[outfit];
         let flipX = false;
-        if (dir === 'right') frameIdx = 2 + step;
-        else if (dir === 'left') { frameIdx = 2 + step; flipX = true; }
-        else if (dir === 'up') frameIdx = 4 + step;
+        let dirArr = set.down;
+        if (dir === 'right') dirArr = set.right;
+        else if (dir === 'left') { dirArr = set.right; flipX = true; }
+        else if (dir === 'up') dirArr = set.up;
 
-        const spr = frames[frameIdx] || frames[0];
+        const spr = dirArr[phase] || dirArr[1] || dirArr[0];
         if (spr) {
           g.translate(px + size * 0.5, py + size * 0.5 + bobY);
           if (flipX) g.scale(-1, 1);
@@ -1101,14 +1180,84 @@
     function drawWorldTile(ctx, x, y, sx, sy) {
       const cell = state.world[y][x];
       const t = state.assets.tiles;
-      if (state.assets.terrainReady && t[cell.biome]) {
+      const isWater = (b) => b === 'deepSea' || b === 'shallowSea';
+
+      if (cell.biome === 'beach') {
+        // 斜め1枚絵の海岸タイルをそのまま敷き詰めず、シームレスな砂浜ベースを描画する
+        if (state.assets.terrainReady && t.desert) {
+          drawSeamlessTile(ctx, t.desert, x, y, sx, sy, true);
+          ctx.fillStyle = 'rgba(254, 243, 199, 0.26)';
+          ctx.fillRect(sx, sy, TILE_PX, TILE_PX);
+        } else {
+          ctx.fillStyle = '#e7cf96';
+          ctx.fillRect(sx, sy, TILE_PX, TILE_PX);
+        }
+      } else if (state.assets.terrainReady && t[cell.biome]) {
         const useMirror = cell.biome === 'grass' || cell.biome === 'desert' || cell.biome === 'wasteland' || cell.biome === 'deepSea' || cell.biome === 'shallowSea';
         drawSeamlessTile(ctx, t[cell.biome], x, y, sx, sy, useMirror);
       } else {
-        const cols = { deepSea: '#1e3a8a', shallowSea: '#0284c7', beach: '#fde68a', grass: '#3f7d20', flowers: '#4d9429', forest: '#166534', desert: '#d97706', wasteland: '#78716c', mountain: '#57534e', snow: '#cbd5e1', volcano: '#7f1d1d' };
+        const cols = { deepSea: '#1e3a8a', shallowSea: '#0284c7', beach: '#e7cf96', grass: '#3f7d20', flowers: '#4d9429', forest: '#166534', desert: '#d97706', wasteland: '#78716c', mountain: '#57534e', snow: '#cbd5e1', volcano: '#7f1d1d' };
         ctx.fillStyle = cols[cell.biome] || '#3f7d20';
         ctx.fillRect(sx, sy, TILE_PX, TILE_PX);
       }
+
+      // 陸地と海の境界に自然な波打ち際・浅瀬グラデーションを自動描画（オートタイル風）
+      if (!isWater(cell.biome)) {
+        const nTop = state.world[y - 1]?.[x]?.biome;
+        const nBot = state.world[y + 1]?.[x]?.biome;
+        const nLft = state.world[y]?.[x - 1]?.biome;
+        const nRgt = state.world[y]?.[x + 1]?.biome;
+        const wave = Math.sin(state.animTick * 0.08 + x * 0.7 + y * 0.5) * 1.5;
+
+        if (isWater(nTop)) {
+          const g = ctx.createLinearGradient(0, sy, 0, sy + 12);
+          g.addColorStop(0, 'rgba(56, 189, 248, 0.85)');
+          g.addColorStop(0.55, 'rgba(224, 242, 254, 0.55)');
+          g.addColorStop(1, 'rgba(224, 242, 254, 0)');
+          ctx.fillStyle = g;
+          ctx.fillRect(sx, sy, TILE_PX, 12 + wave);
+        }
+        if (isWater(nBot)) {
+          const g = ctx.createLinearGradient(0, sy + TILE_PX, 0, sy + TILE_PX - 12);
+          g.addColorStop(0, 'rgba(56, 189, 248, 0.85)');
+          g.addColorStop(0.55, 'rgba(224, 242, 254, 0.55)');
+          g.addColorStop(1, 'rgba(224, 242, 254, 0)');
+          ctx.fillStyle = g;
+          ctx.fillRect(sx, sy + TILE_PX - (12 + wave), TILE_PX, 12 + wave);
+        }
+        if (isWater(nLft)) {
+          const g = ctx.createLinearGradient(sx, 0, sx + 12, 0);
+          g.addColorStop(0, 'rgba(56, 189, 248, 0.85)');
+          g.addColorStop(0.55, 'rgba(224, 242, 254, 0.55)');
+          g.addColorStop(1, 'rgba(224, 242, 254, 0)');
+          ctx.fillStyle = g;
+          ctx.fillRect(sx, sy, 12 + wave, TILE_PX);
+        }
+        if (isWater(nRgt)) {
+          const g = ctx.createLinearGradient(sx + TILE_PX, 0, sx + TILE_PX - 12, 0);
+          g.addColorStop(0, 'rgba(56, 189, 248, 0.85)');
+          g.addColorStop(0.55, 'rgba(224, 242, 254, 0.55)');
+          g.addColorStop(1, 'rgba(224, 242, 254, 0)');
+          ctx.fillStyle = g;
+          ctx.fillRect(sx + TILE_PX - (12 + wave), sy, 12 + wave, TILE_PX);
+        }
+
+        // 砂浜と草原の境界をやわらかくブレンド
+        if (cell.biome === 'beach') {
+          const blendGrass = (x0, y0, x1, y1, rx, ry, rw, rh) => {
+            const g = ctx.createLinearGradient(x0, y0, x1, y1);
+            g.addColorStop(0, 'rgba(63, 125, 32, 0.55)');
+            g.addColorStop(1, 'rgba(63, 125, 32, 0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(rx, ry, rw, rh);
+          };
+          if (nTop === 'grass' || nTop === 'forest' || nTop === 'flowers') blendGrass(0, sy, 0, sy + 10, sx, sy, TILE_PX, 10);
+          if (nBot === 'grass' || nBot === 'forest' || nBot === 'flowers') blendGrass(0, sy + TILE_PX, 0, sy + TILE_PX - 10, sx, sy + TILE_PX - 10, TILE_PX, 10);
+          if (nLft === 'grass' || nLft === 'forest' || nLft === 'flowers') blendGrass(sx, 0, sx + 10, 0, sx, sy, 10, TILE_PX);
+          if (nRgt === 'grass' || nRgt === 'forest' || nRgt === 'flowers') blendGrass(sx + TILE_PX, 0, sx + TILE_PX - 10, 0, sx + TILE_PX - 10, sy, 10, TILE_PX);
+        }
+      }
+
       if (state.showGrid) {
         ctx.strokeStyle = 'rgba(255,255,255,0.16)';
         ctx.strokeRect(sx, sy, TILE_PX, TILE_PX);
@@ -1355,7 +1504,7 @@
         for (const poi of state.pois) {
           drawWorldPoi(ctx, poi, Math.round(poi.x * TILE_PX - camX), Math.round(poi.y * TILE_PX - camY));
         }
-        drawCharacterSprite(ctx, Math.round(state.player.rx * TILE_PX - camX), Math.round(state.player.ry * TILE_PX - camY), outfit, state.player.dir, state.player.moving, TILE_PX, state.player.stepCount);
+        drawCharacterSprite(ctx, Math.round(state.player.rx * TILE_PX - camX), Math.round(state.player.ry * TILE_PX - camY), outfit, state.player.dir, state.player.moving, TILE_PX, state.player.stepCount, state.player.moveProg, 1);
       } else if (state.mode === 'local') {
         const S = state.local.size;
         const mapW = S * TILE_PX, mapH = S * TILE_PX;
@@ -1371,9 +1520,23 @@
           if (!obj.overlay) drawLocalObject(ctx, obj, Math.round(obj.x * TILE_PX - camX), Math.round(obj.y * TILE_PX - camY));
         }
         for (const npc of state.local.npcs) {
-          drawCharacterSprite(ctx, Math.round(npc.rx * TILE_PX - camX), Math.round(npc.ry * TILE_PX - camY), npc.outfit, npc.dir, !!npc.moving, TILE_PX, Math.floor(state.animTick / 10));
+          if (npc.gone) continue;
+          const nx = Math.round(npc.rx * TILE_PX - camX);
+          const ny = Math.round(npc.ry * TILE_PX - camY);
+          drawCharacterSprite(ctx, nx, ny, npc.outfit, npc.dir, !!npc.moving, TILE_PX, Math.floor(state.animTick / 14), npc.moveProg || 0, npc.alpha ?? 1);
+          if (npc.fading && npc.alpha > 0.05) {
+            ctx.save();
+            ctx.globalAlpha = npc.alpha * 0.7;
+            ctx.fillStyle = '#fef08a';
+            for (let i = 0; i < 4; i++) {
+              const ang = state.animTick * 0.2 + i * 1.57;
+              const rad = (1 - npc.alpha) * 24 + 6;
+              ctx.fillRect(nx + TILE_PX / 2 + Math.cos(ang) * rad, ny + TILE_PX / 2 + Math.sin(ang) * rad - (1 - npc.alpha) * 14, 4, 4);
+            }
+            ctx.restore();
+          }
         }
-        drawCharacterSprite(ctx, Math.round(state.local.rx * TILE_PX - camX), Math.round(state.local.ry * TILE_PX - camY), outfit, state.player.dir, state.player.moving, TILE_PX, state.player.stepCount);
+        drawCharacterSprite(ctx, Math.round(state.local.rx * TILE_PX - camX), Math.round(state.local.ry * TILE_PX - camY), outfit, state.player.dir, state.player.moving, TILE_PX, state.player.stepCount, state.player.moveProg, 1);
         // 上層オーバーレイ（城門アーチなど：キャラの手前に描画してくぐる立体感を出す）
         for (const obj of state.local.objects) {
           if (obj.overlay) drawLocalObject(ctx, obj, Math.round(obj.x * TILE_PX - camX), Math.round(obj.y * TILE_PX - camY));
@@ -1398,7 +1561,7 @@
           ctx.fillStyle = ch.opened ? '#78350f' : '#fbbf24';
           ctx.fillRect(sx + 8, sy + 12, TILE_PX - 16, TILE_PX - 20);
         }
-        drawCharacterSprite(ctx, Math.round(state.dungeon.rx * TILE_PX - camX), Math.round(state.dungeon.ry * TILE_PX - camY), outfit, state.player.dir, state.player.moving, TILE_PX, state.player.stepCount);
+        drawCharacterSprite(ctx, Math.round(state.dungeon.rx * TILE_PX - camX), Math.round(state.dungeon.ry * TILE_PX - camY), outfit, state.player.dir, state.player.moving, TILE_PX, state.player.stepCount, state.player.moveProg, 1);
       }
     }
 
@@ -1421,7 +1584,7 @@
         if (!objsHere.some(o => o.passable)) return false;
       }
       if (objsHere.some(o => !o.passable)) return false;
-      if (state.local.npcs.some(n => n.x === x && n.y === y)) return false;
+      if (state.local.npcs.some(n => !n.gone && !n.fading && n.x === x && n.y === y)) return false;
       if (isNpc && state.local.x === x && state.local.y === y) return false;
       return true;
     }
@@ -1567,10 +1730,16 @@
         else if (state.keys['ArrowRight'] || state.keys['KeyD']) tryStartMove('right');
       }
 
-      // 王都NPCの自律歩行
-      if (state.mode === 'local' && !state.dialog.active && !state.battle.active && !state.ui.activeModal) {
+      // 王都NPCの自律歩行＆仲間加入フェードアウト
+      if (state.mode === 'local') {
         for (const npc of state.local.npcs) {
-          if (!npc.wander) continue;
+          if (npc.gone) continue;
+          if (npc.fading) {
+            npc.alpha = Math.max(0, (npc.alpha ?? 1) - 0.035);
+            if (npc.alpha <= 0) npc.gone = true;
+            continue;
+          }
+          if (!npc.wander || state.dialog.active || state.battle.active || state.ui.activeModal) continue;
           if (npc.moving) {
             npc.moveProg += 0.08;
             const p = Math.min(1, npc.moveProg);
@@ -1640,10 +1809,10 @@
         if (chest) { openChestReward(chest, true); return; }
 
         // 正面のNPC、またはカウンター越し（2マス先）のNPCを検索
-        let npc = state.local.npcs.find(n => n.x === tx && n.y === ty);
+        let npc = state.local.npcs.find(n => !n.gone && !n.fading && n.x === tx && n.y === ty);
         if (!npc) {
           const isCounter = state.local.objects.some(o => o.x === tx && o.y === ty && o.type === 'counter');
-          if (isCounter) npc = state.local.npcs.find(n => n.x === tx + dx && n.y === ty + dy);
+          if (isCounter) npc = state.local.npcs.find(n => !n.gone && !n.fading && n.x === tx + dx && n.y === ty + dy);
         }
         if (npc) {
           // プレイヤーの方向へ振り向く
@@ -1733,15 +1902,28 @@
       state.player.potions++;
       updateHud();
       showToast('ポーションを購入した！');
+      closeDialog();
     }
 
-    function recruitMember(member) {
+    function recruitMember(member, npcId = null) {
+      if (state.player.party.some(m => m.id === member.id) || state.player.roster.some(m => m.id === member.id)) {
+        showToast(`${member.name}はすでに仲間です`);
+        return;
+      }
       if (state.player.party.length < 2) {
         state.player.party.push(member);
-        showToast(`${member.name} がパーティに加わった！`);
+        showToast(`${member.name}がパーティに加わった！`);
       } else {
         state.player.roster.push(member);
-        showToast(`${member.name} が待機メンバーに加わった！`);
+        showToast(`${member.name}が待機メンバーに加わった！`);
+      }
+      if (npcId && state.local?.npcs) {
+        const npc = state.local.npcs.find(n => n.id === npcId);
+        if (npc) {
+          npc.fading = true;
+          npc.wander = false;
+          npc.moving = false;
+        }
       }
       updateHud();
     }
@@ -2008,7 +2190,8 @@
       state.battle.biome = biome;
       state.battle.enemies = enemies;
       state.battle.targetIdx = 0;
-      state.battle.defending = false;
+      state.battle.actorIdx = 0;
+      state.battle.defendingIds = {};
       state.battle.busy = false;
       state.ui.activeModal = 'modal-battle';
 
@@ -2025,8 +2208,55 @@
       document.getElementById('battle-subcmds').classList.remove('show');
       addBattleLog(count > 1 ? `${enemies.map(e => e.name).join('・')} があらわれた！` : `${enemies[0].name} があらわれた！`);
       renderBattleBars();
+      updateBattleCmdButtons();
       setBattleCmdsDisabled(false);
       document.getElementById('modal-battle').classList.add('show');
+    }
+
+    function getBattlePartyList() {
+      const hero = {
+        id: 'hero', name: '主人公', isHero: true, isMonster: false,
+        hp: state.player.hp, maxHp: state.player.maxHp,
+        mp: state.player.mp, maxMp: state.player.maxMp,
+        spells: state.player.spells
+      };
+      return [hero, ...state.player.party];
+    }
+
+    function getCurrentBattleActor() {
+      const list = getBattlePartyList();
+      return list[state.battle.actorIdx] || list[0];
+    }
+
+    function updateBattleCmdButtons() {
+      const actor = getCurrentBattleActor();
+      const btnMagic = document.getElementById('cmd-magic');
+      const btnItem  = document.getElementById('cmd-item');
+      const btnScout = document.getElementById('cmd-scout');
+      const btnRun   = document.getElementById('cmd-run');
+
+      if (actor.isHero) {
+        btnMagic.textContent = 'まほう';
+        btnMagic.style.display = '';
+        btnItem.style.display = '';
+        btnScout.style.display = '';
+        btnRun.style.display = '';
+      } else if (actor.spells && actor.spells.length > 0) {
+        btnMagic.textContent = 'まほう';
+        btnMagic.style.display = '';
+        btnItem.style.display = '';
+        btnScout.style.display = 'none';
+        btnRun.style.display = 'none';
+      } else {
+        btnMagic.textContent = actor.skill ? actor.skill.name : 'とくぎ';
+        btnMagic.style.display = '';
+        btnItem.style.display = actor.isMonster ? 'none' : '';
+        btnScout.style.display = 'none';
+        btnRun.style.display = 'none';
+      }
+      if (state.battle.active && !state.battle.busy) {
+        document.getElementById('battle-title').textContent = `▶ ${actor.name} のコマンド`;
+      }
     }
 
     function addBattleLog(msg) {
@@ -2068,65 +2298,111 @@
       });
 
       const pBar = document.getElementById('battle-party-bar');
-      pBar.innerHTML = `<div class="party-pill"><strong>主人公</strong> HP ${state.player.hp}/${state.player.maxHp} <span style="color:#38bdf8;">MP ${state.player.mp}/${state.player.maxMp}</span></div>`;
-      state.player.party.forEach(m => {
+      pBar.innerHTML = '';
+      const partyList = getBattlePartyList();
+      partyList.forEach((m, idx) => {
         const div = document.createElement('div');
-        div.className = 'party-pill';
-        div.innerHTML = `<strong>${m.name}</strong> HP ${Math.max(0, m.hp)}/${m.maxHp}`;
+        const isCurrent = idx === state.battle.actorIdx && !state.battle.busy && m.hp > 0;
+        div.className = `party-pill ${isCurrent ? 'active-actor' : ''} ${m.hp <= 0 ? 'dead' : ''}`;
+        const mpHtml = m.maxMp ? ` <span style="color:#38bdf8;">MP ${m.mp}/${m.maxMp}</span>` : '';
+        div.innerHTML = `<strong>${isCurrent ? '▶ ' : ''}${m.name}</strong> HP ${Math.max(0, m.hp)}/${m.maxHp}${mpHtml}`;
         pBar.appendChild(div);
       });
+    }
+
+    function advanceToNextActorOrEnemyTurn() {
+      if (!state.battle.active) return;
+      if (state.battle.enemies.every(e => e.hp <= 0)) {
+        handleBattleVictory();
+        return;
+      }
+
+      const list = getBattlePartyList();
+      let nextIdx = state.battle.actorIdx + 1;
+      while (nextIdx < list.length && list[nextIdx].hp <= 0) nextIdx++;
+
+      if (nextIdx < list.length) {
+        state.battle.actorIdx = nextIdx;
+        state.battle.busy = false;
+        renderBattleBars();
+        updateBattleCmdButtons();
+        setBattleCmdsDisabled(false);
+      } else {
+        // 味方全員の行動が完了 → 敵の反撃ターンへ
+        setTimeout(runEnemiesTurn, 420);
+      }
     }
 
     function battleAction(action, spellId = null) {
       if (!state.battle.active || state.battle.busy) return;
       ensureValidTarget();
+      const actor = getCurrentBattleActor();
       const target = state.battle.enemies[state.battle.targetIdx];
-      state.battle.defending = false;
       document.getElementById('battle-subcmds').classList.remove('show');
 
       if (action === 'attack') {
         state.battle.busy = true; setBattleCmdsDisabled(true);
-        const w = WEAPON_DEFS[state.player.weaponId];
-        const dmg = Math.max(4, w.atk + state.player.prof.sword * 2 - Math.floor(target.def * 0.5) + Math.floor(Math.random() * 6));
+        let dmg = 0;
+        if (actor.isHero) {
+          const w = WEAPON_DEFS[state.player.weaponId];
+          dmg = Math.max(4, w.atk + state.player.prof.sword * 2 - Math.floor(target.def * 0.5) + Math.floor(Math.random() * 6));
+          addBattleLog(`主人公は${w.name}で攻撃！ ${target.name}に ${dmg} のダメージ！`);
+          if (Math.random() < 0.25) state.player.prof.sword++;
+        } else {
+          dmg = Math.max(4, actor.atk - Math.floor(target.def * 0.45) + Math.floor(Math.random() * 5));
+          addBattleLog(`${actor.name}の攻撃！ ${target.name}に ${dmg} のダメージ！`);
+        }
         target.hp = Math.max(0, target.hp - dmg);
         state.battle.engine?.playPlayerAttack(state.battle.targetIdx, dmg);
-        addBattleLog(`${w.name}で攻撃！ ${target.name}に ${dmg} のダメージ！`);
-        if (Math.random() < 0.25) state.player.prof.sword++;
       } else if (action === 'magic') {
         const sp = SPELL_DEFS.find(s => s.id === spellId);
-        if (!sp || state.player.mp < sp.mp) { addBattleLog('MPが足りない！'); return; }
+        const curMp = actor.isHero ? state.player.mp : (actor.mp ?? 0);
+        if (!sp || curMp < sp.mp) { addBattleLog(`${actor.name}はMPが足りない！`); return; }
         state.battle.busy = true; setBattleCmdsDisabled(true);
-        state.player.mp -= sp.mp;
+        if (actor.isHero) state.player.mp -= sp.mp;
+        else actor.mp -= sp.mp;
+
+        const magBonus = actor.isHero ? state.player.prof.magic * 4 : 8;
         if (sp.type === 'heal') {
-          const healAmt = sp.power + state.player.prof.magic * 4;
+          const healAmt = sp.power + magBonus;
           state.player.hp = Math.min(state.player.maxHp, state.player.hp + healAmt);
           state.player.party.forEach(m => { if (m.hp > 0) m.hp = Math.min(m.maxHp, m.hp + healAmt); });
           state.battle.engine?.playPlayerMagic(sp.id, 0, healAmt, true, false);
-          addBattleLog(`${sp.name}を唱えた！ 味方全体のHPが ${healAmt} 回復した！`);
+          addBattleLog(`${actor.name}は${sp.name}を唱えた！ 味方全体のHPが ${healAmt} 回復した！`);
         } else if (sp.type === 'aoe') {
-          const dmg = sp.power + state.player.prof.magic * 3;
+          const dmg = sp.power + Math.floor(magBonus * 0.8);
           state.battle.enemies.forEach(en => { if (en.hp > 0) en.hp = Math.max(0, en.hp - dmg); });
           state.battle.engine?.playPlayerMagic(sp.id, 0, dmg, false, true);
-          addBattleLog(`${sp.name}を唱えた！ 魔物全体に ${dmg} のダメージ！`);
+          addBattleLog(`${actor.name}は${sp.name}を唱えた！ 魔物全体に ${dmg} のダメージ！`);
         } else {
-          const dmg = sp.power + state.player.prof.magic * 4;
+          const dmg = sp.power + magBonus;
           target.hp = Math.max(0, target.hp - dmg);
           state.battle.engine?.playPlayerMagic(sp.id, state.battle.targetIdx, dmg, false, false);
-          addBattleLog(`${sp.name}を唱えた！ ${target.name}に ${dmg} のダメージ！`);
+          addBattleLog(`${actor.name}は${sp.name}を唱えた！ ${target.name}に ${dmg} のダメージ！`);
         }
-        if (Math.random() < 0.3) state.player.prof.magic++;
+        if (actor.isHero && Math.random() < 0.3) state.player.prof.magic++;
+      } else if (action === 'skill') {
+        const sk = actor.skill || { name: '魔物の一撃', mp: 0, mult: 1.45 };
+        if (sk.mp > 0 && (actor.mp ?? 0) < sk.mp) { addBattleLog(`${actor.name}はMPが足りない！`); return; }
+        state.battle.busy = true; setBattleCmdsDisabled(true);
+        if (sk.mp > 0) actor.mp -= sk.mp;
+        const dmg = Math.max(6, Math.floor(actor.atk * sk.mult) - Math.floor(target.def * 0.35) + Math.floor(Math.random() * 6));
+        target.hp = Math.max(0, target.hp - dmg);
+        state.battle.engine?.playPlayerAttack(state.battle.targetIdx, dmg);
+        addBattleLog(`${actor.name}の${sk.name}！ ${target.name}に ${dmg} の大ダメージ！`);
       } else if (action === 'defend') {
         state.battle.busy = true; setBattleCmdsDisabled(true);
-        state.battle.defending = true;
-        addBattleLog('身を固めて防御している！');
+        state.battle.defendingIds[actor.id] = true;
+        addBattleLog(`${actor.name}は身を固めて防御している！`);
       } else if (action === 'item') {
         if (state.player.potions <= 0) { addBattleLog('ポーションを持っていない！'); return; }
         state.battle.busy = true; setBattleCmdsDisabled(true);
         state.player.potions--;
         const rec = 45;
-        state.player.hp = Math.min(state.player.maxHp, state.player.hp + rec);
+        if (actor.isHero) state.player.hp = Math.min(state.player.maxHp, state.player.hp + rec);
+        else actor.hp = Math.min(actor.maxHp, actor.hp + rec);
         state.battle.engine?.playPlayerMagic('heal', 0, rec, true, false);
-        addBattleLog(`ポーションを使った！ HPが ${rec} 回復した！`);
+        addBattleLog(`${actor.name}はポーションを使った！ HPが ${rec} 回復した！`);
       } else if (action === 'scout') {
         state.battle.busy = true; setBattleCmdsDisabled(true);
         const hpRatio = target.hp / target.maxHp;
@@ -2138,7 +2414,9 @@
           recruitMember({
             id: `mon_${Date.now()}_${Math.floor(Math.random() * 999)}`,
             name: target.name, isMonster: true,
-            hp: target.maxHp, maxHp: target.maxHp, atk: target.atk, def: target.def
+            hp: target.maxHp, maxHp: target.maxHp, mp: 15, maxMp: 15,
+            atk: target.atk, def: target.def,
+            skill: { name: 'ワイルドファング', mp: 5, mult: 1.55 }
           });
           target.hp = 0;
         } else {
@@ -2162,76 +2440,58 @@
         return;
       }
 
-      // 味方パーティの追撃 → 敵の反撃
-      setTimeout(runAlliesAndEnemiesTurn, 420);
+      setTimeout(advanceToNextActorOrEnemyTurn, 360);
     }
 
-    function runAlliesAndEnemiesTurn() {
+    function runEnemiesTurn() {
       if (!state.battle.active) return;
-
-      // 味方パーティの自動行動
-      for (const ally of state.player.party) {
-        if (ally.hp <= 0) continue;
-        const aliveIdx = state.battle.enemies.findIndex(e => e.hp > 0);
-        if (aliveIdx < 0) break;
-        const en = state.battle.enemies[aliveIdx];
-        const dmg = Math.max(3, ally.atk - Math.floor(en.def * 0.4) + Math.floor(Math.random() * 5));
-        en.hp = Math.max(0, en.hp - dmg);
-        state.battle.engine?.playPlayerAttack(aliveIdx, dmg);
-        addBattleLog(`${ally.name}の攻撃！ ${en.name}に ${dmg} のダメージ！`);
-      }
+      const aDef = ARMOR_DEFS[state.player.armorId].def;
+      state.battle.enemies.forEach((en, idx) => {
+        if (en.hp <= 0 || state.player.hp <= 0) return;
+        const aliveAllies = state.player.party.filter(m => m.hp > 0);
+        const hitAlly = aliveAllies.length > 0 && Math.random() < 0.45;
+        if (hitAlly) {
+          const ally = aliveAllies[Math.floor(Math.random() * aliveAllies.length)];
+          let dmg = Math.max(2, en.atk - Math.floor(ally.def * 0.5) + Math.floor(Math.random() * 4));
+          if (state.battle.defendingIds[ally.id]) dmg = Math.max(1, Math.floor(dmg * 0.45));
+          ally.hp = Math.max(0, ally.hp - dmg);
+          state.battle.engine?.playEnemyAttack(idx, ally.name, dmg);
+          addBattleLog(`${en.name}の攻撃！ ${ally.name}は ${dmg} のダメージ！`);
+        } else {
+          let dmg = Math.max(2, en.atk - Math.floor(aDef * 0.6) + Math.floor(Math.random() * 4));
+          if (state.battle.defendingIds['hero']) dmg = Math.max(1, Math.floor(dmg * 0.45));
+          state.player.hp = Math.max(0, state.player.hp - dmg);
+          state.battle.engine?.playEnemyAttack(idx, '主人公', dmg);
+          addBattleLog(`${en.name}の攻撃！ 主人公は ${dmg} のダメージ！`);
+        }
+      });
 
       renderBattleBars();
-      if (state.battle.enemies.every(e => e.hp <= 0)) {
-        handleBattleVictory();
+      updateHud();
+
+      if (state.player.hp <= 0) {
+        addBattleLog('目の前が真っ暗になった… 王都アエテルナへ運び込まれた！');
+        setTimeout(() => {
+          state.player.hp = state.player.maxHp;
+          state.player.mp = state.player.maxMp;
+          state.player.party.forEach(m => { m.hp = m.maxHp; if (m.maxMp) m.mp = m.maxMp; });
+          state.mode = 'local';
+          state.local.x = 17; state.local.y = 27;
+          state.local.rx = 17; state.local.ry = 27;
+          state.local.fromX = 17; state.local.fromY = 27;
+          endBattle(false);
+          updateHud();
+        }, 950);
         return;
       }
 
-      // 生き残っている敵の攻撃
-      setTimeout(() => {
-        if (!state.battle.active) return;
-        const aDef = ARMOR_DEFS[state.player.armorId].def;
-        state.battle.enemies.forEach((en, idx) => {
-          if (en.hp <= 0 || state.player.hp <= 0) return;
-          const aliveAllies = state.player.party.filter(m => m.hp > 0);
-          const hitAlly = aliveAllies.length > 0 && Math.random() < 0.4;
-          if (hitAlly) {
-            const ally = aliveAllies[Math.floor(Math.random() * aliveAllies.length)];
-            const dmg = Math.max(2, en.atk - Math.floor(ally.def * 0.5) + Math.floor(Math.random() * 4));
-            ally.hp = Math.max(0, ally.hp - dmg);
-            state.battle.engine?.playEnemyAttack(idx, ally.name, dmg);
-            addBattleLog(`${en.name}の攻撃！ ${ally.name}は ${dmg} のダメージ！`);
-          } else {
-            let dmg = Math.max(2, en.atk - Math.floor(aDef * 0.6) + Math.floor(Math.random() * 4));
-            if (state.battle.defending) dmg = Math.max(1, Math.floor(dmg * 0.45));
-            state.player.hp = Math.max(0, state.player.hp - dmg);
-            state.battle.engine?.playEnemyAttack(idx, '主人公', dmg);
-            addBattleLog(`${en.name}の攻撃！ 主人公は ${dmg} のダメージ！`);
-          }
-        });
-
-        renderBattleBars();
-        updateHud();
-
-        if (state.player.hp <= 0) {
-          addBattleLog('目の前が真っ暗になった… 王都アエテルナへ運び込まれた！');
-          setTimeout(() => {
-            state.player.hp = state.player.maxHp;
-            state.player.mp = state.player.maxMp;
-            state.player.party.forEach(m => m.hp = m.maxHp);
-            state.mode = 'local';
-            state.local.x = 17; state.local.y = 27;
-            state.local.rx = 17; state.local.ry = 27;
-            state.local.fromX = 17; state.local.fromY = 27;
-            endBattle(false);
-            updateHud();
-          }, 950);
-          return;
-        }
-
-        state.battle.busy = false;
-        setBattleCmdsDisabled(false);
-      }, 420);
+      // 次ターン開始：防御解除＆先頭の生存メンバーへ
+      state.battle.defendingIds = {};
+      state.battle.actorIdx = 0;
+      state.battle.busy = false;
+      renderBattleBars();
+      updateBattleCmdButtons();
+      setBattleCmdsDisabled(false);
     }
 
     function handleBattleVictory() {
@@ -2343,10 +2603,17 @@
       document.getElementById('cmd-scout').onclick = () => battleAction('scout');
       document.getElementById('cmd-run').onclick = () => battleAction('run');
       document.getElementById('cmd-magic').onclick = () => {
+        const actor = getCurrentBattleActor();
         const sub = document.getElementById('battle-subcmds');
+        // 魔法リストを持たない戦士・従魔は即「とくぎ」発動
+        if (!actor.isHero && (!actor.spells || actor.spells.length === 0)) {
+          battleAction('skill');
+          return;
+        }
         if (sub.classList.contains('show')) { sub.classList.remove('show'); return; }
         sub.innerHTML = '';
-        state.player.spells.forEach(id => {
+        const list = actor.isHero ? state.player.spells : actor.spells;
+        list.forEach(id => {
           const sp = SPELL_DEFS.find(s => s.id === id);
           if (!sp) return;
           const b = document.createElement('button');
