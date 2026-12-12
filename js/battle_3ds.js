@@ -583,48 +583,6 @@
       g.fillStyle = vig;
       g.fillRect(0, 0, w, h);
     }
-      } else {
-        g.fillStyle = th.mtFar;
-        g.beginPath();
-        g.moveTo(0, horizon);
-        for (let x = 0; x <= w + 40; x += 40) {
-          const mh = 20 + Math.sin(x * 0.025) * 12 + Math.cos(x * 0.06) * 7;
-          g.lineTo(x, horizon - mh);
-        }
-        g.lineTo(w, horizon);
-        g.closePath();
-        g.fill();
-
-        g.fillStyle = th.mtNear;
-        g.beginPath();
-        g.moveTo(0, horizon);
-        for (let x = 0; x <= w + 30; x += 30) {
-          const mh = 10 + Math.cos(x * 0.04) * 6;
-          g.lineTo(x, horizon - mh);
-        }
-        g.lineTo(w, horizon);
-        g.closePath();
-        g.fill();
-      }
-
-      const gndGrad = g.createLinearGradient(0, horizon, 0, h);
-      gndGrad.addColorStop(0, th.gndTop);
-      gndGrad.addColorStop(1, th.gndBot);
-      g.fillStyle = gndGrad;
-      g.fillRect(0, horizon, w, h - horizon);
-
-      if (this.groundTex) {
-        g.save();
-        g.globalAlpha = 0.38;
-        const tileW = 48;
-        for (let y = horizon; y < h; y += 22) {
-          for (let x = 0; x < w; x += tileW) {
-            g.drawImage(this.groundTex, x, y, tileW, 22);
-          }
-        }
-        g.restore();
-      }
-    }
 
     loop() {
       if (!this.active || !this.ready) return;
@@ -658,38 +616,45 @@
         const r = mc.maxRadius * expand;
 
         g.save();
+      // 地面に展開する魔方陣（無回転・古代ルーンが静かに発光・脈動）
+      for (let i = this.magicCircles.length - 1; i >= 0; i--) {
+        const mc = this.magicCircles[i];
+        mc.life--;
+        const prog = 1 - mc.life / mc.maxLife;
+        const expand = Math.min(1, prog * 5.2);
+        const fade = mc.life < 16 ? mc.life / 16 : 1;
+        const pulse = 0.78 + 0.22 * Math.sin(this.clock * 4 + i);
+        const r = mc.maxRadius * expand;
+
+        g.save();
         g.translate(mc.x, mc.y);
         g.scale(1, 0.44); // 地面に張り付く遠近感
-        g.globalAlpha = 0.88 * fade;
 
         // 発光ベース
-        const grd = g.createRadialGradient(0, 0, r * 0.1, 0, 0, r * 1.15);
+        const grd = g.createRadialGradient(0, 0, r * 0.1, 0, 0, r * 1.2);
         grd.addColorStop(0, mc.colorSub);
-        grd.addColorStop(0.6, mc.colorMain);
+        grd.addColorStop(0.55, mc.colorMain);
         grd.addColorStop(1, 'rgba(0,0,0,0)');
         g.fillStyle = grd;
-        g.globalAlpha = 0.28 * fade;
+        g.globalAlpha = 0.34 * fade * pulse;
         g.beginPath();
-        g.arc(0, 0, r * 1.15, 0, Math.PI * 2);
+        g.arc(0, 0, r * 1.2, 0, Math.PI * 2);
         g.fill();
 
-        // 外周リング & 魔法幾何学（熟練度で二重・三重化）
-        g.globalAlpha = 0.92 * fade;
+        // 外周リング & 無回転の六芒星（熟練度で二重・三重化）
+        g.globalAlpha = 0.92 * fade * pulse;
         g.strokeStyle = mc.colorMain;
         g.lineWidth = 2.2;
         g.beginPath();
         g.arc(0, 0, r, 0, Math.PI * 2);
         g.stroke();
 
-        // 回転する六芒星／魔法陣紋様
-        g.save();
-        g.rotate(mc.rot);
         g.strokeStyle = mc.colorSub;
         g.lineWidth = 1.6;
         for (let k = 0; k < 2; k++) {
           g.beginPath();
           for (let p = 0; p < 3; p++) {
-            const ang = (p * Math.PI * 2) / 3 + k * Math.PI;
+            const ang = (p * Math.PI * 2) / 3 - Math.PI / 2 + k * Math.PI;
             const px = Math.cos(ang) * r * 0.86;
             const py = Math.sin(ang) * r * 0.86;
             if (p === 0) g.moveTo(px, py);
@@ -698,12 +663,9 @@
           g.closePath();
           g.stroke();
         }
-        g.restore();
 
-        // ティア2以上：逆回転する内輪
+        // ティア2以上：内輪の結界円
         if (mc.tier >= 2) {
-          g.save();
-          g.rotate(-mc.rot * 1.4);
           g.strokeStyle = mc.colorMain;
           g.lineWidth = 1.8;
           g.setLineDash([5, 4]);
@@ -711,13 +673,10 @@
           g.arc(0, 0, r * 0.62, 0, Math.PI * 2);
           g.stroke();
           g.setLineDash([]);
-          g.restore();
         }
 
-        // ティア3（上級）：さらに外側のルーン大輪
+        // ティア3（上級）：外側の古代ルーン大輪
         if (mc.tier >= 3) {
-          g.save();
-          g.rotate(mc.rot * 0.7);
           g.strokeStyle = mc.colorSub;
           g.lineWidth = 2;
           g.setLineDash([7, 5]);
@@ -725,7 +684,6 @@
           g.arc(0, 0, r * 1.24, 0, Math.PI * 2);
           g.stroke();
           g.setLineDash([]);
-          g.restore();
         }
 
         g.restore();
