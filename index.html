@@ -2118,19 +2118,66 @@
           this.popup(this.getEx(idx, this.enemies.length, this.canvas.width), 38, ok ? '契約成功！' : '警戒された…', ok ? '#f472b6' : '#cbd5e1');
         }
         playVictory() {}
+        drawBackdrop(g, w, h) {
+          const hor = Math.floor(h * 0.52);
+          const themes = {
+            grass:    { skyTop: '#0f2557', skyMid: '#2563eb', skyBot: '#93c5fd', mtFar: '#475569', mtNear: '#1e4620', gndTop: '#4d7c0f', gndBot: '#14532d', fog: 'rgba(186,230,253,0.45)' },
+            forest:   { skyTop: '#022c22', skyMid: '#065f46', skyBot: '#34d399', mtFar: '#064e3b', mtNear: '#022c22', gndTop: '#15803d', gndBot: '#052e16', fog: 'rgba(52,211,153,0.34)' },
+            desert:   { skyTop: '#7c2d12', skyMid: '#d97706', skyBot: '#fde68a', mtFar: '#9a3412', mtNear: '#b45309', gndTop: '#f59e0b', gndBot: '#92400e', fog: 'rgba(253,230,138,0.46)' },
+            snow:     { skyTop: '#1e293b', skyMid: '#64748b', skyBot: '#e2e8f0', mtFar: '#94a3b8', mtNear: '#64748b', gndTop: '#f1f5f9', gndBot: '#94a3b8', fog: 'rgba(241,245,249,0.55)' },
+            volcano:  { skyTop: '#1c0404', skyMid: '#7f1d1d', skyBot: '#ef4444', mtFar: '#450a0a', mtNear: '#290606', gndTop: '#44403c', gndBot: '#0c0a09', fog: 'rgba(239,68,68,0.35)' },
+            dungeon:  { skyTop: '#020617', skyMid: '#0f172a', skyBot: '#1e293b', mtFar: '#0f172a', mtNear: '#1e293b', gndTop: '#334155', gndBot: '#0f172a', fog: 'rgba(15,23,42,0.65)' }
+          };
+          const th = themes[this.biome] || themes.grass;
+          const sky = g.createLinearGradient(0, 0, 0, hor);
+          sky.addColorStop(0, th.skyTop); sky.addColorStop(0.6, th.skyMid); sky.addColorStop(1, th.skyBot);
+          g.fillStyle = sky; g.fillRect(0, 0, w, hor);
+          if (this.biome === 'dungeon') {
+            for (let i = 0; i < 5; i++) {
+              const ax = i * (w / 5);
+              g.fillStyle = '#1e293b'; g.fillRect(ax + 6, 0, 18, hor);
+              g.fillStyle = '#f97316'; g.beginPath(); g.arc(ax + 15, hor * 0.48, 3.5, 0, Math.PI * 2); g.fill();
+            }
+          } else {
+            g.fillStyle = 'rgba(255,255,255,0.2)';
+            for (let i = 0; i < 4; i++) {
+              const cx = ((i * 175 + this.clock * 3) % (w + 120)) - 60;
+              g.beginPath(); g.ellipse(cx, 16 + (i % 2) * 14, 36, 7, 0, 0, Math.PI * 2); g.fill();
+            }
+            g.fillStyle = th.mtFar; g.beginPath(); g.moveTo(0, hor);
+            for (let x = 0; x <= w + 28; x += 28) g.lineTo(x, hor - (22 + Math.sin(x * 0.02) * 14 + Math.cos(x * 0.05) * 8));
+            g.lineTo(w, hor); g.closePath(); g.fill();
+            g.fillStyle = th.mtNear; g.beginPath(); g.moveTo(0, hor);
+            for (let x = 0; x <= w + 20; x += 20) g.lineTo(x, hor - (10 + Math.cos(x * 0.045) * 6));
+            g.lineTo(w, hor); g.closePath(); g.fill();
+          }
+          const gnd = g.createLinearGradient(0, hor, 0, h);
+          gnd.addColorStop(0, th.gndTop); gnd.addColorStop(1, th.gndBot);
+          g.fillStyle = gnd; g.fillRect(0, hor, w, h - hor);
+          if (this.groundTex) {
+            g.save();
+            const gndH = h - hor;
+            for (let s = 0; s < 12; s++) {
+              const t0 = s / 12, t1 = (s + 1) / 12;
+              const sy = hor + Math.floor(t0 * t0 * gndH);
+              const sh = Math.max(1, hor + Math.ceil(t1 * t1 * gndH) - sy);
+              const tileW = Math.max(18, Math.floor(42 * (0.35 + t1 * 1.45)));
+              g.globalAlpha = 0.24 + t1 * 0.36;
+              for (let x = 0; x < w + tileW; x += tileW) g.drawImage(this.groundTex, x, sy, tileW + 1, sh + 1);
+            }
+            g.restore();
+          }
+          const fog = g.createLinearGradient(0, hor - 12, 0, hor + 18);
+          fog.addColorStop(0, 'rgba(0,0,0,0)'); fog.addColorStop(0.45, th.fog); fog.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = fog; g.fillRect(0, hor - 12, w, 30);
+        }
         loop() {
           if (!this.active) return;
           const g = this.ctx, w = this.canvas.width, h = this.canvas.height;
           this.clock += 0.04;
           g.save(); g.imageSmoothingEnabled = false; g.clearRect(0, 0, w, h);
           if (this.shakeTime > 0) { this.shakeTime--; g.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8); }
-          const hor = Math.floor(h * 0.54);
-          const sky = g.createLinearGradient(0, 0, 0, hor);
-          sky.addColorStop(0, this.biome === 'dungeon' ? '#020617' : '#1e3a8a');
-          sky.addColorStop(1, this.biome === 'dungeon' ? '#1e293b' : '#60a5fa');
-          g.fillStyle = sky; g.fillRect(0, 0, w, hor);
-          g.fillStyle = this.biome === 'dungeon' ? '#334155' : '#15803d';
-          g.fillRect(0, hor, w, h - hor);
+          this.drawBackdrop(g, w, h);
           const total = this.enemies.length;
           const baseSize = total >= 3 ? 74 : (total === 2 ? 84 : 94);
           this.enemies.forEach((en, i) => {
@@ -2147,6 +2194,8 @@
             const sz = baseSize * en.scale;
             g.save();
             g.globalAlpha = en.alpha;
+            g.fillStyle = 'rgba(2, 6, 23, 0.52)';
+            g.beginPath(); g.ellipse(ex, h * 0.58 + baseSize * 0.38, sz * 0.38, 8, 0, 0, Math.PI * 2); g.fill();
             if (curHp > 0 && i === this.selectedTarget && total > 1) {
               g.fillStyle = '#fbbf24';
               g.beginPath(); g.moveTo(ex, ey - sz * 0.52); g.lineTo(ex - 6, ey - sz * 0.52 - 8); g.lineTo(ex + 6, ey - sz * 0.52 - 8); g.closePath(); g.fill();
@@ -2172,10 +2221,10 @@
 
     function loadExternalBattleModule() {
       const s = document.createElement('script');
-      s.src = `./js/battle_3ds.js?v=20261212_magicfx`;
+      s.src = `./js/battle_3ds.js?v=20261212_bgfx`;
       s.onerror = () => {
         const s2 = document.createElement('script');
-        s2.src = `https://raw.githubusercontent.com/K1roSan/ko1rosan-tectonica/main/js/battle_3ds.js?v=20261212_magicfx`;
+        s2.src = `https://raw.githubusercontent.com/K1roSan/ko1rosan-tectonica/main/js/battle_3ds.js?v=20261212_bgfx`;
         document.head.appendChild(s2);
       };
       document.head.appendChild(s);
