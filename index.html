@@ -2802,16 +2802,102 @@
     // =========================================================================
     let battle3dEngine = null;
 
+    function createEmbedded3DEngine(canvas) {
+      if (typeof THREE === 'undefined' || !canvas) return null;
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(42, (canvas.width || 560) / (canvas.height || 220), 0.1, 100);
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      renderer.setSize(canvas.width || 560, canvas.height || 220, false);
+      scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 1.0));
+      const dir = new THREE.DirectionalLight(0xfffbeb, 1.1);
+      dir.position.set(6, 12, 8);
+      scene.add(dir);
+
+      const ground = new THREE.Mesh(
+        new THREE.CylinderGeometry(7.2, 7.6, 0.4, 32),
+        new THREE.MeshStandardMaterial({ color: 0x3b7a2a, roughness: 0.85 })
+      );
+      ground.position.y = -0.2;
+      scene.add(ground);
+
+      const makeSprite = (w, h, x, y, z) => {
+        const m = new THREE.Mesh(
+          new THREE.PlaneGeometry(w, h),
+          new THREE.MeshBasicMaterial({ transparent: true, alphaTest: 0.1, side: THREE.DoubleSide })
+        );
+        m.position.set(x, y, z);
+        scene.add(m);
+        return m;
+      };
+      const pMesh = makeSprite(1.75, 1.75, 2.3, 0.95, 1.4);
+      const eMesh = makeSprite(2.35, 2.35, -2.3, 1.25, -1.4);
+
+      const toTex = (src, filter, flip) => {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const g = c.getContext('2d');
+        g.imageSmoothingEnabled = false;
+        if (filter && filter !== 'none') g.filter = filter;
+        if (flip) { g.translate(128, 0); g.scale(-1, 1); }
+        if (src) g.drawImage(src, 0, 0, 128, 128);
+        const tex = new THREE.CanvasTexture(c);
+        tex.magFilter = THREE.NearestFilter;
+        tex.minFilter = THREE.NearestFilter;
+        return tex;
+      };
+
+      let active = false, clk = 0, pOff = 0, eOff = 0, shake = 0;
+      const tick = () => {
+        if (!active) return;
+        clk += 0.03;
+        pOff *= 0.84; eOff *= 0.84;
+        pMesh.position.set(2.3 + pOff, 0.95 + Math.abs(Math.sin(clk * 2.2)) * 0.06, 1.4 + pOff * 0.6);
+        eMesh.position.set(-2.3 + eOff, 1.25 + Math.sin(clk * 1.8) * 0.08, -1.4 + eOff * 0.6);
+        camera.position.set(4.9 + Math.sin(clk * 0.45) * 1.1, 3.2, 4.9 + Math.cos(clk * 0.45) * 0.9);
+        if (shake > 0) { shake--; camera.position.x += (Math.random() - 0.5) * 0.18; }
+        camera.lookAt(0, 0.95, 0);
+        pMesh.quaternion.copy(camera.quaternion);
+        eMesh.quaternion.copy(camera.quaternion);
+        renderer.render(scene, camera);
+        requestAnimationFrame(tick);
+      };
+
+      return {
+        ready: true,
+        start(opts) {
+          const skyCols = { grass: 0x1e3a5f, forest: 0x0b2918, desert: 0x78350f, mountain: 0x334155, snow: 0x475569, volcano: 0x450a0a, dungeon: 0x090d16 };
+          const gndCols = { grass: 0x3b7a2a, forest: 0x1e4d2b, desert: 0xd97706, mountain: 0x64748b, snow: 0xe2e8f0, volcano: 0x292524, dungeon: 0x334155 };
+          scene.background = new THREE.Color(skyCols[opts.biome] || 0x1e3a5f);
+          ground.material.color.setHex(gndCols[opts.biome] || 0x3b7a2a);
+          pMesh.material.map = toTex(opts.playerCanvas, opts.playerFilter, opts.playerFlipX);
+          pMesh.material.needsUpdate = true;
+          eMesh.material.map = toTex(opts.enemyCanvas, 'none', false);
+          eMesh.material.needsUpdate = true;
+          active = true;
+          tick();
+        },
+        stop() { active = false; },
+        playPlayerAttack() { pOff = -1.7; shake = 12; },
+        playPlayerMagic() { shake = 14; },
+        playEnemyAttack() { eOff = 1.6; shake = 14; },
+        playVictory() {}
+      };
+    }
+
     function loadExternalBattleModule() {
       if (typeof window.Battle3DSEngine !== 'undefined') {
         initBattle3DEngine();
         return;
       }
       const ghBase = (localStorage.getItem(GITHUB_BASE_KEY) || DEFAULT_GITHUB_BASE).replace(/assets\/?$/, '');
-      const candidates = ['./js/battle_3ds.js', `${ghBase}js/battle_3ds.js`];
+      const bust = `?v=${Date.now()}`;
+      const candidates = [`./js/battle_3ds.js${bust}`, `${ghBase}js/battle_3ds.js${bust}`];
 
       const tryScript = (idx) => {
-        if (idx >= candidates.length) return;
+        if (idx >= candidates.length) {
+          initBattle3DEngine();
+          return;
+        }
         const s = document.createElement('script');
         s.src = candidates[idx];
         s.onload = () => initBattle3DEngine();
@@ -2822,10 +2908,13 @@
     }
 
     function initBattle3DEngine() {
-      if (battle3dEngine || typeof window.Battle3DSEngine === 'undefined') return;
+      if (battle3dEngine) return;
       const c3d = document.getElementById('battle3dCanvas');
-      if (c3d) {
+      if (!c3d) return;
+      if (typeof window.Battle3DSEngine !== 'undefined') {
         battle3dEngine = new window.Battle3DSEngine(c3d);
+      } else {
+        battle3dEngine = createEmbedded3DEngine(c3d);
       }
     }
 
