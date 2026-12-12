@@ -33,10 +33,14 @@
       this.groundTex = opts.groundTex || null;
       const rawEnemies = opts.enemies || (opts.enemy ? [opts.enemy] : []);
       this.enemies = rawEnemies.map(e => ({
-        ...e,
+        ref: e,
+        canvas: e.canvas || null,
+        hp: e.hp,
         flash: 0,
         offY: 0,
-        scale: 1.0
+        scale: 1.0,
+        alpha: 1.0,
+        fadedBurst: false
       }));
       this.selectedTarget = 0;
       this.shakeTime = 0;
@@ -124,7 +128,8 @@
 
       if (isAoe) {
         this.enemies.forEach((en, idx) => {
-          if (en.hp <= 0) return;
+          const curHp = en.ref ? en.ref.hp : en.hp;
+          if (curHp <= 0 && en.alpha <= 0.05) return;
           const ex = this.getEnemyScreenX(idx, this.enemies.length, w);
           en.flash = 16;
           en.offY = -9;
@@ -270,22 +275,36 @@
       const total = this.enemies.length;
       const baseSize = total >= 3 ? 74 : (total === 2 ? 84 : 94);
       this.enemies.forEach((en, idx) => {
-        if (en.hp <= 0) return;
-        en.offY *= 0.8;
-        en.scale += (1.0 - en.scale) * 0.16;
+        const curHp = en.ref ? en.ref.hp : en.hp;
+        if (curHp <= 0) {
+          if (!en.fadedBurst) {
+            en.fadedBurst = true;
+            const ex0 = this.getEnemyScreenX(idx, total, w);
+            this.spawnParticles(ex0, h * 0.54, ['#e2e8f0', '#94a3b8', '#fde047'], 16, 2.4);
+          }
+          en.alpha = Math.max(0, en.alpha - 0.045);
+          en.offY += 0.35;
+          if (en.alpha <= 0.01) return;
+        } else {
+          en.offY *= 0.8;
+          en.scale += (1.0 - en.scale) * 0.16;
+        }
         if (en.flash > 0) en.flash--;
 
-        const eBob = Math.sin(this.clock * 2.2 + idx * 1.4) * 3;
+        const eBob = curHp > 0 ? Math.sin(this.clock * 2.2 + idx * 1.4) * 3 : 0;
         const ex = this.getEnemyScreenX(idx, total, w);
         const ey = h * 0.54 + en.offY - eBob;
-        const eSize = baseSize * en.scale;
+        const eSize = baseSize * en.scale * (curHp <= 0 ? (0.85 + en.alpha * 0.15) : 1.0);
+
+        g.save();
+        g.globalAlpha = en.alpha;
 
         g.fillStyle = 'rgba(2, 6, 23, 0.52)';
         g.beginPath();
         g.ellipse(ex, h * 0.58 + baseSize * 0.38, eSize * 0.38, 8, 0, 0, Math.PI * 2);
         g.fill();
 
-        if (idx === this.selectedTarget && total > 1) {
+        if (curHp > 0 && idx === this.selectedTarget && total > 1) {
           const curY = ey - eSize * 0.52 - 6 + Math.sin(this.clock * 5) * 2.5;
           g.fillStyle = '#fbbf24';
           g.beginPath();
@@ -306,6 +325,7 @@
             g.fill();
           }
         }
+        g.restore();
       });
 
       for (let i = this.particles.length - 1; i >= 0; i--) {
