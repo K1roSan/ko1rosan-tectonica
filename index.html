@@ -1203,10 +1203,13 @@
         img.crossOrigin = 'anonymous';
         img.onload = () => {
           try { processor(img, cand.label); }
-          catch (e) { tryNext(); }
+          catch (e) {
+            console.warn(`[Asset Error] ${key}:`, e);
+            tryNext();
+          }
         };
         img.onerror = tryNext;
-        img.src = cand.url + (cand.url.includes('?') ? '&' : '?') + 'v=20261213_5sheets';
+        img.src = cand.url + (cand.url.includes('?') ? '&' : '?') + 'v=20261213_fix2';
       };
       tryNext();
     }
@@ -1219,8 +1222,8 @@
       loadSheet('dungeon',    ['maps/map_dungeon_01.jpg', 'maps/map_dungeon_01.png'], processDungeonTileset);
       loadSheet('char',       ['chars/char_human_m_6x4_01.png', 'chars/char_human_m_6x4_01.jpg'], processCharacterTileset);
 
-      // 5種族フルコマ歩行シート（.jpg / .jpeg / .png すべて自動対応）
-      loadSheet('char-beast', ['chars/char_beast_mf.jpg', 'chars/char_beast_mf.jpeg', 'chars/char_beast_mf.png'],
+      // 5種族フルコマ歩行シート（.jpg / .jpeg / .png および旧ファイル名候補も自動対応）
+      loadSheet('char-beast', ['chars/char_beast_mf.jpg', 'chars/char_beast_mf.jpeg', 'chars/char_beast_mf.png', 'chars/char_beast_6x4_01.png', 'chars/char_beast_6x4_01.jpg'],
         (img, lbl) => processDualRaceSheet(img, 'beast_m', 'beast_f', 'char-beast', lbl));
       loadSheet('char-elf',   ['chars/char_elf_mf.jpg', 'chars/char_elf_mf.jpeg', 'chars/char_elf_mf.png'],
         (img, lbl) => processDualRaceSheet(img, 'elf_m', 'elf_f', 'char-elf', lbl));
@@ -1589,23 +1592,23 @@
         openDialog('斥候ミャオ', 'にゃはっ！こんにゃ広い王都、走り回るだけでワクワクするにゃ！\nそうそう、戦闘中に「スカウト」を使うと弱った魔物と友達になれるらしいにゃん！\nあたしも強い従魔を連れて歩いてみたいにゃ〜！');
       });
 
-      // 11〜13. 追加の獣人タイプ（うさぎ・虎・狐）
-      addNpc('beast_rabbit_pyon', '薬草使いピョン（兎獣人）', 'beast_rabbit', 45, 29, 'right', true, () => {
-        openDialog('薬草使いピョン', 'ぴょんっ！耳が長いと、遠くの魔物の足音もすぐ聞こえるんだよ！\n迷宮へ行くなら回復手段を忘れずにね、ぴょん♪');
+      // 11〜13. 訓練場の獣人仲間たち（高精細シートのある狼獣人・猫獣人で統一）
+      addNpc('beast_f_mike', '薬草使いミケ（猫獣人）', 'beast_f', 45, 29, 'right', true, () => {
+        openDialog('薬草使いミケ', 'にゃん♪ 薬草の香りは落ち着くにゃ〜。\n迷宮へ行くなら、回復手段をしっかり準備してから出発するにゃよ！');
       });
-      if (!isAlreadyRecruited('taiga')) {
-        addNpc('beast_tiger_taiga', '闘士タイガ（虎獣人）', 'beast_tiger', 49, 24, 'down', false, () => {
-          openDialog('闘士タイガ', 'オオッ！俺の虎の牙と爪、この流転の大地でも負ける気はしねぇ！\n手合わせといこうぜ、相棒になるならいつでも声をかけな！', [
+      if (!isAlreadyRecruited('volf')) {
+        addNpc('beast_m_volf', '闘士ヴォルフ（狼獣人）', 'beast_m', 49, 24, 'down', false, () => {
+          openDialog('闘士ヴォルフ', 'オオッ！俺の鍛え上げた牙と爪、この流転の大地でも負ける気はしねぇ！\n腕試しといこうぜ、相棒になるならいつでも声をかけな！', [
             { label: '仲間に誘う', action: () => {
-              recruitMember({ id: 'taiga', name: '闘士タイガ', role: 'warrior', isMonster: false, hp: 130, maxHp: 130, mp: 20, maxMp: 20, atk: 25, def: 11, skill: { name: '猛虎連撃', mp: 6, mult: 1.85 } }, 'beast_tiger_taiga');
+              recruitMember({ id: 'volf', name: '闘士ヴォルフ', role: 'warrior', isMonster: false, hp: 130, maxHp: 130, mp: 20, maxMp: 20, atk: 25, def: 11, skill: { name: '猛狼連撃', mp: 6, mult: 1.85 } }, 'beast_m_volf');
               closeDialog();
             }},
             { label: '今はいい', action: closeDialog }
           ]);
         });
       }
-      addNpc('beast_fox_kon', '旅商人コン（狐獣人）', 'beast_fox', 54, 30, 'left', true, () => {
-        openDialog('旅商人コン', 'コンコン♪ 珍しい品や情報は、大地のあちこちに転がっているものさ。\n強敵に出会ったら、無茶をせず「にげる」や「ぼうぎょ」も使いこなすのが生き残るコツだよ〜。');
+      addNpc('beast_f_tama', '旅商人タマ（猫獣人）', 'beast_f', 54, 30, 'left', true, () => {
+        openDialog('旅商人タマ', 'にゃふふ♪ 珍しい品や情報は、大地のあちこちに転がっているものにゃ。\n強敵に出会ったら、無茶をせず「にげる」や「ぼうぎょ」も使いこなすのが生き残るコツにゃよ〜。');
       });
 
       addNpc('scholar', '地質学者', 'human_m', 28, 38, 'right', true, () => {
@@ -1672,7 +1675,8 @@
       const bobY = (walkAnim && (phase === 1 || phase === 3)) ? -2 : 0;
 
       // 1. 5種族フルコマ歩行シート（読み込み済みの種族から即座に反映）
-      const raceSet = state.assets.raceFrames?.[outfit];
+      const raceAlias = { beast_rabbit: 'beast_f', beast_fox: 'beast_f', beast_tiger: 'beast_m' };
+      const raceSet = state.assets.raceFrames?.[outfit] || state.assets.raceFrames?.[raceAlias[outfit]];
       if (raceSet) {
         let flipX = false;
         let dirArr = raceSet.down;
