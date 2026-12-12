@@ -1016,6 +1016,19 @@
         <div class="card" id="masteryListContainer"></div>
       </div>
 
+      <!-- 4. 魔法の地図 -->
+      <div id="modal-map" class="dq-box sub-modal" style="max-width:520px;">
+        <div class="modal-header">
+          <span class="modal-title">魔法の地図（クリックで目的地ピン設置）</span>
+          <button class="btn-close" data-close>もどる [Esc]</button>
+        </div>
+        <canvas id="worldMapCanvas" width="384" height="384"></canvas>
+        <div style="display:flex; justify-content:space-between; font-size:11px; color:#cbd5e1; margin-top:8px;">
+          <span>赤点: 現在地 / 黄: 王都 / 橙: 村 / 紫: 洞窟</span>
+          <span id="mapPinInfo">ピン: なし</span>
+        </div>
+      </div>
+
       <!-- 5. ターン制戦闘（FF 3DS風 3Dステージ対応） -->
       <div id="modal-battle" class="dq-box sub-modal" style="max-width:600px;">
         <div class="modal-header">
