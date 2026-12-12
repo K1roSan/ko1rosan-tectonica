@@ -493,6 +493,7 @@
         townReady: false, townTiles: {},
         dungeonReady: false, dungeonTiles: {},
         charReady: false, charFrames: {},
+        customCharFrames: {},
         monReady: false, monSprites: []
       }
     };
@@ -762,11 +763,299 @@
       setAssetStatus('char', `読込済: ${label}`);
     }
 
+    // 王様・姫・エルフ男女・人間男女・ドワーフ男女・獣人男女の10種ドット絵スプライト（4方向×4コマ）を自動生成
+    function generateCustomCharacterSprites() {
+      const specs = {
+        king:     { height: 1.04, width: 1.06, skin: '#fde68a', hair: '#e2e8f0', outfit: '#991b1b', trim: '#fbbf24', cape: '#7f1d1d', crown: true, beard: 'royal', gender: 'm', weapon: 'scepter' },
+        princess: { height: 0.96, width: 0.92, skin: '#fef3c7', hair: '#fde047', outfit: '#f472b6', trim: '#ffffff', cape: '#fbcfe8', tiara: true, longHair: true, dress: true, gender: 'f' },
+        elf_m:    { height: 1.02, width: 0.92, skin: '#fef3c7', hair: '#e2e8f0', outfit: '#15803d', trim: '#fde047', cape: '#166534', elfEars: true, longHair: false, gender: 'm', weapon: 'bow' },
+        elf_f:    { height: 0.98, width: 0.88, skin: '#fffbeb', hair: '#fef08a', outfit: '#0d9488', trim: '#e0f2fe', cape: '#115e59', elfEars: true, longHair: true, dress: true, gender: 'f', weapon: 'staff' },
+        human_m:  { height: 1.00, width: 0.98, skin: '#fed7aa', hair: '#78350f', outfit: '#2563eb', trim: '#cbd5e1', cape: '#1e3a8a', gender: 'm' },
+        human_f:  { height: 0.95, width: 0.92, skin: '#ffedd5', hair: '#92400e', outfit: '#ea580c', trim: '#fef3c7', longHair: true, dress: true, gender: 'f' },
+        dwarf_m:  { height: 0.82, width: 1.16, skin: '#fdba74', hair: '#b45309', outfit: '#475569', trim: '#f59e0b', beard: 'dwarf', helm: 'horned', gender: 'm', weapon: 'axe' },
+        dwarf_f:  { height: 0.80, width: 1.10, skin: '#fed7aa', hair: '#c2410c', outfit: '#9a3412', trim: '#fbbf24', braids: true, gender: 'f', weapon: 'hammer' },
+        beast_m:  { height: 1.04, width: 1.06, skin: '#d6a374', hair: '#44403c', outfit: '#57534e', trim: '#dc2626', ears: 'wolf', tail: 'wolf', gender: 'm', weapon: 'claw' },
+        beast_f:  { height: 0.94, width: 0.92, skin: '#fde68a', hair: '#d97706', outfit: '#be123c', trim: '#fef08a', ears: 'cat', tail: 'cat', longHair: false, gender: 'f' }
+      };
+
+      const renderPose = (sp, dir, phase) => {
+        const c = document.createElement('canvas');
+        c.width = 48; c.height = 48;
+        const g = c.getContext('2d');
+        g.imageSmoothingEnabled = false;
+
+        const cx = 24;
+        const step = phase === 0 ? -1 : (phase === 2 ? 1 : 0);
+        const bob = (phase === 1 || phase === 3) ? -1 : 0;
+        const hScale = sp.height || 1;
+        const wScale = sp.width || 1;
+        const baseY = 44;
+        const bodyH = Math.round(16 * hScale);
+        const bodyW = Math.round(14 * wScale);
+        const headR = Math.round(7.5 * (hScale < 0.85 ? 1.05 : 1));
+        const headY = baseY - Math.round(28 * hScale) + bob;
+        const torsoY = headY + headR - 1;
+
+        // 足元の影
+        g.fillStyle = 'rgba(2, 6, 23, 0.38)';
+        g.beginPath();
+        g.ellipse(cx, baseY, 11 * wScale, 3.5, 0, 0, Math.PI * 2);
+        g.fill();
+
+        // 獣人のしっぽ（背面・横向きで揺れる）
+        if (sp.tail && dir !== 'down') {
+          g.strokeStyle = sp.hair;
+          g.lineWidth = sp.tail === 'wolf' ? 4 : 2.6;
+          g.lineCap = 'round';
+          g.beginPath();
+          const tx = dir === 'right' ? cx - 6 : cx;
+          const ty = torsoY + bodyH - 3;
+          g.moveTo(tx, ty);
+          g.quadraticCurveTo(tx - (dir === 'right' ? 9 : -4) + step * 2, ty - 4, tx - (dir === 'right' ? 11 : -2) + step * 3, ty - 9);
+          g.stroke();
+        }
+
+        // マント（背面・横向き）
+        if (sp.cape && dir !== 'down') {
+          g.fillStyle = sp.cape;
+          const cw = dir === 'up' ? bodyW + 4 : bodyW - 2;
+          g.fillRect(cx - (dir === 'right' ? cw * 0.7 : cw / 2), torsoY + 1, cw, bodyH + 4);
+        }
+
+        // 脚とブーツ（歩行サイクル：step=-1, 0, +1）
+        const legY = torsoY + bodyH - 2;
+        const legH = Math.max(5, baseY - legY);
+        g.fillStyle = '#1e293b';
+        if (dir === 'right') {
+          if (step === 0) {
+            // 足揃え（中割り）
+            g.fillRect(cx - 3, legY, 6, legH);
+          } else {
+            // 前後に開く
+            g.fillRect(cx - 6, legY + (step < 0 ? -1 : 0), 5, legH);
+            g.fillRect(cx + 2, legY + (step > 0 ? -1 : 0), 5, legH);
+          }
+        } else {
+          const lOff = step < 0 ? -2 : 0;
+          const rOff = step > 0 ? -2 : 0;
+          g.fillRect(cx - Math.round(bodyW * 0.34), legY + lOff, 5, legH);
+          g.fillRect(cx + Math.round(bodyW * 0.34) - 5, legY + rOff, 5, legH);
+        }
+
+        // 胴体（ドレス or チュニック/鎧）
+        g.fillStyle = sp.outfit;
+        if (sp.dress) {
+          g.beginPath();
+          g.moveTo(cx - bodyW * 0.45, torsoY);
+          g.lineTo(cx + bodyW * 0.45, torsoY);
+          g.lineTo(cx + bodyW * 0.72, torsoY + bodyH + 3);
+          g.lineTo(cx - bodyW * 0.72, torsoY + bodyH + 3);
+          g.closePath();
+          g.fill();
+          // ドレスの縁飾り
+          g.fillStyle = sp.trim;
+          g.fillRect(cx - bodyW * 0.65, torsoY + bodyH, bodyW * 1.3, 2.5);
+        } else {
+          g.fillRect(cx - bodyW / 2, torsoY, bodyW, bodyH);
+          // ベルト＆装飾
+          g.fillStyle = sp.trim;
+          g.fillRect(cx - bodyW / 2, torsoY + Math.floor(bodyH * 0.62), bodyW, 3);
+          g.fillRect(cx - 1.5, torsoY, 3, bodyH);
+        }
+        // 輪郭線
+        g.strokeStyle = '#0f172a';
+        g.lineWidth = 1.2;
+        g.strokeRect(cx - bodyW / 2, torsoY, bodyW, bodyH);
+
+        // 腕と持ち物
+        const armSwing = step * 2.5;
+        g.fillStyle = sp.outfit;
+        if (dir === 'right') {
+          g.fillRect(cx - 2 + armSwing, torsoY + 2, 5, Math.round(bodyH * 0.65));
+          g.fillStyle = sp.skin;
+          g.fillRect(cx - 1 + armSwing, torsoY + Math.round(bodyH * 0.65), 4, 3);
+        } else {
+          g.fillRect(cx - bodyW / 2 - 4, torsoY + 1 + armSwing, 4, Math.round(bodyH * 0.65));
+          g.fillRect(cx + bodyW / 2, torsoY + 1 - armSwing, 4, Math.round(bodyH * 0.65));
+          g.fillStyle = sp.skin;
+          g.fillRect(cx - bodyW / 2 - 4, torsoY + Math.round(bodyH * 0.65) + armSwing, 4, 3);
+          g.fillRect(cx + bodyW / 2, torsoY + Math.round(bodyH * 0.65) - armSwing, 4, 3);
+        }
+
+        // 武器・杖・王笏
+        if (sp.weapon) {
+          const wx = dir === 'right' ? cx + 6 + armSwing : cx + bodyW / 2 + 2;
+          const wy = torsoY + 4;
+          if (sp.weapon === 'scepter' || sp.weapon === 'staff') {
+            g.fillStyle = sp.weapon === 'scepter' ? '#fbbf24' : '#78350f';
+            g.fillRect(wx, wy - 7, 2.5, 22);
+            g.fillStyle = sp.weapon === 'scepter' ? '#ef4444' : '#38bdf8';
+            g.beginPath(); g.arc(wx + 1.2, wy - 8, 3.2, 0, Math.PI * 2); g.fill();
+          } else if (sp.weapon === 'axe' || sp.weapon === 'hammer') {
+            g.fillStyle = '#78350f';
+            g.fillRect(wx, wy - 5, 2.5, 18);
+            g.fillStyle = '#cbd5e1';
+            g.fillRect(wx - 2, wy - 7, 7, 5);
+          } else if (sp.weapon === 'bow') {
+            g.strokeStyle = '#92400e';
+            g.lineWidth = 2;
+            g.beginPath();
+            g.arc(wx - 2, wy + 3, 9, -Math.PI * 0.45, Math.PI * 0.45);
+            g.stroke();
+          }
+        }
+
+        // 頭と顔
+        g.fillStyle = sp.skin;
+        g.beginPath();
+        g.arc(cx, headY, headR, 0, Math.PI * 2);
+        g.fill();
+        g.strokeStyle = '#0f172a';
+        g.lineWidth = 1.2;
+        g.stroke();
+
+        // エルフの長い尖った耳
+        if (sp.elfEars) {
+          g.fillStyle = sp.skin;
+          if (dir === 'right') {
+            g.beginPath(); g.moveTo(cx - 2, headY); g.lineTo(cx - 11, headY - 3); g.lineTo(cx - 3, headY + 3); g.closePath(); g.fill();
+          } else {
+            g.beginPath(); g.moveTo(cx - headR + 1, headY); g.lineTo(cx - headR - 5, headY - 3); g.lineTo(cx - headR + 1, headY + 3); g.closePath(); g.fill();
+            g.beginPath(); g.moveTo(cx + headR - 1, headY); g.lineTo(cx + headR + 5, headY - 3); g.lineTo(cx + headR - 1, headY + 3); g.closePath(); g.fill();
+          }
+        }
+
+        // 髪型
+        g.fillStyle = sp.hair;
+        g.beginPath();
+        g.arc(cx, headY - 1.5, headR + 0.8, Math.PI, Math.PI * 2);
+        g.fill();
+        if (dir === 'up') {
+          g.fillRect(cx - headR, headY - 2, headR * 2, sp.longHair ? headR + 10 : headR + 3);
+        } else {
+          // 前髪
+          g.fillRect(cx - headR, headY - headR, headR * 2, 4.5);
+          if (sp.longHair) {
+            g.fillRect(cx - headR - 1.5, headY - 2, 3.5, 13);
+            if (dir !== 'right') g.fillRect(cx + headR - 2, headY - 2, 3.5, 13);
+          }
+          if (sp.braids) {
+            g.fillRect(cx - headR - 1, headY, 3, 11);
+            g.fillRect(cx + headR - 2, headY, 3, 11);
+          }
+        }
+
+        // 獣人の耳（狼・猫）
+        if (sp.ears) {
+          const earH = sp.ears === 'wolf' ? 8 : 6.5;
+          g.fillStyle = sp.hair;
+          const drawEar = (ex, ey) => {
+            g.beginPath();
+            g.moveTo(ex - 3.5, ey);
+            g.lineTo(ex, ey - earH);
+            g.lineTo(ex + 3.5, ey);
+            g.closePath();
+            g.fill();
+            g.fillStyle = '#fda4af';
+            g.beginPath();
+            g.moveTo(ex - 1.5, ey - 1);
+            g.lineTo(ex, ey - earH + 2.5);
+            g.lineTo(ex + 1.5, ey - 1);
+            g.closePath();
+            g.fill();
+            g.fillStyle = sp.hair;
+          };
+          if (dir === 'right') {
+            drawEar(cx - 1, headY - headR + 2);
+            drawEar(cx + 3, headY - headR + 2);
+          } else {
+            drawEar(cx - 5, headY - headR + 2);
+            drawEar(cx + 5, headY - headR + 2);
+          }
+        }
+
+        // 目（正面・横向き）
+        if (dir === 'down') {
+          g.fillStyle = '#0f172a';
+          g.fillRect(cx - 4, headY - 0.5, 2.2, 2.8);
+          g.fillRect(cx + 1.8, headY - 0.5, 2.2, 2.8);
+          if (sp.gender === 'f') {
+            g.fillStyle = '#ffffff';
+            g.fillRect(cx - 3.6, headY - 0.3, 1, 1);
+            g.fillRect(cx + 2.2, headY - 0.3, 1, 1);
+          }
+        } else if (dir === 'right') {
+          g.fillStyle = '#0f172a';
+          g.fillRect(cx + 2.8, headY - 0.5, 2.2, 2.8);
+        }
+
+        // 髭（王様・ドワーフ男）
+        if (sp.beard && dir !== 'up') {
+          g.fillStyle = sp.hair;
+          if (sp.beard === 'dwarf') {
+            g.beginPath();
+            g.moveTo(cx - 6, headY + 2);
+            g.lineTo(cx + 6, headY + 2);
+            g.lineTo(cx, headY + 13);
+            g.closePath();
+            g.fill();
+          } else if (sp.beard === 'royal') {
+            g.fillRect(cx - 5, headY + 3, 10, 6);
+          }
+        }
+
+        // 王冠・ティアラ・ドワーフ兜
+        if (sp.crown) {
+          g.fillStyle = '#fbbf24';
+          g.beginPath();
+          g.moveTo(cx - 6, headY - headR + 1);
+          g.lineTo(cx - 6, headY - headR - 5);
+          g.lineTo(cx - 2.5, headY - headR - 2);
+          g.lineTo(cx, headY - headR - 6);
+          g.lineTo(cx + 2.5, headY - headR - 2);
+          g.lineTo(cx + 6, headY - headR - 5);
+          g.lineTo(cx + 6, headY - headR + 1);
+          g.closePath();
+          g.fill();
+          g.fillStyle = '#ef4444';
+          g.fillRect(cx - 1, headY - headR - 2, 2, 2);
+        } else if (sp.tiara) {
+          g.fillStyle = '#fef08a';
+          g.beginPath();
+          g.moveTo(cx - 5, headY - headR + 1);
+          g.lineTo(cx, headY - headR - 4);
+          g.lineTo(cx + 5, headY - headR + 1);
+          g.closePath();
+          g.fill();
+          g.fillStyle = '#38bdf8';
+          g.fillRect(cx - 1, headY - headR - 2, 2, 2);
+        } else if (sp.helm === 'horned') {
+          g.fillStyle = '#94a3b8';
+          g.beginPath(); g.arc(cx, headY - 2, headR + 1, Math.PI, Math.PI * 2); g.fill();
+          g.fillStyle = '#f8fafc';
+          g.fillRect(cx - headR - 3, headY - headR - 1, 3, 4);
+          g.fillRect(cx + headR, headY - headR - 1, 3, 4);
+        }
+
+        return c;
+      };
+
+      const result = {};
+      Object.entries(specs).forEach(([key, sp]) => {
+        result[key] = {
+          down:  [0, 1, 2, 3].map(p => renderPose(sp, 'down', p)),
+          right: [0, 1, 2, 3].map(p => renderPose(sp, 'right', p)),
+          up:    [0, 1, 2, 3].map(p => renderPose(sp, 'up', p))
+        };
+      });
+      state.assets.customCharFrames = result;
+    }
+
     function processMonsterTileset(img, label) {
       const arr = [];
       for (let r = 0; r < 4; r++) {
         for (let c = 0; c < 4; c++) {
-          arr.push(removeOuterSampledBg(sliceGridCell(img, 4, 4, c, r, 1, 1, 0.02), 'light'));
+          arr.push(removeOuterSampledBg(sliceGridCell(img, 4, 4, c, r, 1, 1, 0.01), 'light'));
         }
       }
       state.assets.monSprites = arr;
@@ -880,7 +1169,8 @@
     }
 
     function initCapitalMap() {
-      const S = 36;
+      // 街の大きさを約2倍（36x36 → 64x64）へ大拡張！
+      const S = 64;
       const map = Array.from({ length: S }, () => Array(S).fill('grass'));
       const objects = [];
       const npcs = [];
@@ -896,32 +1186,41 @@
         }
       }
 
-      // 南の正面大門＆お堀の石橋（左端・中央・右端を区別して1本の連続した石橋にする）
-      for (let x = 16; x <= 19; x++) {
+      // 南の正面大門＆お堀の石橋 (x=30..33)
+      for (let x = 30; x <= 33; x++) {
         map[S - 3][x] = 'road';
         map[S - 2][x] = 'moat';
         map[S - 1][x] = 'exit';
-        addObj('stoneBridgeV', x, S - 2, true, { edgeLeft: x === 16, edgeRight: x === 19 });
+        addObj('stoneBridgeV', x, S - 2, true, { edgeLeft: x === 30, edgeRight: x === 33 });
       }
-      addObj('gateArch', 16, S - 3, true, { overlay: true });
+      addObj('gateArch', 30, S - 3, true, { overlay: true });
 
-      // 中央大通り & 赤レンガ噴水広場
-      for (let y = 13; y <= S - 4; y++) {
-        for (let x = 16; x <= 19; x++) map[y][x] = 'road';
+      // 中央大通り（縦: x=30..33, y=18..S-4）と東西大通り（横: y=36..38, x=4..S-5）
+      for (let y = 18; y <= S - 4; y++) {
+        for (let x = 30; x <= 33; x++) map[y][x] = 'road';
       }
       for (let x = 4; x <= S - 5; x++) {
-        map[19][x] = 'road'; map[20][x] = 'road';
+        map[36][x] = 'road'; map[37][x] = 'road'; map[38][x] = 'road';
       }
-      for (let y = 16; y <= 23; y++) {
-        for (let x = 14; x <= 21; x++) map[y][x] = 'plaza';
+      // 東西のサブ通り（南北連絡路 x=15..16, x=47..48）
+      for (let y = 20; y <= 55; y++) {
+        map[y][15] = 'road'; map[y][16] = 'road';
+        map[y][47] = 'road'; map[y][48] = 'road';
       }
-      addObj('fountain', 17, 19, false);
-      addObj('torchLamp', 14, 16, false); addObj('torchLamp', 21, 16, false);
-      addObj('torchLamp', 14, 23, false); addObj('torchLamp', 21, 23, false);
-      addObj('stallRed', 12, 17, false);  addObj('stallBlue', 23, 17, false);
-      addObj('wagon', 12, 22, false);
 
-      // ドラクエ風オープン建築を4区画に建設
+      // 中央の赤レンガ大噴水広場 (x=26..37, y=32..42)
+      for (let y = 32; y <= 42; y++) {
+        for (let x = 26; x <= 37; x++) map[y][x] = 'plaza';
+      }
+      addObj('fountain', 31, 36, false);
+      addObj('torchLamp', 26, 32, false); addObj('torchLamp', 37, 32, false);
+      addObj('torchLamp', 26, 42, false); addObj('torchLamp', 37, 42, false);
+      addObj('torchLamp', 29, 52, false); addObj('torchLamp', 34, 52, false);
+      addObj('stallRed', 24, 34, false);  addObj('stallBlue', 39, 34, false);
+      addObj('stallRed', 24, 40, false);  addObj('stallBlue', 39, 40, false);
+      addObj('wagon', 23, 45, false);     addObj('wagon', 40, 45, false);
+
+      // ドラクエ風オープン建築ヘルパー
       const buildRoom = (x1, y1, x2, y2, doorX, doorY) => {
         for (let y = y1; y <= y2; y++) {
           for (let x = x1; x <= x2; x++) {
@@ -933,91 +1232,140 @@
         if (doorX + 1 < x2) map[doorY][doorX + 1] = 'woodFloor';
       };
 
-      // 北西: 鍛冶工房
-      buildRoom(4, 14, 10, 18, 7, 18);
-      for (let x = 5; x <= 9; x++) addObj('counter', x, 16, false);
-      addObj('armorStand', 5, 15, false); addObj('swordRack', 9, 15, false);
+      // 【南西区画】ドワーフの鍛冶工房 (x=5..13, y=41..47)
+      buildRoom(5, 41, 13, 47, 9, 41);
+      for (let x = 6; x <= 12; x++) addObj('counter', x, 44, false);
+      addObj('armorStand', 6, 43, false); addObj('swordRack', 12, 43, false);
+      addObj('barrel', 6, 46, false);
 
-      // 南西: 冒険者ギルド酒場
-      buildRoom(4, 22, 10, 28, 7, 22);
-      for (let x = 5; x <= 8; x++) addObj('counter', x, 25, false);
-      addObj('barrel', 5, 27, false); addObj('barrel', 6, 27, false);
+      // 【南西区画】冒険者ギルド酒場 (x=5..13, y=50..57)
+      buildRoom(5, 50, 13, 57, 9, 50);
+      for (let x = 6; x <= 11; x++) addObj('counter', x, 54, false);
+      addObj('barrel', 6, 56, false); addObj('barrel', 7, 56, false); addObj('barrel', 12, 56, false);
 
-      // 北東: 魔導書店
-      buildRoom(25, 14, 31, 18, 28, 18);
-      for (let x = 26; x <= 30; x++) addObj('counter', x, 16, false);
-      addObj('bookshelf', 26, 15, false); addObj('bookshelf', 30, 15, false);
-      addObj('chest', 30, 17, false, { chestId: 'cap_mag_1', rewardType: 'potion', amount: 2 });
+      // 【南東区画】魔導書店 (x=50..58, y=41..47)
+      buildRoom(50, 41, 58, 47, 54, 41);
+      for (let x = 51; x <= 57; x++) addObj('counter', x, 44, false);
+      addObj('bookshelf', 51, 42, false); addObj('bookshelf', 52, 42, false); addObj('bookshelf', 57, 42, false);
+      addObj('chest', 57, 46, false, { chestId: 'cap_mag_1', rewardType: 'potion', amount: 2 });
 
-      // 南東: 宿屋
-      buildRoom(25, 22, 31, 28, 28, 22);
-      for (let x = 26; x <= 29; x++) addObj('counter', x, 24, false);
-      addObj('bedBlue', 30, 26, false); addObj('bedRed', 30, 27, false);
+      // 【南東区画】宿屋「旅人の灯」 (x=50..58, y=50..57)
+      buildRoom(50, 50, 58, 57, 54, 50);
+      for (let x = 51; x <= 56; x++) addObj('counter', x, 53, false);
+      addObj('bedBlue', 57, 54, false); addObj('bedRed', 57, 55, false); addObj('bedBlue', 57, 56, false);
 
-      // 内堀 (y=12) と王宮への石橋
-      for (let x = 1; x <= S - 2; x++) map[12][x] = 'moat';
-      for (let x = 16; x <= 19; x++) addObj('stoneBridgeV', x, 12, true, { edgeLeft: x === 16, edgeRight: x === 19 });
+      // 【北西区画】エルフの聖樹庭園（石畳のテラスと美しい泉）(x=5..22, y=21..33)
+      for (let y = 22; y <= 31; y++) {
+        for (let x = 6; x <= 21; x++) {
+          if (x === 6 || x === 21 || y === 22 || y === 31) map[y][x] = 'road';
+        }
+      }
+      addObj('fountain', 12, 25, false);
+      addObj('torchLamp', 7, 23, false); addObj('torchLamp', 20, 23, false);
+      addObj('torchLamp', 7, 30, false); addObj('torchLamp', 20, 30, false);
+      addObj('chest', 8, 24, false, { chestId: 'cap_elf_1', rewardType: 'potion', amount: 2 });
 
-      // 北の王宮（玉座の間 + 西翼宝物庫）
-      for (let y = 2; y <= 11; y++) {
-        for (let x = 5; x <= 30; x++) {
-          const edge = (x === 5 || x === 30 || y === 2 || y === 11);
+      // 【北東区画】獣人族の訓練場＆市場 (x=41..58, y=21..33)
+      for (let y = 23; y <= 31; y++) {
+        for (let x = 42; x <= 57; x++) map[y][x] = 'plaza';
+      }
+      addObj('armorStand', 43, 24, false); addObj('swordRack', 45, 24, false);
+      addObj('barrel', 55, 24, false);     addObj('barrel', 56, 24, false);
+      addObj('stallBlue', 52, 30, false);  addObj('torchLamp', 42, 23, false); addObj('torchLamp', 57, 23, false);
+      addObj('chest', 56, 29, false, { chestId: 'cap_beast_1', rewardType: 'copper', amount: 180 });
+
+      // 内堀 (y=17) と王宮への石橋 (x=30..33)
+      for (let x = 1; x <= S - 2; x++) map[17][x] = 'moat';
+      for (let x = 30; x <= 33; x++) addObj('stoneBridgeV', x, 17, true, { edgeLeft: x === 30, edgeRight: x === 33 });
+
+      // 広大な北の王宮（玉座の間 + 西翼宝物庫 + 東翼王女の間）(x=10..53, y=3..16)
+      for (let y = 3; y <= 16; y++) {
+        for (let x = 10; x <= 53; x++) {
+          const edge = (x === 10 || x === 53 || y === 3 || y === 16);
           map[y][x] = edge ? 'wall' : 'road';
         }
       }
-      for (let x = 16; x <= 19; x++) map[11][x] = 'road'; // 王宮正面入口
+      for (let x = 30; x <= 33; x++) map[16][x] = 'road'; // 王宮正面入口
 
-      // 赤絨毯の玉座の間
-      for (let y = 3; y <= 10; y++) {
-        for (let x = 13; x <= 22; x++) map[y][x] = 'carpet';
+      // 赤絨毯の玉座の間 (x=25..38, y=4..15)
+      for (let y = 4; y <= 15; y++) {
+        for (let x = 25; x <= 38; x++) map[y][x] = 'carpet';
       }
-      addObj('torchLamp', 12, 4, false); addObj('torchLamp', 23, 4, false);
-      addObj('torchLamp', 12, 9, false); addObj('torchLamp', 23, 9, false);
+      addObj('torchLamp', 24, 5, false);  addObj('torchLamp', 39, 5, false);
+      addObj('torchLamp', 24, 10, false); addObj('torchLamp', 39, 10, false);
+      addObj('torchLamp', 24, 14, false); addObj('torchLamp', 39, 14, false);
 
-      // 西翼宝物庫の仕切り壁（出入口つき）と宝箱2個
-      for (let y = 3; y <= 10; y++) {
-        if (y !== 6 && y !== 7) map[y][10] = 'wall';
+      // 西翼宝物庫の仕切り壁 (x=20) と宝箱2個
+      for (let y = 4; y <= 15; y++) {
+        if (y !== 9 && y !== 10) map[y][20] = 'wall';
       }
-      addObj('chest', 7, 4, false, { chestId: 'cap_king_1', rewardType: 'copper', amount: 250 });
-      addObj('chest', 7, 8, false, { chestId: 'cap_king_2', rewardType: 'ore', amount: 2 });
+      addObj('chest', 13, 6, false, { chestId: 'cap_king_1', rewardType: 'copper', amount: 250 });
+      addObj('chest', 13, 12, false, { chestId: 'cap_king_2', rewardType: 'ore', amount: 2 });
+
+      // 東翼・王女の控えの間 (x=43)
+      for (let y = 4; y <= 15; y++) {
+        if (y !== 9 && y !== 10) map[y][43] = 'wall';
+      }
+      addObj('bookshelf', 45, 5, false); addObj('bookshelf', 46, 5, false);
+      addObj('bedRed', 51, 6, false);    addObj('torchLamp', 45, 13, false);
 
       // すでに開けた宝箱を反映
       objects.forEach(o => {
         if (o.type === 'chest' && state.player.openedChests[o.chestId]) o.type = 'chestOpen';
       });
 
-      // NPC配置（固定店主・国王・衛兵 + 自律歩行住人）
+      // NPC配置（各NPCの初期位置の周辺を自律歩行できるように homeX / homeY を記録）
       const addNpc = (id, name, outfit, x, y, dir, wander, onTalk) => {
-        npcs.push({ id, name, outfit, x, y, rx: x, ry: y, fromX: x, fromY: y, dir, wander, moving: false, moveProg: 0, alpha: 1, fading: false, gone: false, waitTick: 20 + Math.floor(Math.random() * 50), onTalk });
+        npcs.push({
+          id, name, outfit, x, y, homeX: x, homeY: y, rx: x, ry: y, fromX: x, fromY: y,
+          dir, wander, moving: false, moveProg: 0, alpha: 1, fading: false, gone: false,
+          waitTick: 20 + Math.floor(Math.random() * 50), onTalk
+        });
       };
       const isAlreadyRecruited = (memberId) =>
         state.player.party.some(m => m.id === memberId) || state.player.roster.some(m => m.id === memberId);
 
-      addNpc('king', 'アエテルナ国王', 'knight', 17, 4, 'down', false, () => {
+      // 1. 王様（威厳ある古風な口調）
+      addNpc('king', 'アエテルナ国王', 'king', 31, 6, 'down', false, () => {
         state.player.hp = state.player.maxHp;
         state.player.mp = state.player.maxMp;
-        state.player.party.forEach(m => m.hp = m.maxHp);
+        state.player.party.forEach(m => { m.hp = m.maxHp; if (m.maxMp) m.mp = m.maxMp; });
         updateHud();
-        openDialog('アエテルナ国王', 'おお、よくぞ参った若き冒険者よ！\nこの「流転の大地」は絶えず姿を変え、古の迷宮が各地に口を開けている。\nそなたの旅路に王国の加護を授けよう！（パーティ全員のHP・MPが全回復した！）');
+        openDialog('アエテルナ国王', 'おお、よくぞ参った若き冒険者よ！\nこの「流転の大地」は今なお地殻を揺らし、古の迷宮が各地に口を開けておる。\n各族の者たちと手を取り合い、大地の異変を鎮めるのじゃ。\nそなたらに王家の加護を授けようぞ！（パーティ全員のHP・MPが全回復した！）');
       });
-      addNpc('guard_l', '近衛兵', 'knight', 15, 6, 'down', false, () => {
-        openDialog('近衛兵', '西翼の宝物庫は冒険者への支援物資だ。通路から入って自由に使ってよいぞ。');
+
+      // 2. 姫（気品と優しさのある口調）
+      addNpc('princess', '王女セレスティア', 'princess', 33, 6, 'down', false, () => {
+        openDialog('王女セレスティア', 'まあ、旅の方ですね。ようこそ王都アエテルナへお越しくださいました。\n外の世界は魔物も多く、地殻の揺らぎも激しいと聞いておりますわ。\nどうかご無理はなさらず……わたくしも、あなたの無事を星々にお祈りしておりますね。');
       });
-      addNpc('guard_r', '近衛兵', 'knight', 20, 6, 'down', false, () => {
-        openDialog('近衛兵', '南の正面門を出ると「流転の大地」が広がっている。準備を整えてから向かうのだ。');
+
+      addNpc('guard_l', '近衛兵', 'knight', 28, 9, 'down', false, () => {
+        openDialog('近衛兵', '西翼の宝物庫には冒険者への支援物資がある。通路から入って役立てるがよい！');
       });
-      addNpc('blacksmith', '鍛冶師ボルグ', 'merchant', 7, 15, 'down', false, () => {
-        openDialog('鍛冶師ボルグ', 'いらっしゃい！武具を新調していくかい？', [
+      addNpc('guard_r', '近衛兵', 'knight', 35, 9, 'down', false, () => {
+        openDialog('近衛兵', 'この王都にはエルフ・ドワーフ・獣人の各族が集まっておる。北西の庭園や北東の訓練場も訪ねてみるとよいぞ。');
+      });
+
+      // 3. ドワーフ男（鍛冶師ボルグ：豪快な職人口調）
+      addNpc('blacksmith', '鍛冶師ボルグ（ドワーフ）', 'dwarf_m', 9, 43, 'down', false, () => {
+        openDialog('鍛冶師ボルグ', 'ガハハ！よく来たな兄ちゃん！いい鉄の匂いがするだろ？\n俺の打った一級品の武具、どれを持っていくんだい！', [
           { label: '鉄の長剣を買う (銀2銅20)', action: () => buyWeapon('iron_sword') },
           { label: '銀の騎士剣を買う (銀5銅20)', action: () => buyWeapon('silver_blade') },
           { label: '鉄の鎧を買う (銀2)', action: () => buyArmor('iron_mail') },
-          { label: 'やめる', action: closeDialog }
+          { label: 'また今度な', action: closeDialog }
         ]);
       });
-      addNpc('guild', 'ギルド受付', 'merchant', 7, 26, 'up', false, () => {
+
+      // 4. ドワーフ女（酒場の看板娘ヒルダ：肝っ玉・気前の良い口調）
+      addNpc('dwarf_f_hilda', '酒場のヒルダ（ドワーフ）', 'dwarf_f', 11, 52, 'down', true, () => {
+        openDialog('酒場のヒルダ', 'おや、あんた顔色がちょっと冴えないねぇ！ちゃんと飯は食ってるかい？\n迷宮に潜るなら、あたしの特製エールと鍛冶街の防具でしっかり腹ごしらえしてから行きなよ！');
+      });
+
+      // 5. 人間男（ギルド受付・剣士ガイン・地質学者）
+      addNpc('guild', 'ギルド受付', 'human_m', 9, 55, 'up', false, () => {
         const q = QUEST_LIST[state.player.questIdx];
         if (!q) {
-          openDialog('ギルド受付', 'すべての主要依頼を達成されましたね！王国の英雄です！');
+          openDialog('ギルド受付', 'すべての主要依頼を達成されましたね！王国の英雄として語り継がれるでしょう！');
           return;
         }
         if (state.player.questKills >= q.need) {
@@ -1031,9 +1379,10 @@
           openDialog('ギルド受付', `現在の依頼は「${q.title}」です。\n魔物をあと ${q.need - state.player.questKills} 体討伐して報告してください。`);
         }
       });
+
       if (!isAlreadyRecruited('gain')) {
-        addNpc('ally_gain', '剣士ガイン', 'knight', 8, 23, 'down', false, () => {
-          openDialog('剣士ガイン', 'おい、あんた流転の大地へ挑むのか？腕利きが必要なら俺も連れて行けよ！', [
+        addNpc('ally_gain', '剣士ガイン（人間）', 'knight', 11, 51, 'down', false, () => {
+          openDialog('剣士ガイン', 'おい、あんた流転の大地へ挑むんだろう？\n一人じゃ無茶だぜ。腕利きが必要なら俺の剣を貸してやるよ！', [
             { label: '仲間に誘う', action: () => {
               recruitMember({ id: 'gain', name: '剣士ガイン', role: 'warrior', isMonster: false, hp: 115, maxHp: 115, mp: 20, maxMp: 20, atk: 20, def: 10, skill: { name: '渾身斬り', mp: 6, mult: 1.7 } }, 'ally_gain');
               closeDialog();
@@ -1042,22 +1391,16 @@
           ]);
         });
       }
-      addNpc('mage_shop', '魔導書店員', 'mage', 28, 15, 'down', false, () => {
-        openDialog('魔導書店員', '秘伝の魔導書と回復薬を取り揃えています。', [
-          { label: 'ブリザード習得 (銀1銅80)', action: () => learnSpell('blizzard', 180) },
-          { label: '魔導ローブ購入 (銀2銅40)', action: () => buyArmor('mage_robe') },
-          { label: 'ポーション購入 (銅40)', action: () => buyPotion(40) },
-          { label: 'やめる', action: closeDialog }
-        ]);
-      });
-      addNpc('inn', '宿屋の女将', 'merchant', 28, 25, 'up', false, () => {
-        openDialog('宿屋の女将', '旅の疲れを癒やしていきませんか？一泊 銅30 ですよ。', [
+
+      // 6. 人間女（宿屋の女将・街娘ミーナ・魔導士リディア）
+      addNpc('inn', '宿屋の女将（人間）', 'human_f', 54, 54, 'up', false, () => {
+        openDialog('宿屋の女将', 'あら、お疲れさま！うちのふかふかベッドでゆっくり休んでいかない？一泊 銅30 だよ。', [
           { label: '泊まる (銅30)', action: () => {
             if (state.player.copper < 30) { showToast('お金が足りません'); closeDialog(); return; }
             state.player.copper -= 30;
             state.player.hp = state.player.maxHp;
             state.player.mp = state.player.maxMp;
-            state.player.party.forEach(m => m.hp = m.maxHp);
+            state.player.party.forEach(m => { m.hp = m.maxHp; if (m.maxMp) m.mp = m.maxMp; });
             updateHud();
             showToast('ぐっすり眠って全回復した！');
             closeDialog();
@@ -1065,9 +1408,23 @@
           { label: 'やめる', action: closeDialog }
         ]);
       });
+
+      addNpc('town_girl', '街娘ミーナ（人間）', 'human_f', 35, 41, 'left', true, () => {
+        openDialog('街娘ミーナ', 'こんにちは！王都の大通りがすごく賑やかになったでしょう？\n北西の聖樹庭園に行くと、エルフの人たちが綺麗な歌をうたっているのが聞こえるのよ♪');
+      });
+
+      addNpc('mage_shop', '魔導書店員', 'mage', 54, 43, 'down', false, () => {
+        openDialog('魔導書店員', '秘伝の魔導書と回復薬を取り揃えています。魔法の熟練度が上がると、魔方陣もより壮大になりますよ。', [
+          { label: 'ブリザード習得 (銀1銅80)', action: () => learnSpell('blizzard', 180) },
+          { label: '魔導ローブ購入 (銀2銅40)', action: () => buyArmor('mage_robe') },
+          { label: 'ポーション購入 (銅40)', action: () => buyPotion(40) },
+          { label: 'やめる', action: closeDialog }
+        ]);
+      });
+
       if (!isAlreadyRecruited('lydia')) {
-        addNpc('ally_lydia', '魔導士リディア', 'mage', 20, 20, 'left', true, () => {
-          openDialog('魔導士リディア', '地殻変動の調査に同行させてほしいな。回復も攻撃魔法も得意なのよ！', [
+        addNpc('ally_lydia', '魔導士リディア（人間）', 'mage', 35, 35, 'left', true, () => {
+          openDialog('魔導士リディア', 'ねえ、地殻変動の調査に私も連れて行ってくれない？\n回復も攻撃魔法も得意だから、きっと役に立てるわ！', [
             { label: '仲間に誘う', action: () => {
               recruitMember({ id: 'lydia', name: '魔導士リディア', role: 'mage', isMonster: false, hp: 85, maxHp: 85, mp: 45, maxMp: 45, atk: 16, def: 7, spells: ['fire', 'blizzard', 'heal'] }, 'ally_lydia');
               closeDialog();
@@ -1076,14 +1433,51 @@
           ]);
         });
       }
-      addNpc('scholar', '地質学者', 'traveler', 15, 21, 'right', true, () => {
-        openDialog('地質学者', 'この世界では時間が経つと視界の外で少しずつ地形が変化するんだよ。\nたまに「魔法の地図 [Tab]」で大陸の様子を確かめてみるといい。');
-      });
-      addNpc('patrol', '巡回兵', 'knight', 18, 25, 'down', true, () => {
-        openDialog('巡回兵', '戦闘中に「スカウト」を使うと、弱らせた魔物を従魔として仲間にできるらしいぞ！');
+
+      // 7. エルフ男（シルヴァス：理知的・長命種らしい達観口調）
+      if (!isAlreadyRecruited('silvas')) {
+        addNpc('elf_m_silvas', '森の賢者シルヴァス（エルフ）', 'elf_m', 10, 27, 'right', true, () => {
+          openDialog('シルヴァス', '……ふむ。人の子よ、大地のエーテルが深く揺らいでいるのを感じるか？\n三百年の時を経ても、これほどの地殻のうねりは稀有なものだ。\n良ければ私の弓と精霊魔法で、君の旅を見届けよう。', [
+            { label: '仲間に誘う', action: () => {
+              recruitMember({ id: 'silvas', name: '賢者シルヴァス', role: 'mage', isMonster: false, hp: 92, maxHp: 92, mp: 52, maxMp: 52, atk: 18, def: 8, spells: ['blizzard', 'heal'] }, 'elf_m_silvas');
+              closeDialog();
+            }},
+            { label: '森の話を聞くだけ', action: closeDialog }
+          ]);
+        });
+      }
+
+      // 8. エルフ女（エリアーナ：優雅で神秘的な口調）
+      addNpc('elf_f_eliana', '巫女エリアーナ（エルフ）', 'elf_f', 16, 26, 'left', true, () => {
+        openDialog('巫女エリアーナ', '星々の導きが、あなたに穏やかに降り注ぎますように……。\n古の迷宮の奥では、大地に縛られた精霊たちが静かに嘆いているの。\nどうか澄んだ心で、この流転する世界を歩んでくださいね。');
       });
 
-      state.local = { size: S, x: 17, y: 27, rx: 17, ry: 27, fromX: 17, fromY: 27, map, objects, npcs };
+      // 9. 獣人男（狼獣人の狩人ガロウ：ワイルドで義理堅い口調）
+      if (!isAlreadyRecruited('garou')) {
+        addNpc('beast_m_garou', '狼狩人ガロウ（獣人）', 'beast_m', 47, 27, 'down', true, () => {
+          openDialog('狼狩人ガロウ', 'グルル……おい、あんた中々いい匂い……いや、強い気配を纏ってるじゃねぇか。\n俺の鼻はごまかせねぇ。でかい獲物を狩りに行くなら、俺にも噛ませろよ！', [
+            { label: '仲間に誘う', action: () => {
+              recruitMember({ id: 'garou', name: '狼狩人ガロウ', role: 'warrior', isMonster: false, hp: 122, maxHp: 122, mp: 24, maxMp: 24, atk: 24, def: 9, skill: { name: '烈風爪', mp: 6, mult: 1.8 } }, 'beast_m_garou');
+              closeDialog();
+            }},
+            { label: 'また今度だ', action: closeDialog }
+          ]);
+        });
+      }
+
+      // 10. 獣人女（猫獣人の斥候ミャオ：軽快で「〜にゃ」口調）
+      addNpc('beast_f_myao', '斥候ミャオ（獣人）', 'beast_f', 52, 26, 'left', true, () => {
+        openDialog('斥候ミャオ', 'にゃはっ！こんにゃ広い王都、走り回るだけでワクワクするにゃ！\nそうそう、戦闘中に「スカウト」を使うと弱った魔物と友達になれるらしいにゃん！\nあたしも強い従魔を連れて歩いてみたいにゃ〜！');
+      });
+
+      addNpc('scholar', '地質学者', 'human_m', 28, 38, 'right', true, () => {
+        openDialog('地質学者', 'この世界では時間が経つと視界の外で少しずつ地形が変化するんだよ。\nたまに「魔法の地図 [Tab]」で大陸の様子を確かめてみるといい。');
+      });
+      addNpc('patrol', '巡回兵', 'knight', 32, 48, 'down', true, () => {
+        openDialog('巡回兵', '南の大門をくぐると「流転の大地」だ。街の仲間を誘ってから出発すると心強いぞ！');
+      });
+
+      state.local = { size: S, x: 31, y: 46, rx: 31, ry: 46, fromX: 31, fromY: 46, map, objects, npcs };
     }
 
     function generateDungeon(floor) {
@@ -1139,6 +1533,24 @@
         phase = ((stepSeed % 2) * 2 + sub) % 4;
       }
       const bobY = (walkAnim && (phase === 1 || phase === 3)) ? -2 : 0;
+
+      // 10種の追加キャラクター（王様・姫・エルフ・人間・ドワーフ・獣人）は専用生成スプライトを優先描画
+      const customSet = state.assets.customCharFrames?.[outfit];
+      if (customSet) {
+        let flipX = false;
+        let dirArr = customSet.down;
+        if (dir === 'right') dirArr = customSet.right;
+        else if (dir === 'left') { dirArr = customSet.right; flipX = true; }
+        else if (dir === 'up') dirArr = customSet.up;
+        const spr = dirArr[phase] || dirArr[1] || dirArr[0];
+        if (spr) {
+          g.translate(px + size * 0.5, py + size * 0.5 + bobY);
+          if (flipX) g.scale(-1, 1);
+          g.drawImage(spr, -size * 0.54, -size * 0.62, size * 1.08, size * 1.08);
+          g.restore();
+          return;
+        }
+      }
 
       if (state.assets.charReady && state.assets.charFrames?.[outfit]) {
         const set = state.assets.charFrames[outfit];
@@ -1661,7 +2073,7 @@
         if (poi) {
           if (poi.type === 'capital') {
             state.mode = 'local';
-            state.local.x = 17; state.local.y = state.local.size - 4;
+            state.local.x = 31; state.local.y = state.local.size - 4;
             state.local.rx = state.local.x; state.local.ry = state.local.y;
             state.local.fromX = state.local.x; state.local.fromY = state.local.y;
             showToast('王都アエテルナに入った');
@@ -1719,9 +2131,9 @@
     function updateMovementAndNpcs() {
       state.animTick++;
 
-      // プレイヤー移動補間
+      // プレイヤー移動補間（広い街でも快適に探索できるよう街中は少し軽快に）
       if (state.player.moving) {
-        state.player.moveProg += 0.16;
+        state.player.moveProg += state.mode === 'local' ? 0.21 : 0.16;
         const p = Math.min(1, state.player.moveProg);
         if (state.mode === 'world') {
           state.player.rx = state.player.fromX + (state.player.wx - state.player.fromX) * p;
@@ -1769,7 +2181,8 @@
               const dx = d === 'left' ? -1 : (d === 'right' ? 1 : 0);
               const dy = d === 'up' ? -1 : (d === 'down' ? 1 : 0);
               const nx = npc.x + dx, ny = npc.y + dy;
-              if (nx >= 12 && nx <= 24 && ny >= 16 && ny <= 28 && canPassLocal(nx, ny, true)) {
+              const hx = npc.homeX ?? npc.x, hy = npc.homeY ?? npc.y;
+              if (Math.abs(nx - hx) <= 4 && Math.abs(ny - hy) <= 4 && canPassLocal(nx, ny, true)) {
                 npc.dir = d; npc.fromX = npc.x; npc.fromY = npc.y;
                 npc.x = nx; npc.y = ny; npc.moving = true; npc.moveProg = 0;
               } else {
@@ -2551,9 +2964,9 @@
           state.player.mp = state.player.maxMp;
           state.player.party.forEach(m => { m.hp = m.maxHp; if (m.maxMp) m.mp = m.maxMp; });
           state.mode = 'local';
-          state.local.x = 17; state.local.y = 27;
-          state.local.rx = 17; state.local.ry = 27;
-          state.local.fromX = 17; state.local.fromY = 27;
+          state.local.x = 31; state.local.y = 46;
+          state.local.rx = 31; state.local.ry = 46;
+          state.local.fromX = 31; state.local.fromY = 46;
           endBattle(false);
           updateHud();
         }, 950);
@@ -2732,6 +3145,7 @@
     window.addEventListener('resize', resizeCanvas);
     window.addEventListener('DOMContentLoaded', () => {
       resizeCanvas();
+      generateCustomCharacterSprites();
       initWorld();
       initCapitalMap();
       bindEvents();
