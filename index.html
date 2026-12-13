@@ -606,7 +606,8 @@
       ui: { activeModal: null },
       battle: {
         active: false, biome: 'grass', enemies: [],
-        targetIdx: 0, actorIdx: 0, defendingIds: {}, busy: false, engine: null
+        targetIdx: 0, actorIdx: 0, defendingIds: {}, busy: false, engine: null,
+        turnTimer: null, watchdogTimer: null
       },
       assets: {
         terrainReady: false, objectsReady: false, overworldReady: false,
@@ -922,8 +923,12 @@
 
       playSe(key) {
         if (!this.enabled) return;
-        this.unlocked = true;
-        this.createAudioWithFallback(key, false, this.seVolume, true);
+        try {
+          this.unlocked = true;
+          this.createAudioWithFallback(key, false, this.seVolume, true);
+        } catch (e) {
+          console.warn('[Sound SE Error]', e);
+        }
       },
 
       // 仲間加入・別れジングル：音が終わるまで操作を待ち、BGMを一時ダッキングする
@@ -2968,13 +2973,42 @@
 
     function loadExternalBattleModule() {
       const s = document.createElement('script');
-      s.src = `./js/battle_3ds.js?v=20261213_giffix2`;
+      s.src = `./js/battle_3ds.js?v=20261213_fix3`;
       s.onerror = () => {
         const s2 = document.createElement('script');
-        s2.src = `https://raw.githubusercontent.com/K1roSan/ko1rosan-tectonica/main/js/battle_3ds.js?v=20261213_giffix2`;
+        s2.src = `https://raw.githubusercontent.com/K1roSan/ko1rosan-tectonica/main/js/battle_3ds.js?v=20261213_fix3`;
         document.head.appendChild(s2);
       };
       document.head.appendChild(s);
+    }
+
+    function clearBattleTimers() {
+      if (state.battle.turnTimer) {
+        clearTimeout(state.battle.turnTimer);
+        state.battle.turnTimer = null;
+      }
+      if (state.battle.watchdogTimer) {
+        clearTimeout(state.battle.watchdogTimer);
+        state.battle.watchdogTimer = null;
+      }
+    }
+
+    function armBattleWatchdog() {
+      if (state.battle.watchdogTimer) clearTimeout(state.battle.watchdogTimer);
+      state.battle.watchdogTimer = setTimeout(() => {
+        if (!state.battle.active || !state.battle.busy) return;
+        console.warn('[BattleWatchdog] Forced turn recovery');
+        if (state.battle.enemies.every(e => e.hp <= 0)) {
+          handleBattleVictory();
+        } else {
+          state.battle.defendingIds = {};
+          state.battle.actorIdx = 0;
+          state.battle.busy = false;
+          renderBattleBars();
+          updateBattleCmdButtons();
+          setBattleCmdsDisabled(false);
+        }
+      }, 3500);
     }
 
     function checkEncounter(biome) {
@@ -3090,15 +3124,19 @@
     }
 
     function advanceToNextActorOrEnemyTurn() {
+      state.battle.turnTimer = null;
       if (!state.battle.active) return;
       if (state.battle.enemies.every(e => e.hp <= 0)) { handleBattleVictory(); return; }
       const list = getBattlePartyList();
       let nextIdx = state.battle.actorIdx + 1;
       while (nextIdx < list.length && list[nextIdx].hp <= 0) nextIdx++;
       if (nextIdx < list.length) {
+        clearBattleTimers();
         state.battle.actorIdx = nextIdx; state.battle.busy = false;
         renderBattleBars(); updateBattleCmdButtons(); setBattleCmdsDisabled(false);
-      } else setTimeout(runEnemiesTurn, 420);
+      } else {
+        state.battle.turnTimer = setTimeout(runEnemiesTurn, 420);
+      }
     }
 
     function battleAction(action, spellId = null) {
@@ -3117,6 +3155,7 @@
 
         if (action === 'attack') {
           state.battle.busy = true; setBattleCmdsDisabled(true);
+          armBattleWatchdog();
           sound.playSe('attack');
           let dmg = 0;
           const tDef = Number(target.def) || 0;
@@ -3130,65 +3169,72 @@
             addBattleLog(`${actor.name}の攻撃！ ${target.name}に ${dmg} のダメージ！`);
           }
           target.hp = Math.max(0, target.hp - dmg);
-          state.battle.engine?.playPlayerAttack(state.battle.targetIdx, dmg);
+          try { state.battle.engine?.playPlayerAttack(state.battle.targetIdx, dmg); } catch (e) { console.warn(e); }
         } else if (action === 'magic') {
           const sp = SPELL_DEFS.find(s => s.id === spellId);
           const curMp = actor.isHero ? state.player.mp : (actor.mp ?? 0);
           if (!sp || curMp < sp.mp) { addBattleLog(`${actor.name}はMPが足りない！`); return; }
           state.battle.busy = true; setBattleCmdsDisabled(true);
+          armBattleWatchdog();
           sound.playSe('magic');
           if (actor.isHero) state.player.mp -= sp.mp; else actor.mp -= sp.mp;
 
           const magicLv = actor.isHero ? state.player.prof.magic : (actor.id === 'lydia' ? 3 : 2);
           const magBonus = actor.isHero ? state.player.prof.magic * 4 : 8;
+          let rawWait = 750;
           if (sp.type === 'heal') {
             const healAmt = sp.power + magBonus;
             state.player.hp = Math.min(state.player.maxHp, state.player.hp + healAmt);
             state.player.party.forEach(m => { if (m.hp > 0) m.hp = Math.min(m.maxHp, m.hp + healAmt); });
-            actionWaitMs = state.battle.engine?.playPlayerMagic(sp.id, 0, healAmt, true, false, magicLv) || 750;
+            try { rawWait = state.battle.engine?.playPlayerMagic(sp.id, 0, healAmt, true, false, magicLv) || 750; } catch (e) { console.warn(e); }
             addBattleLog(`${actor.name}は${sp.name}を唱えた！（熟練Lv.${magicLv}） 味方全体のHPが ${healAmt} 回復した！`);
           } else if (sp.type === 'aoe') {
             const dmg = sp.power + Math.floor(magBonus * 0.8);
             state.battle.enemies.forEach(en => { if (en.hp > 0) en.hp = Math.max(0, en.hp - dmg); });
-            actionWaitMs = state.battle.engine?.playPlayerMagic(sp.id, 0, dmg, false, true, magicLv) || 750;
+            try { rawWait = state.battle.engine?.playPlayerMagic(sp.id, 0, dmg, false, true, magicLv) || 750; } catch (e) { console.warn(e); }
             addBattleLog(`${actor.name}は${sp.name}を唱えた！（熟練Lv.${magicLv}） 魔物全体に ${dmg} のダメージ！`);
           } else {
             const dmg = sp.power + magBonus;
             target.hp = Math.max(0, target.hp - dmg);
-            actionWaitMs = state.battle.engine?.playPlayerMagic(sp.id, state.battle.targetIdx, dmg, false, false, magicLv) || 750;
+            try { rawWait = state.battle.engine?.playPlayerMagic(sp.id, state.battle.targetIdx, dmg, false, false, magicLv) || 750; } catch (e) { console.warn(e); }
             addBattleLog(`${actor.name}は${sp.name}を唱えた！（熟練Lv.${magicLv}） ${target.name}に ${dmg} のダメージ！`);
           }
+          actionWaitMs = clamp(Number(rawWait) || 750, 350, 1800);
           if (actor.isHero && Math.random() < 0.35) { state.player.prof.magic++; addBattleLog(`魔法熟練度が Lv.${state.player.prof.magic} に上がった！`); }
         } else if (action === 'skill') {
           const sk = actor.skill || { name: '魔物の一撃', mp: 0, mult: 1.45 };
           if (sk.mp > 0 && (actor.mp ?? 0) < sk.mp) { addBattleLog(`${actor.name}はMPが足りない！`); return; }
           state.battle.busy = true; setBattleCmdsDisabled(true);
+          armBattleWatchdog();
           sound.playSe('skill');
           if (sk.mp > 0) actor.mp -= sk.mp;
           const tDef = Number(target.def) || 0;
           const dmg = Math.max(6, Math.floor((Number(actor.atk) || 14) * sk.mult) - Math.floor(tDef * 0.35) + Math.floor(Math.random() * 6));
           target.hp = Math.max(0, target.hp - dmg);
-          state.battle.engine?.playPlayerAttack(state.battle.targetIdx, dmg);
+          try { state.battle.engine?.playPlayerAttack(state.battle.targetIdx, dmg); } catch (e) { console.warn(e); }
           addBattleLog(`${actor.name}の${sk.name}！ ${target.name}に ${dmg} の大ダメージ！`);
         } else if (action === 'defend') {
           state.battle.busy = true; setBattleCmdsDisabled(true);
+          armBattleWatchdog();
           state.battle.defendingIds[actor.id] = true;
           addBattleLog(`${actor.name}は身を固めて防御している！`);
         } else if (action === 'item') {
           if (state.player.potions <= 0) { addBattleLog('ポーションを持っていない！'); return; }
           state.battle.busy = true; setBattleCmdsDisabled(true);
+          armBattleWatchdog();
           sound.playSe('magic');
           state.player.potions--;
           const rec = 45;
           if (actor.isHero) state.player.hp = Math.min(state.player.maxHp, state.player.hp + rec);
           else actor.hp = Math.min(actor.maxHp, actor.hp + rec);
-          state.battle.engine?.playPlayerMagic('heal', 0, rec, true, false);
+          try { state.battle.engine?.playPlayerMagic('heal', 0, rec, true, false); } catch (e) { console.warn(e); }
           addBattleLog(`${actor.name}はポーションを使った！ HPが ${rec} 回復した！`);
         } else if (action === 'scout') {
           state.battle.busy = true; setBattleCmdsDisabled(true);
+          armBattleWatchdog();
           const rate = clamp(0.25 + (1 - target.hp / Math.max(1, target.maxHp)) * 0.6, 0.25, 0.85);
           const ok = Math.random() < rate;
-          state.battle.engine?.playScoutResult(state.battle.targetIdx, ok);
+          try { state.battle.engine?.playScoutResult(state.battle.targetIdx, ok); } catch (e) { console.warn(e); }
           if (ok) {
             addBattleLog(`${target.name} のスカウトに成功！従魔として契約した！`);
             recruitMember({
@@ -3201,14 +3247,19 @@
         } else if (action === 'run') {
           if (Math.random() < 0.72) { addBattleLog('うまく逃げ切った！'); setTimeout(() => endBattle(false), 450); return; }
           state.battle.busy = true; setBattleCmdsDisabled(true);
+          armBattleWatchdog();
           addBattleLog('逃げられなかった！');
         }
 
         renderBattleBars(); updateHud();
-        if (state.battle.enemies.every(e => e.hp <= 0)) { setTimeout(handleBattleVictory, Math.max(380, actionWaitMs)); return; }
-        setTimeout(advanceToNextActorOrEnemyTurn, actionWaitMs);
+        if (state.battle.enemies.every(e => e.hp <= 0)) {
+          state.battle.turnTimer = setTimeout(handleBattleVictory, Math.max(380, actionWaitMs));
+          return;
+        }
+        state.battle.turnTimer = setTimeout(advanceToNextActorOrEnemyTurn, actionWaitMs);
       } catch (err) {
         console.error('[BattleAction Error]', err);
+        clearBattleTimers();
         addBattleLog(`※行動処理エラーを検知し復帰しました (${err.message})`);
         state.battle.busy = false;
         setBattleCmdsDisabled(false);
@@ -3216,6 +3267,7 @@
     }
 
     function runEnemiesTurn() {
+      state.battle.turnTimer = null;
       if (!state.battle.active) return;
       try {
         const aDef = Number(getPlayerArmor().def) || 5;
@@ -3230,19 +3282,20 @@
             let dmg = Math.max(2, eAtk - Math.floor((Number(ally.def) || 5) * 0.5) + Math.floor(Math.random() * 4));
             if (state.battle.defendingIds[ally.id]) dmg = Math.max(1, Math.floor(dmg * 0.45));
             ally.hp = Math.max(0, ally.hp - dmg);
-            state.battle.engine?.playEnemyAttack(idx, ally.name, dmg);
+            try { state.battle.engine?.playEnemyAttack(idx, ally.name, dmg); } catch (e) { console.warn(e); }
             addBattleLog(`${en.name}の攻撃！ ${ally.name}は ${dmg} のダメージ！`);
           } else {
             let dmg = Math.max(2, eAtk - Math.floor(aDef * 0.6) + Math.floor(Math.random() * 4));
             if (state.battle.defendingIds['hero']) dmg = Math.max(1, Math.floor(dmg * 0.45));
             state.player.hp = Math.max(0, state.player.hp - dmg);
-            state.battle.engine?.playEnemyAttack(idx, '主人公', dmg);
+            try { state.battle.engine?.playEnemyAttack(idx, '主人公', dmg); } catch (e) { console.warn(e); }
             addBattleLog(`${en.name}の攻撃！ 主人公は ${dmg} のダメージ！`);
           }
         });
 
         renderBattleBars(); updateHud();
         if (state.player.hp <= 0) {
+          clearBattleTimers();
           addBattleLog('目の前が真っ暗になった… 王都アエテルナへ運び込まれた！');
           setTimeout(() => {
             state.player.hp = state.player.maxHp; state.player.mp = state.player.maxMp;
@@ -3257,22 +3310,25 @@
         addBattleLog(`※敵ターン処理エラーから復帰しました (${err.message})`);
       }
 
+      clearBattleTimers();
       state.battle.defendingIds = {}; state.battle.actorIdx = 0; state.battle.busy = false;
       renderBattleBars(); updateBattleCmdButtons(); setBattleCmdsDisabled(false);
     }
 
     function handleBattleVictory() {
+      clearBattleTimers();
       const totalCopper = state.battle.enemies.reduce((s, e) => s + e.reward, 0);
       const gainSp = state.battle.enemies.length * 2;
       state.player.copper += totalCopper; state.player.sp += gainSp;
       state.player.questKills += state.battle.enemies.length;
-      state.battle.engine?.playVictory();
+      try { state.battle.engine?.playVictory(); } catch (e) { console.warn(e); }
       addBattleLog(`勝利した！ ${formatMoney(totalCopper)} と SP+${gainSp} を獲得！`);
       updateHud();
       setTimeout(() => endBattle(true), 850);
     }
 
     function endBattle() {
+      clearBattleTimers();
       state.battle.active = false; state.battle.busy = false;
       state.battle.engine?.stop();
       document.getElementById('modal-battle').classList.remove('show');
