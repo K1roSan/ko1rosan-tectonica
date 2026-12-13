@@ -6,6 +6,7 @@
 // =========================================================================
 (function (global) {
   const EFFECT_GITHUB_BASE = 'https://raw.githubusercontent.com/K1roSan/ko1rosan-tectonica/main/assets/effects/';
+  const EFFECT_GITHUB_ALT = 'https://raw.githubusercontent.com/K1roSan/ko1rosan-tectonica/main/effects/';
   const BG_GITHUB_BASE = 'https://raw.githubusercontent.com/K1roSan/ko1rosan-tectonica/main/assets/backgrounds/';
   const SPELL_GIF_FILES = {
     fire: 'magic_fire.gif',
@@ -48,7 +49,7 @@
         if (!layer) {
           layer = document.createElement('div');
           layer.className = 'battle-gif-layer';
-          layer.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:5;';
+          layer.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:20;';
           canvas.parentElement.appendChild(layer);
         }
         this.gifLayer = layer;
@@ -58,21 +59,37 @@
       this.preloadEffectGifs();
     }
 
+    getGifCandidateUrls(file) {
+      const isSandboxPreview =
+        window.location.protocol === 'about:' ||
+        window.location.protocol === 'blob:' ||
+        window.location.hostname.includes('googleusercontent') ||
+        window.location.hostname.includes('gemini');
+      const list = [];
+      if (!isSandboxPreview) {
+        list.push(`./assets/effects/${file}`, `./effects/${file}`);
+      }
+      list.push(`${EFFECT_GITHUB_BASE}${file}`, `${EFFECT_GITHUB_ALT}${file}`);
+      return list;
+    }
+
     preloadEffectGifs() {
       Object.entries(SPELL_GIF_FILES).forEach(([key, file]) => {
-        const candidates = [
-          `./assets/effects/${file}`,
-          `${EFFECT_GITHUB_BASE}${file}`
-        ];
+        const candidates = this.getGifCandidateUrls(file);
         const tryFetch = (idx) => {
           if (idx >= candidates.length) return;
           const url = candidates[idx];
-          fetch(url, { mode: 'cors' })
+          fetch(`${url}?v=20261213_giffix2`, { mode: 'cors' })
             .then(res => {
               if (!res.ok) throw new Error('not found');
               return res.arrayBuffer();
             })
             .then(buf => {
+              const head = new Uint8Array(buf, 0, Math.min(3, buf.byteLength));
+              // GIFマジックナンバー ('G','I','F') を検証して壊れたレスポンスを除外
+              if (head.length < 3 || head[0] !== 0x47 || head[1] !== 0x49 || head[2] !== 0x46) {
+                throw new Error('not a gif');
+              }
               this.gifBlobs[key] = new Blob([buf], { type: 'image/gif' });
               this.gifUrls[key] = url;
             })
@@ -80,6 +97,14 @@
         };
         tryFetch(0);
       });
+    }
+
+    getGifStatus() {
+      const out = {};
+      Object.keys(SPELL_GIF_FILES).forEach(k => {
+        out[k] = !!this.gifBlobs[k];
+      });
+      return out;
     }
 
     start(opts = {}) {
@@ -228,16 +253,18 @@
         img.src = objectUrl;
       } else {
         const bust = `?t=${Date.now()}_${Math.floor(Math.random() * 9999)}`;
-        let triedFallback = false;
+        const candidates = this.gifUrls[spellKey]
+          ? [this.gifUrls[spellKey]]
+          : this.getGifCandidateUrls(file);
+        let cIdx = 0;
         img.onerror = () => {
-          if (!triedFallback) {
-            triedFallback = true;
-            img.src = `${EFFECT_GITHUB_BASE}${file}${bust}`;
+          if (cIdx < candidates.length) {
+            img.src = `${candidates[cIdx++]}${bust}`;
           } else {
             img.remove();
           }
         };
-        img.src = `${this.gifUrls[spellKey] || `./assets/effects/${file}`}${bust}`;
+        img.src = `${candidates[cIdx++]}${bust}`;
       }
       this.gifLayer.appendChild(img);
 
