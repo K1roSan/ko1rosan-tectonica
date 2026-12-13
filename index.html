@@ -263,6 +263,7 @@
 
     <!-- HUD Top Right -->
     <div id="hud-top-right">
+      <button id="btn-bgm" class="top-btn">🔊 音: ON</button>
       <button id="btn-debug" class="top-btn purple">デバッグ・JSON [D]</button>
       <button id="btn-grid" class="top-btn gold">グリッド調整 [G]</button>
       <button id="btn-assets" class="top-btn blue">画像セット読込 [I]</button>
@@ -407,6 +408,18 @@
             <button class="dbg-btn" id="dbg-all-spells">全魔法習得</button>
           </div>
         </div>
+
+        <!-- Sound Test -->
+        <div class="dbg-sec">
+          <h4>5. サウンド再生テスト（効果音・BGM確認）</h4>
+          <div class="dbg-row">
+            <button class="dbg-btn" data-se-test="attack">打撃SE</button>
+            <button class="dbg-btn" data-se-test="magic">魔法SE</button>
+            <button class="dbg-btn" data-se-test="skill">スキルSE</button>
+            <button class="dbg-btn" data-se-test="join">加入SE</button>
+            <button class="dbg-btn" data-se-test="leave">別れSE</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -443,10 +456,10 @@
     <div id="modal-map" class="modal-backdrop">
       <div class="dq-box sub-modal">
         <div class="modal-head">
-          <h3>魔法の地図（流転の大地）</h3>
+          <h3>魔法の地図（流転の大地・世界地図 88×88）</h3>
           <button class="close-btn" data-close>とじる [Esc]</button>
         </div>
-        <canvas id="worldMapCanvas" width="220" height="220"></canvas>
+        <canvas id="worldMapCanvas" width="264" height="264"></canvas>
         <div style="font-size:12px;color:#cbd5e1;text-align:center;">
           黄点: 現在地 / 白四角: 王都アエテルナ / 橙点: 村 / 紫点: 古の迷宮
         </div>
@@ -510,160 +523,462 @@
     'use strict';
 
     // =========================================================================
-    // 1. 基本定数・マスタデータベース（master.json で上書き可能）
+    // 1. 基本定数・マスタデータ・共通ヘルパー
     // =========================================================================
-    let WORLD_SIZE = 44;
     const TILE_PX = 48;
+    let WORLD_SIZE = 88;
+    const SAVE_KEY = 'aether_tectonica_save_v2';
     const DEFAULT_GITHUB_BASE = 'https://raw.githubusercontent.com/K1roSan/ko1rosan-tectonica/main/assets/';
+    const DEFAULT_AUDIO_GITHUB_BASE = 'https://raw.githubusercontent.com/K1roSan/ko1rosan-tectonica/main/audio/';
     const DEFAULT_DATA_GITHUB_BASE = 'https://raw.githubusercontent.com/K1roSan/ko1rosan-tectonica/main/data/';
-    const SAVE_KEY = 'aether_tectonica_save_v3';
 
     let WEAPON_DEFS = {
-      bronze_sword: { id: 'bronze_sword', name: '銅の剣', atk: 12, price: 80 },
-      iron_sword:   { id: 'iron_sword',   name: '鉄の長剣', atk: 20, price: 220 },
-      silver_blade: { id: 'silver_blade', name: '銀の騎士剣', atk: 32, price: 520 }
+      wood_sword:   { name: '木の剣',     atk: 10, price: 40 },
+      iron_sword:   { name: '鉄の剣',     atk: 19, price: 160 },
+      silver_blade: { name: '白銀の聖剣', atk: 32, price: 420 }
     };
+
     let ARMOR_DEFS = {
-      traveler_cloth: { id: 'traveler_cloth', name: '旅人の服', def: 5, outfit: 'traveler', price: 60 },
-      iron_mail:      { id: 'iron_mail',      name: '鉄の鎧',   def: 12, outfit: 'knight',   price: 200 },
-      mage_robe:      { id: 'mage_robe',      name: '魔導ローブ', def: 9, outfit: 'mage',    price: 240 }
+      traveler_clothes: { name: '旅人の服',   def: 5,  price: 40,  outfit: 'traveler' },
+      iron_mail:        { name: '鉄の鎧',     def: 14, price: 200, outfit: 'knight' },
+      mage_robe:        { name: '魔導ローブ', def: 10, price: 180, outfit: 'mage' }
     };
+
     let SPELL_DEFS = [
-      { id: 'fire',     name: 'ファイア',   mp: 6,  power: 24, type: 'single', desc: '敵1体に炎ダメージ' },
-      { id: 'blizzard', name: 'ブリザード', mp: 10, power: 19, type: 'aoe',    desc: '敵全体に氷ダメージ' },
-      { id: 'heal',     name: 'ヒール',     mp: 7,  power: 38, type: 'heal',   desc: '味方全体のHPを回復' }
+      { id: 'fire',     name: 'ファイア',   mp: 6,  power: 24, type: 'single' },
+      { id: 'blizzard', name: 'ブリザード', mp: 10, power: 20, type: 'aoe' },
+      { id: 'heal',     name: 'ヒール',     mp: 7,  power: 38, type: 'heal' }
     ];
+
     let MONSTER_DB = [
-      { id: 'slime',    idx: 0,  name: 'ブルースライム', hp: 34, atk: 10, def: 3, reward: 22, biomes: ['grass', 'forest'] },
-      { id: 'goblin',   idx: 1,  name: 'ゴブリン兵',     hp: 46, atk: 14, def: 5, reward: 34, biomes: ['grass', 'forest', 'dungeon'] },
-      { id: 'wolf',     idx: 2,  name: 'フォレストウルフ', hp: 52, atk: 17, def: 6, reward: 40, biomes: ['grass', 'forest'] },
-      { id: 'skeleton', idx: 3,  name: 'スケルトン',     hp: 60, atk: 19, def: 8, reward: 48, biomes: ['dungeon', 'wasteland'] },
-      { id: 'orc',      idx: 4,  name: 'オークブルート', hp: 76, atk: 22, def: 9, reward: 64, biomes: ['forest', 'mountain', 'dungeon'] },
-      { id: 'scorpion', idx: 5,  name: 'サンドスコーピオン', hp: 64, atk: 20, def: 10, reward: 56, biomes: ['desert', 'wasteland'] },
-      { id: 'golem',    idx: 6,  name: 'ロックゴーレム', hp: 92, atk: 25, def: 13, reward: 85, biomes: ['mountain', 'dungeon'] },
-      { id: 'drake',    idx: 7,  name: 'フレイムドレイク', hp: 110, atk: 30, def: 14, reward: 120, biomes: ['volcano', 'snow', 'dungeon'] }
+      { idx: 0,  name: 'スライム',         hp: 34,  atk: 10, def: 3,  reward: 22,  biomes: ['grass', 'flowers', 'beach'] },
+      { idx: 1,  name: 'ゴブリン',         hp: 46,  atk: 13, def: 5,  reward: 34,  biomes: ['grass', 'forest', 'wasteland'] },
+      { idx: 2,  name: 'フォレストウルフ', hp: 56,  atk: 16, def: 6,  reward: 44,  biomes: ['forest', 'grass'] },
+      { idx: 3,  name: 'オーク戦士',       hp: 76,  atk: 20, def: 9,  reward: 62,  biomes: ['forest', 'wasteland', 'dungeon'] },
+      { idx: 4,  name: 'サンドスコーピオン', hp: 68, atk: 19, def: 8, reward: 58,  biomes: ['desert', 'wasteland'] },
+      { idx: 5,  name: 'スケルトン',       hp: 64,  atk: 18, def: 7,  reward: 56,  biomes: ['dungeon', 'wasteland'] },
+      { idx: 6,  name: 'ミミック',         hp: 88,  atk: 22, def: 11, reward: 95,  biomes: ['dungeon'] },
+      { idx: 7,  name: 'アイスゴーレム',   hp: 96,  atk: 24, def: 14, reward: 88,  biomes: ['snow', 'mountain'] },
+      { idx: 8,  name: 'マグマドレイク',   hp: 115, atk: 28, def: 13, reward: 120, biomes: ['volcano', 'dungeon'] }
     ];
+
     let QUEST_LIST = [
-      { title: '街道の魔物討伐', need: 3, reward: 150 },
-      { title: '古の迷宮の探索', need: 5, reward: 320 },
-      { title: '流転の大地の守護者', need: 8, reward: 600 }
+      { title: '街道の魔物討伐',     need: 3, reward: 150 },
+      { title: '大地の異変調査',     need: 6, reward: 320 },
+      { title: '古の迷宮の覇者',     need: 10, reward: 650 }
     ];
 
     // =========================================================================
-    // 2. ゲーム状態管理
+    // 2. ゲーム状態管理 & 共通ユーティリティ
     // =========================================================================
     const state = {
-      mode: 'local', // 'local' | 'world' | 'dungeon'
       tick: 0,
       animTick: 0,
       showGrid: false,
-      player: {
-        wx: 22, wy: 22, rx: 22, ry: 22, fromX: 22, fromY: 22,
-        dir: 'down', moving: false, moveProg: 0, stepCount: 0, safeSteps: 4, encGauge: 0,
-        hp: 100, maxHp: 100, mp: 50, maxMp: 50, sp: 10,
-        copper: 250, potions: 3, ironOre: 1,
-        weaponId: 'bronze_sword', armorId: 'traveler_cloth',
-        spells: ['fire', 'heal'],
-        prof: { sword: 1, magic: 1 },
-        questIdx: 0, questKills: 0,
-        openedChests: {},
-        party: [],
-        roster: []
-      },
+      audioLock: false,
+      mode: 'local',
+      keys: {},
       world: [],
       pois: [],
       local: {
-        id: 'capital', name: '王都アエテルナ',
-        size: 64, x: 31, y: 46, rx: 31, ry: 46, fromX: 31, fromY: 46,
+        id: 'capital', name: '王都アエテルナ', size: 64,
+        x: 31, y: 46, rx: 31, ry: 46, fromX: 31, fromY: 46,
         map: [], objects: [], npcs: [], npcDefs: []
       },
       dungeon: {
-        floor: 1, size: 24, x: 2, y: 2, rx: 2, ry: 2, fromX: 2, fromY: 2,
-        map: [], chests: [], entryWorldX: 26, entryWorldY: 26
+        floor: 1, size: 24,
+        x: 4, y: 3, rx: 4, ry: 3, fromX: 4, fromY: 3,
+        map: [], chests: [], entryWorldX: 48, entryWorldY: 22
+      },
+      player: {
+        wx: 45, wy: 27, rx: 45, ry: 27, fromX: 45, fromY: 27,
+        dir: 'down', moving: false, moveProg: 0, stepCount: 0,
+        hp: 100, maxHp: 100, mp: 50, maxMp: 50,
+        copper: 250, sp: 10, potions: 3, ironOre: 0,
+        weaponId: 'wood_sword', armorId: 'traveler_clothes',
+        spells: ['fire', 'heal'],
+        prof: { sword: 1, magic: 1 },
+        questIdx: 0, questKills: 0,
+        party: [], roster: [],
+        openedChests: {}, encGauge: 0, safeSteps: 3
       },
       dialog: { active: false, speaker: '', text: '', choices: [], onClose: null },
-      battle: {
-        active: false, biome: 'grass', enemies: [], targetIdx: 0,
-        actorIdx: 0, defendingIds: {}, busy: false, engine: null
-      },
       ui: { activeModal: null },
-      keys: {},
+      battle: {
+        active: false, biome: 'grass', enemies: [],
+        targetIdx: 0, actorIdx: 0, defendingIds: {}, busy: false, engine: null
+      },
+      assets: {
+        terrainReady: false, objectsReady: false, overworldReady: false,
+        townReady: false, dungeonReady: false, charReady: false, monReady: false,
+        tiles: {}, objTiles: {}, townTiles: {}, dungeonTiles: {},
+        charFrames: {}, raceFrames: {}, monSprites: []
+      },
       dataSources: {
         capital: '内蔵デフォルト',
         world: '内蔵デフォルト',
         master: '内蔵デフォルト'
-      },
-      assets: {
-        terrainReady: false, tiles: {},
-        objectsReady: false, objTiles: {},
-        overworldReady: false, overworldTiles: {},
-        townReady: false, townTiles: {},
-        dungeonReady: false, dungeonTiles: {},
-        charReady: false, charFrames: {},
-        raceFrames: {},
-        customCharFrames: {},
-        monReady: false, monSprites: []
       }
     };
 
-    const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
-
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.add('show');
-      clearTimeout(showToast._timer);
-      showToast._timer = setTimeout(() => el.classList.remove('show'), 2200);
+    function clamp(v, min, max) {
+      return Math.max(min, Math.min(max, v));
     }
 
-    function formatMoney(copperTotal) {
-      const g = Math.floor(copperTotal / 1000);
-      const s = Math.floor((copperTotal % 1000) / 100);
-      const c = copperTotal % 100;
+    function formatMoney(copper) {
+      const total = Math.max(0, Math.floor(copper || 0));
+      const g = Math.floor(total / 1000);
+      const s = Math.floor((total % 1000) / 100);
+      const c = total % 100;
       return `金${g} 銀${s} 銅${c}`;
     }
 
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
     // =========================================================================
-    // 3. 画像切り出し・背景透過・自動行検出スライサー
+    // 2.5 サウンドマネージャー（全音源プリロード・BGM4種・SE5種・戦闘BGM内蔵フォールバック）
     // =========================================================================
-    function sliceGridCell(img, cols, rows, col, row, spanW = 1, spanH = 1, pad = 0.01) {
+    const AUDIO_FILES = {
+      bgm_town:    'bgm_town.wav',
+      bgm_field:   'bgm_field.wav',
+      bgm_dungeon: 'bgm_dungeon.wav',
+      bgm_battle:  'bgm_battle.wav',
+      attack:      'se_attack.wav',
+      magic:       'se_magic.wav',
+      skill:       'se_skill.wav',
+      join:        'se_join.wav',
+      leave:       'se_leave.wav'
+    };
+
+    const sound = {
+      enabled: true,
+      unlocked: false,
+      bgmVolume: 0.42,
+      seVolume: 0.78,
+      currentBgmKey: null,
+      currentBgmEl: null,
+      blobUrls: {},
+      resolvedUrls: {},
+      missingKeys: {},
+      preloaded: false,
+      synthCtx: null,
+      synthBattleTimer: null,
+      synthBattleStep: 0,
+
+      getCandidateUrls(filename) {
+        const isSandboxPreview =
+          window.location.protocol === 'about:' ||
+          window.location.protocol === 'blob:' ||
+          window.location.hostname.includes('googleusercontent') ||
+          window.location.hostname.includes('gemini');
+        const list = [];
+        if (!isSandboxPreview) {
+          list.push(`./audio/${filename}`, `./assets/audio/${filename}`);
+        }
+        list.push(`${DEFAULT_AUDIO_GITHUB_BASE}${filename}`, `${DEFAULT_GITHUB_BASE}audio/${filename}`);
+        return list;
+      },
+
+      // 全WAVファイルを起動時に事前取得してBlob URL化（発音遅延ゼロ＆フォールバック確実化）
+      preloadAll() {
+        if (this.preloaded) return;
+        this.preloaded = true;
+        Object.entries(AUDIO_FILES).forEach(([key, filename]) => {
+          const cands = this.getCandidateUrls(filename);
+          const tryFetch = (idx) => {
+            if (idx >= cands.length) {
+              this.missingKeys[key] = true;
+              return;
+            }
+            const url = cands[idx];
+            fetch(`${url}?v=20261213_sfx2`, { mode: 'cors' })
+              .then(res => {
+                if (!res.ok) throw new Error('not found');
+                return res.arrayBuffer();
+              })
+              .then(buf => {
+                if (buf.byteLength < 64) throw new Error('invalid wav');
+                const blob = new Blob([buf], { type: 'audio/wav' });
+                this.blobUrls[key] = URL.createObjectURL(blob);
+                this.resolvedUrls[key] = url;
+                this.missingKeys[key] = false;
+              })
+              .catch(() => tryFetch(idx + 1));
+          };
+          tryFetch(0);
+        });
+      },
+
+      createAudioWithFallback(key, loop = false, volume = 0.6, autoPlay = false, onFailAll = null) {
+        const filename = AUDIO_FILES[key];
+        if (!filename) return null;
+
+        const audio = new Audio();
+        audio.loop = loop;
+        audio.volume = volume;
+
+        if (this.blobUrls[key]) {
+          audio.src = this.blobUrls[key];
+          if (autoPlay) audio.play().catch(() => {});
+          return audio;
+        }
+
+        const cands = this.resolvedUrls[key] ? [this.resolvedUrls[key]] : this.getCandidateUrls(filename);
+        let idx = 0;
+        const loadNext = () => {
+          if (idx >= cands.length) {
+            this.missingKeys[key] = true;
+            if (onFailAll) onFailAll();
+            return false;
+          }
+          audio.src = cands[idx++];
+          audio.load();
+          return true;
+        };
+
+        audio.addEventListener('canplaythrough', () => {
+          if (!this.resolvedUrls[key] && audio.src) this.resolvedUrls[key] = audio.src;
+        }, { once: true });
+
+        audio.addEventListener('error', () => {
+          if (!loadNext()) return;
+          if (!this.enabled) return;
+          // BGM・効果音どちらもフォールバックURL読み込み後に自動再生リトライ
+          if (autoPlay && (!loop || this.currentBgmEl === audio)) {
+            audio.play().catch(() => {});
+          }
+        });
+
+        loadNext();
+        if (autoPlay) audio.play().catch(() => {});
+        return audio;
+      },
+
+      // bgm_battle.wav がまだ未配置の間でも戦闘BGMが鳴るWeb Audio内蔵シンセループ
+      startFallbackBattleSynth() {
+        this.stopFallbackBattleSynth();
+        if (!this.enabled) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!this.synthCtx) this.synthCtx = new AudioCtx();
+        if (this.synthCtx.state === 'suspended') this.synthCtx.resume().catch(() => {});
+
+        const bassFreqs = [73.42, 73.42, 58.27, 58.27, 49.00, 49.00, 55.00, 55.00]; // D2, Bb1, G1, A1
+        const leadSeq   = [587.33, 698.46, 659.25, 587.33, 554.37, 587.33, 466.16, 698.46,
+                           783.99, 698.46, 659.25, 587.33, 440.00, 554.37, 659.25, 587.33];
+        this.synthBattleStep = 0;
+
+        this.synthBattleTimer = setInterval(() => {
+          if (!this.enabled || !state.battle.active || this.currentBgmKey !== 'bgm_battle') {
+            this.stopFallbackBattleSynth();
+            return;
+          }
+          const ctx = this.synthCtx;
+          if (!ctx || ctx.state !== 'running') return;
+          const now = ctx.currentTime;
+          const step = this.synthBattleStep++;
+          const vol = this.bgmVolume * 0.28;
+
+          // 疾走シンセベース（8分音符）
+          const bOsc = ctx.createOscillator();
+          const bGain = ctx.createGain();
+          const bFlt = ctx.createBiquadFilter();
+          bOsc.type = 'sawtooth';
+          bOsc.frequency.setValueAtTime(bassFreqs[Math.floor(step / 4) % bassFreqs.length], now);
+          bFlt.type = 'lowpass'; bFlt.frequency.value = 520;
+          bGain.gain.setValueAtTime(vol, now);
+          bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          bOsc.connect(bFlt); bFlt.connect(bGain); bGain.connect(ctx.destination);
+          bOsc.start(now); bOsc.stop(now + 0.17);
+
+          // リードメロディ（4分音符ごと）
+          if (step % 2 === 0) {
+            const lOsc = ctx.createOscillator();
+            const lGain = ctx.createGain();
+            lOsc.type = 'triangle';
+            lOsc.frequency.setValueAtTime(leadSeq[(step / 2) % leadSeq.length], now);
+            lGain.gain.setValueAtTime(vol * 0.65, now);
+            lGain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+            lOsc.connect(lGain); lGain.connect(ctx.destination);
+            lOsc.start(now); lOsc.stop(now + 0.34);
+          }
+
+          // キック（4分音符）
+          if (step % 2 === 0) {
+            const kOsc = ctx.createOscillator();
+            const kGain = ctx.createGain();
+            kOsc.type = 'sine';
+            kOsc.frequency.setValueAtTime(130, now);
+            kOsc.frequency.exponentialRampToValueAtTime(42, now + 0.08);
+            kGain.gain.setValueAtTime(vol * 1.1, now);
+            kGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+            kOsc.connect(kGain); kGain.connect(ctx.destination);
+            kOsc.start(now); kOsc.stop(now + 0.13);
+          }
+        }, 188); // BPM 160 の8分音符
+      },
+
+      stopFallbackBattleSynth() {
+        if (this.synthBattleTimer) {
+          clearInterval(this.synthBattleTimer);
+          this.synthBattleTimer = null;
+        }
+      },
+
+      unlockAndSync() {
+        this.unlocked = true;
+        this.preloadAll();
+        if (this.synthCtx && this.synthCtx.state === 'suspended') {
+          this.synthCtx.resume().catch(() => {});
+        }
+        if (this.enabled) this.syncBgmForMode();
+      },
+
+      toggle() {
+        this.enabled = !this.enabled;
+        this.unlocked = true;
+        const btn = document.getElementById('btn-bgm');
+        if (btn) btn.textContent = this.enabled ? '🔊 音: ON' : '🔇 音: OFF';
+        if (!this.enabled) {
+          this.stopBgm();
+          showToast('サウンドをOFFにしました');
+        } else {
+          this.syncBgmForMode(true);
+          showToast('サウンドをONにしました');
+        }
+      },
+
+      stopBgm() {
+        this.stopFallbackBattleSynth();
+        if (this.currentBgmEl) {
+          this.currentBgmEl.pause();
+          this.currentBgmEl.currentTime = 0;
+          this.currentBgmEl = null;
+        }
+        this.currentBgmKey = null;
+      },
+
+      syncBgmForMode(forceRestart = false) {
+        if (!this.enabled || !this.unlocked) return;
+        const targetKey = state.battle.active
+          ? 'bgm_battle'
+          : (state.mode === 'local' ? 'bgm_town' : (state.mode === 'dungeon' ? 'bgm_dungeon' : 'bgm_field'));
+
+        if (!forceRestart && this.currentBgmKey === targetKey) {
+          if (this.currentBgmEl && this.currentBgmEl.paused) this.currentBgmEl.play().catch(() => {});
+          if (targetKey === 'bgm_battle' && !this.currentBgmEl && !this.synthBattleTimer) {
+            this.startFallbackBattleSynth();
+          }
+          return;
+        }
+
+        this.stopBgm();
+        this.currentBgmKey = targetKey;
+
+        // bgm_battle.wav が未配置と判明している場合は即座に内蔵バトルBGMシンセを鳴らす
+        if (targetKey === 'bgm_battle' && this.missingKeys.bgm_battle) {
+          this.startFallbackBattleSynth();
+          return;
+        }
+
+        const bgm = this.createAudioWithFallback(targetKey, true, this.bgmVolume, true, () => {
+          if (targetKey === 'bgm_battle' && this.currentBgmKey === 'bgm_battle' && state.battle.active) {
+            this.currentBgmEl = null;
+            this.startFallbackBattleSynth();
+          }
+        });
+        if (bgm) this.currentBgmEl = bgm;
+      },
+
+      playSe(key) {
+        if (!this.enabled) return;
+        this.unlocked = true;
+        this.createAudioWithFallback(key, false, this.seVolume, true);
+      },
+
+      // 仲間加入・別れジングル：音が終わるまで操作を待ち、BGMを一時ダッキングする
+      playSeAndWait(key, onDone = null) {
+        if (!this.enabled) {
+          if (onDone) onDone();
+          return;
+        }
+        this.unlocked = true;
+        state.audioLock = true;
+        const bgm = this.currentBgmEl;
+        if (bgm) bgm.volume = this.bgmVolume * 0.14;
+
+        let finished = false;
+        const finish = () => {
+          if (finished) return;
+          finished = true;
+          clearTimeout(safeTimer);
+          state.audioLock = false;
+          if (this.currentBgmEl && this.enabled) this.currentBgmEl.volume = this.bgmVolume;
+          if (onDone) onDone();
+        };
+
+        const safeTimer = setTimeout(finish, 2200);
+        const se = this.createAudioWithFallback(key, false, Math.min(1, this.seVolume + 0.1), true, finish);
+        if (!se) { finish(); return; }
+        se.addEventListener('ended', finish, { once: true });
+      }
+    };
+
+    // =========================================================================
+    // 3. 画像スライス・透過処理・アセット読込エンジン
+    // =========================================================================
+    function sliceGridCell(img, cols, rows, col, row, spanX = 1, spanY = 1, inset = 0) {
       const cw = img.width / cols;
       const ch = img.height / rows;
-      const sx = Math.floor(col * cw + cw * pad);
-      const sy = Math.floor(row * ch + ch * pad);
-      const sw = Math.max(1, Math.floor(cw * spanW - cw * pad * 2));
-      const sh = Math.max(1, Math.floor(ch * spanH - ch * pad * 2));
+      const padX = cw * inset;
+      const padY = ch * inset;
+      const sx = Math.floor(col * cw + padX);
+      const sy = Math.floor(row * ch + padY);
+      const sw = Math.max(1, Math.floor(cw * spanX - padX * 2));
+      const sh = Math.max(1, Math.floor(ch * spanY - padY * 2));
       const c = document.createElement('canvas');
-      c.width = sw; c.height = sh;
-      const g = c.getContext('2d');
+      c.width = sw;
+      c.height = sh;
+      const g = c.getContext('2d', { willReadFrequently: true });
       g.imageSmoothingEnabled = false;
       g.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
       return c;
     }
 
-    function removeOuterSampledBg(canvas, mode = 'light') {
-      const w = canvas.width, h = canvas.height;
-      const g = canvas.getContext('2d');
+    function removeOuterSampledBg(srcCanvas, mode = 'light') {
+      const w = srcCanvas.width, h = srcCanvas.height;
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const g = canvas.getContext('2d', { willReadFrequently: true });
+      g.drawImage(srcCanvas, 0, 0);
       const imgData = g.getImageData(0, 0, w, h);
       const d = imgData.data;
 
-      const corners = [0, (w - 1) * 4, ((h - 1) * w) * 4, ((h - 1) * w + (w - 1)) * 4];
+      const corners = [0, (w - 1) * 4, ((h - 1) * w) * 4, (w * h - 1) * 4];
       let sr = 0, sg = 0, sb = 0, cnt = 0;
-      for (const idx of corners) {
-        if (d[idx + 3] > 200) { sr += d[idx]; sg += d[idx + 1]; sb += d[idx + 2]; cnt++; }
-      }
+      corners.forEach(idx => {
+        if (d[idx + 3] > 20) { sr += d[idx]; sg += d[idx + 1]; sb += d[idx + 2]; cnt++; }
+      });
       if (cnt > 0) { sr /= cnt; sg /= cnt; sb /= cnt; }
+      else { sr = 255; sg = 255; sb = 255; }
 
-      const isBg = (idx) => {
-        if (d[idx + 3] < 20) return true;
-        const r = d[idx], gr = d[idx + 1], b = d[idx + 2];
-        if (mode === 'light') {
-          const dist = Math.abs(r - sr) + Math.abs(gr - sg) + Math.abs(b - sb);
-          if (dist < 56 && r > 180 && gr > 180 && b > 180) return true;
-          return r > 234 && gr > 234 && b > 234;
+      const isBg = (i) => {
+        const a = d[i + 3];
+        if (a < 24) return true;
+        const r = d[i], gr = d[i + 1], b = d[i + 2];
+        const dist = Math.abs(r - sr) + Math.abs(gr - sg) + Math.abs(b - sb);
+        if (mode === 'dark') {
+          return (r < 48 && gr < 48 && b < 48) || dist < 68;
         }
-        if (mode === 'dark') return r < 22 && gr < 22 && b < 22;
-        return false;
+        return (r > 224 && gr > 224 && b > 224) || dist < 68;
       };
 
       const visited = new Uint8Array(w * h);
@@ -1110,49 +1425,150 @@
     }
 
     function buildDefaultWorldJson() {
-      const size = 44;
-      const cx = size / 2, cy = size / 2;
-      const biomes = [];
-      for (let y = 0; y < size; y++) {
-        const row = [];
-        for (let x = 0; x < size; x++) {
-          const dx = (x - cx) / (size * 0.48);
-          const dy = (y - cy) / (size * 0.48);
-          const dist = Math.hypot(dx, dy);
-          const wave = Math.sin(x * 0.27) * Math.cos(y * 0.23) * 0.14 + Math.sin((x + y) * 0.19) * 0.08;
-          let elev = 0.66 - dist * 0.56 + wave;
-          if (Math.hypot(x - 22, y - 22) < 5) elev = 0.54;
+      const size = 88;
+      const biomes = Array.from({ length: size }, () => Array(size).fill('deepSea'));
 
-          let biome = 'grass';
-          if (elev < 0.16) biome = 'deepSea';
-          else if (elev < 0.26) biome = 'shallowSea';
-          else if (elev < 0.31) biome = 'beach';
-          else if (y < 9 && elev > 0.58) biome = 'snow';
-          else if (x > 31 && y > 26 && elev > 0.45) biome = 'volcano';
-          else if (x > 28 && y < 22 && elev > 0.42) biome = 'desert';
-          else if (elev > 0.72) biome = 'mountain';
-          else if (wave > 0.05) biome = 'forest';
-          else if (wave < -0.09) biome = 'flowers';
-          row.push(biome);
+      // 滑らかな楕円・多角形ブラシで世界地図の大陸地形を描画するヘルパー
+      const paintBlob = (cx, cy, rx, ry, biome, rot = 0, jitter = 0.22, onlyOnLand = false) => {
+        const cos = Math.cos(rot), sin = Math.sin(rot);
+        const minX = Math.max(1, Math.floor(cx - rx * 1.45));
+        const maxX = Math.min(size - 2, Math.ceil(cx + rx * 1.45));
+        const minY = Math.max(1, Math.floor(cy - ry * 1.45));
+        const maxY = Math.min(size - 2, Math.ceil(cy + ry * 1.45));
+        for (let y = minY; y <= maxY; y++) {
+          for (let x = minX; x <= maxX; x++) {
+            const dx = x - cx, dy = y - cy;
+            const lx = (dx * cos + dy * sin) / rx;
+            const ly = (-dx * sin + dy * cos) / ry;
+            const noise = Math.sin(x * 0.37 + y * 0.21) * jitter + Math.cos(x * 0.19 - y * 0.33) * (jitter * 0.65);
+            if (lx * lx + ly * ly <= 1 + noise) {
+              if (onlyOnLand && (biomes[y][x] === 'deepSea' || biomes[y][x] === 'shallowSea')) continue;
+              biomes[y][x] = biome;
+            }
+          }
         }
-        biomes.push(row);
-      }
+      };
 
+      const paintPath = (points, biome, width = 1) => {
+        for (let i = 0; i < points.length - 1; i++) {
+          const [x0, y0] = points[i], [x1, y1] = points[i + 1];
+          const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+          for (let s = 0; s <= steps; s++) {
+            const px = Math.round(x0 + ((x1 - x0) * s) / steps);
+            const py = Math.round(y0 + ((y1 - y0) * s) / steps);
+            for (let oy = -width; oy <= width; oy++) {
+              for (let ox = -width; ox <= width; ox++) {
+                const tx = px + ox, ty = py + oy;
+                if (tx > 0 && tx < size - 1 && ty > 0 && ty < size - 1) biomes[ty][tx] = biome;
+              }
+            }
+          }
+        }
+      };
+
+      // 1. 北極・グリーンランド・南極（極地）
+      paintBlob(33, 10, 6.5, 4.5, 'snow', -0.2, 0.2);   // グリーンランド
+      paintBlob(44, 84, 34, 3.2, 'snow', 0, 0.18);      // 南極大陸
+
+      // 2. 北米大陸（左上）
+      paintBlob(14, 17, 9, 5.5, 'grass', -0.15, 0.22);  // アラスカ・カナダ西部
+      paintBlob(21, 21, 10, 7.5, 'grass', 0.1, 0.24);   // カナダ・北米北部
+      paintBlob(20, 31, 9.5, 6.5, 'grass', -0.1, 0.22); // アメリカ本土
+      paintBlob(20, 39, 4.5, 4.5, 'grass', 0.3, 0.2);   // メキシコ・中米
+      paintBlob(14, 27, 2.8, 9.5, 'mountain', 0.12, 0.18, true); // ロッキー山脈
+      paintBlob(24, 27, 5, 5.5, 'forest', 0, 0.2, true);         // 東部森林
+      paintBlob(17, 34, 4, 3.2, 'desert', 0, 0.18, true);        // 南西部砂漠
+      paintBlob(20, 41, 2.2, 2.2, 'volcano', 0, 0.15, true);     // 中米火山帯
+      paintBlob(17, 13, 10, 3.2, 'snow', 0, 0.18, true);         // 北米北極圏
+
+      // 3. 南米大陸（左下）
+      paintBlob(26, 52, 7.5, 8, 'forest', -0.15, 0.22); // アマゾン盆地
+      paintBlob(26, 65, 5.2, 9.5, 'grass', 0.18, 0.2);  // 南米南部
+      paintBlob(21, 59, 2.2, 13, 'mountain', 0.12, 0.16, true); // アンデス山脈
+      paintBlob(26, 72, 3.5, 4.5, 'wasteland', 0, 0.18, true);  // パタゴニア
+
+      // 4. ユーラシア大陸（中央上〜右上）
+      paintBlob(44, 22, 9.5, 7.5, 'grass', -0.1, 0.22); // ヨーロッパ
+      paintBlob(45, 13, 5.5, 4.2, 'forest', 0.25, 0.18);// 北欧スカンディナヴィア
+      paintBlob(60, 17, 18, 7.5, 'forest', 0, 0.22);    // シベリア・タイガ
+      paintBlob(63, 10, 17, 3.5, 'snow', 0, 0.18, true);// 北極海沿岸
+      paintBlob(64, 29, 13, 8.5, 'grass', 0.05, 0.22);  // 中央アジア〜東アジア
+      paintBlob(64, 41, 4.8, 6.2, 'grass', 0.1, 0.18);  // インド亜大陸
+      paintBlob(72, 43, 4.5, 5.5, 'forest', -0.2, 0.2); // 東南アジア
+      paintBlob(54, 32, 5.5, 4.5, 'desert', 0.1, 0.18); // アラビア半島
+      paintBlob(46, 25, 4.5, 3.5, 'flowers', 0, 0.2, true);      // ヨーロッパ花畑
+      paintBlob(64, 32, 7.2, 2.8, 'mountain', 0.15, 0.18, true); // ヒマラヤ山脈
+      paintBlob(65, 25, 6.5, 3.2, 'desert', -0.1, 0.18, true);   // ゴビ砂漠
+      paintBlob(71, 31, 4.5, 5, 'forest', 0, 0.2, true);         // 東アジア森林
+
+      // 地中海（ヨーロッパとアフリカの間を海で彫る）
+      paintBlob(47, 32, 7.5, 2.3, 'shallowSea', 0.08, 0.14);
+
+      // 東の島国（日本列島風）
+      paintBlob(81, 26, 2.0, 3.0, 'forest', 0.3, 0.15);
+      paintBlob(80, 31, 2.2, 3.8, 'flowers', 0.35, 0.16);
+      paintBlob(80, 32, 1.4, 1.4, 'volcano', 0, 0.1, true);
+
+      // 5. アフリカ大陸（中央下）
+      paintBlob(47, 42, 9.5, 7.2, 'desert', 0.05, 0.22); // サハラ砂漠
+      paintBlob(50, 53, 7.5, 7.2, 'forest', -0.1, 0.22); // 中部ジャングル
+      paintBlob(51, 64, 5.2, 7.2, 'grass', 0.08, 0.2);   // 南部サバンナ
+      paintBlob(53, 68, 3.2, 3.2, 'wasteland', 0, 0.16, true);
+      paintBlob(59, 63, 1.8, 3.6, 'forest', 0.15, 0.15); // マダガスカル風
+
+      // 6. オーストラリア大陸 ＆ 火山諸島（右下）
+      paintBlob(75, 63, 7.8, 5.5, 'grass', -0.05, 0.2);
+      paintBlob(74, 63, 4.8, 3.2, 'desert', 0, 0.18, true);
+      paintBlob(75, 51, 3.2, 2.2, 'volcano', 0.2, 0.16); // 南東の火山島
+
+      // 7. 歩いて世界中を旅できる浅瀬の陸橋（海峡・地峡の渡し道）
+      paintPath([[22, 43], [24, 46]], 'beach', 0);           // パナマ地峡（北米↔南米）
+      paintPath([[52, 34], [53, 37]], 'beach', 0);           // スエズ地峡（ユーラシア↔アフリカ）
+      paintPath([[41, 30], [41, 35]], 'beach', 0);           // ジブラルタル海峡の浅瀬
+      paintPath([[75, 31], [79, 31]], 'beach', 0);           // 東の島国への浅瀬道
+      paintPath([[73, 47], [75, 51], [75, 58]], 'beach', 0); // 東南アジア↔オーストラリア諸島道
+      paintPath([[31, 16], [36, 17]], 'beach', 0);           // 北大西洋の氷海渡し（北米↔欧州）
+
+      // 8. 海岸線（陸地に隣接する外海を浅瀬に、陸地の縁を一部砂浜にする）
+      const isSea = (b) => b === 'deepSea' || b === 'shallowSea';
+      const nextShallow = [];
+      for (let y = 1; y < size - 1; y++) {
+        for (let x = 1; x < size - 1; x++) {
+          if (biomes[y][x] === 'deepSea') {
+            if (!isSea(biomes[y - 1][x]) || !isSea(biomes[y + 1][x]) || !isSea(biomes[y][x - 1]) || !isSea(biomes[y][x + 1])) {
+              nextShallow.push([x, y]);
+            }
+          }
+        }
+      }
+      nextShallow.forEach(([x, y]) => { biomes[y][x] = 'shallowSea'; });
+
+      // 9. 世界各地のPOI（王都・村・迷宮）
       const pois = [
-        { type: 'capital', name: '王都アエテルナ', x: 22, y: 22 },
-        { type: 'village', name: '東の開拓村',     x: 28, y: 20 },
-        { type: 'village', name: '南西の漁村',     x: 16, y: 27 },
-        { type: 'dungeon', name: '古の迷宮・北',   x: 18, y: 17 },
-        { type: 'dungeon', name: '古の迷宮・南東', x: 26, y: 26 }
+        { type: 'capital', name: '王都アエテルナ',       x: 45, y: 26 },
+        { type: 'village', name: 'サハラのオアシス村',   x: 49, y: 42 },
+        { type: 'village', name: '東の桜の里',           x: 80, y: 30 },
+        { type: 'village', name: '新大陸の開拓村',       x: 22, y: 27 },
+        { type: 'village', name: '南洋の港村',           x: 79, y: 63 },
+        { type: 'dungeon', name: '古の迷宮・アルプス',   x: 48, y: 22 },
+        { type: 'dungeon', name: '古の迷宮・ピラミッド', x: 54, y: 39 },
+        { type: 'dungeon', name: '古の迷宮・ヒマラヤ',   x: 65, y: 33 },
+        { type: 'dungeon', name: '古の迷宮・アンデス',   x: 26, y: 56 },
+        { type: 'dungeon', name: '古の迷宮・火山の島',   x: 75, y: 51 }
       ];
       for (const poi of pois) {
         for (let oy = -1; oy <= 1; oy++) {
           for (let ox = -1; ox <= 1; ox++) {
-            if (biomes[poi.y + oy]?.[poi.x + ox] !== undefined) biomes[poi.y + oy][poi.x + ox] = 'grass';
+            const tx = poi.x + ox, ty = poi.y + oy;
+            if (biomes[ty]?.[tx] !== undefined && (isSea(biomes[ty][tx]) || biomes[ty][tx] === 'mountain' || biomes[ty][tx] === 'snow')) {
+              biomes[ty][tx] = 'grass';
+            }
           }
         }
+        biomes[poi.y][poi.x] = 'grass';
       }
-      return { schema: 'aether_world_v1', size, pois, biomes };
+
+      return { schema: 'aether_world_v2', size, pois, biomes };
     }
 
     function applyWorldJson(data, sourceLabel = '内蔵デフォルト') {
@@ -1376,7 +1792,7 @@
 
     function exportCurrentWorldJson() {
       return {
-        schema: 'aether_world_v1',
+        schema: 'aether_world_v2',
         size: WORLD_SIZE,
         pois: state.pois,
         biomes: state.world.map(row => row.map(c => c.biome))
@@ -1429,7 +1845,14 @@
 
     function bootstrapExternalJsonData() {
       fetchExternalJson('master.json', (json, lbl) => applyMasterJson(json, lbl));
-      fetchExternalJson('maps/world.json', (json, lbl) => applyWorldJson(json, lbl));
+      fetchExternalJson('maps/world.json', (json, lbl) => {
+        if ((json.size || json.biomes?.length || 0) < 80 && json.schema !== 'aether_world_v2') {
+          state.dataSources.world = '内蔵デフォルト (新88×88世界地図)';
+          updateDebugJsonStatus();
+          return;
+        }
+        applyWorldJson(json, lbl);
+      });
       fetchExternalJson('maps/capital.json', (json, lbl) => applyCapitalJson(json, lbl, true));
     }
 
@@ -1887,7 +2310,7 @@
     }
 
     function tryStartMove(dir) {
-      if (state.player.moving || state.dialog.active || state.battle.active || state.ui.activeModal) return;
+      if (state.audioLock || state.player.moving || state.dialog.active || state.battle.active || state.ui.activeModal) return;
       state.player.dir = dir;
       const dx = dir === 'left' ? -1 : (dir === 'right' ? 1 : 0);
       const dy = dir === 'up' ? -1 : (dir === 'down' ? 1 : 0);
@@ -1919,12 +2342,14 @@
 
       if (state.mode === 'local') {
         if (state.local.map[state.local.y][state.local.x] === 'exit') {
+          const cap = state.pois.find(p => p.type === 'capital') || { x: 45, y: 26 };
           state.mode = 'world';
-          state.player.wx = 22; state.player.wy = 23;
-          state.player.rx = 22; state.player.ry = 23;
-          state.player.fromX = 22; state.player.fromY = 23;
+          state.player.wx = cap.x; state.player.wy = Math.min(WORLD_SIZE - 2, cap.y + 1);
+          state.player.rx = state.player.wx; state.player.ry = state.player.wy;
+          state.player.fromX = state.player.wx; state.player.fromY = state.player.wy;
           state.player.safeSteps = 3;
-          showToast('流転の大地へ出た！');
+          sound.syncBgmForMode();
+          showToast('流転の大地（世界地図）へ出た！');
           updateHud();
         }
         return;
@@ -1938,6 +2363,7 @@
             state.local.x = 31; state.local.y = state.local.size - 4;
             state.local.rx = state.local.x; state.local.ry = state.local.y;
             state.local.fromX = state.local.x; state.local.fromY = state.local.y;
+            sound.syncBgmForMode();
             showToast(`${state.local.name}に入った`);
             updateHud();
             return;
@@ -1953,6 +2379,7 @@
             state.dungeon.entryWorldX = poi.x; state.dungeon.entryWorldY = poi.y;
             generateDungeon(1);
             state.mode = 'dungeon';
+            sound.syncBgmForMode();
             showToast(`${poi.name} B1Fに入った！`);
             updateHud();
             return;
@@ -1968,9 +2395,10 @@
           if (state.dungeon.floor <= 1) {
             state.mode = 'world';
             state.player.wx = state.dungeon.entryWorldX;
-            state.player.wy = state.dungeon.entryWorldY + 1;
+            state.player.wy = Math.min(WORLD_SIZE - 2, state.dungeon.entryWorldY + 1);
             state.player.rx = state.player.wx; state.player.ry = state.player.wy;
             state.player.fromX = state.player.wx; state.player.fromY = state.player.wy;
+            sound.syncBgmForMode();
             showToast('地上へ戻った！');
           } else {
             generateDungeon(state.dungeon.floor - 1);
@@ -2061,7 +2489,7 @@
     }
 
     function interact() {
-      if (state.battle.active || state.ui.activeModal) return;
+      if (state.audioLock || state.battle.active || state.ui.activeModal) return;
       if (state.dialog.active) { if (state.dialog.choices.length === 0) closeDialog(); return; }
 
       const dir = state.player.dir;
@@ -2170,6 +2598,8 @@
         if (npc) { npc.fading = true; npc.wander = false; npc.moving = false; }
       }
       updateHud();
+      // 仲間加入ジングルを再生し、音が終わるまで操作を待つ
+      sound.playSeAndWait('join');
     }
 
     function restoreNpcToTown(member) {
@@ -2201,6 +2631,7 @@
     }
 
     function dismissMember(memberId) {
+      if (state.audioLock) return;
       let removed = null;
       const pIdx = state.player.party.findIndex(m => m.id === memberId);
       if (pIdx >= 0) {
@@ -2219,6 +2650,8 @@
       } else {
         showToast(`${removed.name}と別れた`);
       }
+      // 別れジングルを再生し、音が終わるまで操作を待つ
+      sound.playSeAndWait('leave');
     }
 
     function openModal(id) {
@@ -2263,14 +2696,18 @@
       else if (dest === 'capital_elf') setLocal(13, 28, '王都・聖樹庭園');
       else if (dest === 'capital_beast') setLocal(49, 28, '王都・獣人訓練場');
       else if (dest === 'world') {
+        const cap = state.pois.find(p => p.type === 'capital') || { x: 45, y: 26 };
         state.mode = 'world';
-        state.player.wx = 22; state.player.wy = 23; state.player.rx = 22; state.player.ry = 23; state.player.fromX = 22; state.player.fromY = 23;
-        showToast('ワールドマップへワープした');
+        state.player.wx = cap.x; state.player.wy = Math.min(WORLD_SIZE - 2, cap.y + 1);
+        state.player.rx = state.player.wx; state.player.ry = state.player.wy;
+        state.player.fromX = state.player.wx; state.player.fromY = state.player.wy;
+        showToast('ワールドマップ（世界地図）へワープした');
       } else if (dest === 'dungeon') {
         generateDungeon(1);
         state.mode = 'dungeon';
         showToast('地下迷宮 B1Fへワープした');
       }
+      sound.syncBgmForMode();
       updateHud();
     }
 
@@ -2533,6 +2970,7 @@
       addBattleLog(count > 1 ? `${enemies.map(e => e.name).join('・')} があらわれた！` : `${enemies[0].name} があらわれた！`);
       renderBattleBars(); updateBattleCmdButtons(); setBattleCmdsDisabled(false);
       document.getElementById('modal-battle').classList.add('show');
+      sound.syncBgmForMode();
     }
 
     function getBattlePartyList() {
@@ -2620,7 +3058,7 @@
     }
 
     function battleAction(action, spellId = null) {
-      if (!state.battle.active || state.battle.busy) return;
+      if (state.audioLock || !state.battle.active || state.battle.busy) return;
       ensureValidTarget();
       const actor = getCurrentBattleActor();
       const target = state.battle.enemies[state.battle.targetIdx];
@@ -2629,6 +3067,7 @@
 
       if (action === 'attack') {
         state.battle.busy = true; setBattleCmdsDisabled(true);
+        sound.playSe('attack');
         let dmg = 0;
         if (actor.isHero) {
           const w = WEAPON_DEFS[state.player.weaponId];
@@ -2646,6 +3085,7 @@
         const curMp = actor.isHero ? state.player.mp : (actor.mp ?? 0);
         if (!sp || curMp < sp.mp) { addBattleLog(`${actor.name}はMPが足りない！`); return; }
         state.battle.busy = true; setBattleCmdsDisabled(true);
+        sound.playSe('magic');
         if (actor.isHero) state.player.mp -= sp.mp; else actor.mp -= sp.mp;
 
         const magicLv = actor.isHero ? state.player.prof.magic : (actor.id === 'lydia' ? 3 : 2);
@@ -2672,6 +3112,7 @@
         const sk = actor.skill || { name: '魔物の一撃', mp: 0, mult: 1.45 };
         if (sk.mp > 0 && (actor.mp ?? 0) < sk.mp) { addBattleLog(`${actor.name}はMPが足りない！`); return; }
         state.battle.busy = true; setBattleCmdsDisabled(true);
+        sound.playSe('skill');
         if (sk.mp > 0) actor.mp -= sk.mp;
         const dmg = Math.max(6, Math.floor(actor.atk * sk.mult) - Math.floor(target.def * 0.35) + Math.floor(Math.random() * 6));
         target.hp = Math.max(0, target.hp - dmg);
@@ -2684,6 +3125,7 @@
       } else if (action === 'item') {
         if (state.player.potions <= 0) { addBattleLog('ポーションを持っていない！'); return; }
         state.battle.busy = true; setBattleCmdsDisabled(true);
+        sound.playSe('magic');
         state.player.potions--;
         const rec = 45;
         if (actor.isHero) state.player.hp = Math.min(state.player.maxHp, state.player.hp + rec);
@@ -2718,8 +3160,10 @@
     function runEnemiesTurn() {
       if (!state.battle.active) return;
       const aDef = ARMOR_DEFS[state.player.armorId].def;
+      let playedEnemyHitSe = false;
       state.battle.enemies.forEach((en, idx) => {
         if (en.hp <= 0 || state.player.hp <= 0) return;
+        if (!playedEnemyHitSe) { sound.playSe('attack'); playedEnemyHitSe = true; }
         const aliveAllies = state.player.party.filter(m => m.hp > 0);
         if (aliveAllies.length > 0 && Math.random() < 0.45) {
           const ally = aliveAllies[Math.floor(Math.random() * aliveAllies.length)];
@@ -2770,6 +3214,7 @@
       document.getElementById('modal-battle').classList.remove('show');
       state.ui.activeModal = null;
       state.player.safeSteps = 3;
+      sound.syncBgmForMode();
     }
 
     // =========================================================================
@@ -2797,8 +3242,14 @@
     }
 
     function bindEvents() {
+      // 初回ユーザー操作でブラウザの音声再生をアンロックし、現在シーンのBGMを開始
+      const unlockAudio = () => sound.unlockAndSync();
+      window.addEventListener('pointerdown', unlockAudio, { once: true });
+      window.addEventListener('keydown', unlockAudio, { once: true });
+
       window.addEventListener('keydown', e => {
         state.keys[e.code] = true;
+        if (state.audioLock) return;
         if (e.code === 'Enter' || e.code === 'Space') {
           if (!state.battle.active && !state.ui.activeModal) { e.preventDefault(); interact(); }
         } else if (e.code === 'KeyM') {
@@ -2829,7 +3280,7 @@
       document.getElementById('dialog-box').onclick = () => {
         if (state.dialog.active && state.dialog.choices.length === 0) closeDialog();
       };
-
+      document.getElementById('btn-bgm').onclick = () => sound.toggle();
       document.getElementById('btn-debug').onclick = () => openModal('modal-debug');
       document.getElementById('btn-grid').onclick = () => { state.showGrid = !state.showGrid; showToast(`グリッド表示: ${state.showGrid ? 'ON' : 'OFF'}`); };
       document.getElementById('btn-assets').onclick = () => openModal('modal-assets');
@@ -2906,6 +3357,14 @@
         state.player.spells = SPELL_DEFS.map(s => s.id);
         showToast('すべての魔法を習得した！');
       };
+      document.querySelectorAll('[data-se-test]').forEach(btn => {
+        btn.onclick = () => {
+          const k = btn.dataset.seTest;
+          if (k === 'join' || k === 'leave') sound.playSeAndWait(k);
+          else sound.playSe(k);
+          showToast(`効果音テスト再生: ${AUDIO_FILES[k]}`);
+        };
+      });
 
       document.querySelectorAll('[data-close]').forEach(btn => btn.onclick = closeAllModals);
 
@@ -2968,6 +3427,7 @@
       applyWorldJson(buildDefaultWorldJson(), '内蔵デフォルト');
       applyCapitalJson(buildDefaultCapitalJson(), '内蔵デフォルト', false);
       bindEvents();
+      sound.preloadAll();
       bootstrapAssets();
       bootstrapExternalJsonData();
       loadExternalBattleModule();
