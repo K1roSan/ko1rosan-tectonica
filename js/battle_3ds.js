@@ -268,11 +268,24 @@
       }
       this.gifLayer.appendChild(img);
 
-      const tid = setTimeout(() => {
+      let removed = false;
+      const removeLater = () => {
+        if (removed) return;
+        removed = true;
         img.remove();
         if (objectUrl) URL.revokeObjectURL(objectUrl);
-      }, durationMs);
-      this.pendingTimers.push(tid);
+      };
+
+      if (objectUrl) {
+        this.pendingTimers.push(setTimeout(removeLater, durationMs));
+      } else {
+        // プリロード未完了時は読込完了後から表示時間をカウント（最大2.2秒で確実に片付け）
+        const fallbackMax = setTimeout(removeLater, Math.max(durationMs + 1000, 2200));
+        this.pendingTimers.push(fallbackMax);
+        img.onload = () => {
+          this.pendingTimers.push(setTimeout(removeLater, durationMs));
+        };
+      }
     }
 
     spawnMagicCircle(x, y, palette, tier, durationFrames) {
