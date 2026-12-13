@@ -186,8 +186,8 @@
       }
     }
 
-    spawnPopup(x, y, text, color) {
-      this.popups.push({ x, y, text, color, vy: -1.4, life: 42 });
+    spawnPopup(x, y, text, color, style = 'normal') {
+      this.popups.push({ x, y, text, color, style, vy: style === 'heroHit' ? -1.1 : -1.4, life: 44, maxLife: 44 });
     }
 
     clearFxTimersAndGifs() {
@@ -379,11 +379,11 @@
 
             if (step === 0) {
               if (isHeal) {
-                this.spawnPopup(w * 0.5, h * 0.66, `味方全体 HP +${val}`, palette.txt);
+                this.spawnPopup(w * 0.5, h * 0.66, `+${val}`, palette.txt, 'heal');
               } else {
                 const en = this.enemies[pt.idx];
                 if (en) { en.flash = 16; en.offY = -9; }
-                this.spawnPopup(pt.x, h * 0.28, `-${val}`, palette.txt);
+                this.spawnPopup(pt.x, h * 0.28, `-${val}`, palette.txt, 'enemyHit');
               }
             }
           });
@@ -394,7 +394,7 @@
       return totalDuration;
     }
 
-    playEnemyAttack(attackerIdx, targetName, dmg) {
+    playEnemyAttack(attackerIdx, targetName, dmg, isHero = null) {
       const w = this.canvas.width || 580;
       const h = this.canvas.height || 148;
       const en = this.enemies[attackerIdx];
@@ -402,22 +402,33 @@
         en.scale = 1.22;
         en.offY = 10;
       }
-      this.shakeTime = 12;
-      this.shakePower = 6;
-      this.spawnParticles(w * 0.5, h * 0.84, ['#ef4444', '#fca5a5', '#f97316'], 16, 3.2);
-      this.spawnPopup(w * 0.5, h * 0.76, `${targetName}に -${dmg}`, '#f87171');
+      const hitHero = isHero !== null ? !!isHero : (targetName === 'hero' || targetName === '主人公' || targetName === 'Hero');
+      this.shakeTime = hitHero ? 14 : 10;
+      this.shakePower = hitHero ? 7 : 5;
+      if (hitHero) {
+        // 主人公被弾時は深紅のフラッシュ＋重厚なセリフ体イタリックの赤数字のみで表現
+        this.flashColor = '#dc2626';
+        this.flashAlpha = 0.24;
+        this.spawnParticles(w * 0.5, h * 0.84, ['#ef4444', '#991b1b', '#fca5a5'], 20, 3.6);
+        this.spawnPopup(w * 0.5, h * 0.74, `-${dmg}`, '#ff4d4d', 'heroHit');
+      } else {
+        // 仲間被弾時は朱オレンジのシャープなイタリック数字＋少しオフセットした位置で表現
+        const offX = w * (0.38 + Math.random() * 0.24);
+        this.spawnParticles(offX, h * 0.82, ['#fb923c', '#f97316', '#fed7aa'], 14, 3.0);
+        this.spawnPopup(offX, h * 0.76, `-${dmg}`, '#fb923c', 'allyHit');
+      }
     }
 
-    playScoutResult(targetIdx, success) {
+    playScoutResult(targetIdx, success, label = null) {
       const w = this.canvas.width || 580;
       const h = this.canvas.height || 148;
       const ex = this.getEnemyScreenX(targetIdx, this.enemies.length, w);
       if (success) {
         this.spawnParticles(ex, h * 0.5, ['#f472b6', '#fbcfe8', '#fde047'], 30, 4.0);
-        this.spawnPopup(ex, h * 0.26, '契約成功！', '#f472b6');
+        this.spawnPopup(ex, h * 0.26, label || '契約成功！', '#f472b6', 'normal');
       } else {
         this.spawnParticles(ex, h * 0.5, ['#94a3b8', '#cbd5e1'], 12, 2.2);
-        this.spawnPopup(ex, h * 0.26, '警戒された…', '#cbd5e1');
+        this.spawnPopup(ex, h * 0.26, label || '警戒された…', '#cbd5e1', 'normal');
       }
     }
 
@@ -877,14 +888,49 @@
         pop.y += pop.vy;
         pop.vy *= 0.94;
         pop.life--;
+        g.save();
         g.globalAlpha = Math.min(1, pop.life / 14);
-        g.font = '900 17px sans-serif';
         g.textAlign = 'center';
-        g.strokeStyle = '#020617';
-        g.lineWidth = 4;
-        g.strokeText(pop.text, pop.x, pop.y);
-        g.fillStyle = pop.color;
-        g.fillText(pop.text, pop.x, pop.y);
+
+        if (pop.style === 'heroHit') {
+          // 主人公への被弾：重みのある深紅のセリフ体イタリック＋強い揺らぎと黒縁＋赤グロー
+          const jitterX = pop.life > 32 ? (Math.random() - 0.5) * 4 : 0;
+          g.font = 'italic 900 24px Georgia, "Times New Roman", serif';
+          g.shadowColor = 'rgba(220, 38, 38, 0.85)';
+          g.shadowBlur = 10;
+          g.strokeStyle = '#2b0505';
+          g.lineWidth = 5;
+          g.strokeText(pop.text, pop.x + jitterX, pop.y);
+          g.fillStyle = pop.color;
+          g.fillText(pop.text, pop.x + jitterX, pop.y);
+        } else if (pop.style === 'allyHit') {
+          // 仲間への被弾：オレンジ系のシャープなイタリック
+          g.font = 'italic 800 19px "Trebuchet MS", sans-serif';
+          g.strokeStyle = '#1c0f05';
+          g.lineWidth = 4;
+          g.strokeText(pop.text, pop.x, pop.y);
+          g.fillStyle = pop.color;
+          g.fillText(pop.text, pop.x, pop.y);
+        } else if (pop.style === 'heal') {
+          // 回復：明るく柔らかい丸みのある書体＋緑のグロー
+          g.font = '700 20px Georgia, serif';
+          g.shadowColor = 'rgba(74, 222, 128, 0.8)';
+          g.shadowBlur = 8;
+          g.strokeStyle = '#052e16';
+          g.lineWidth = 4;
+          g.strokeText(pop.text, pop.x, pop.y);
+          g.fillStyle = pop.color;
+          g.fillText(pop.text, pop.x, pop.y);
+        } else {
+          // 敵へのダメージ・通常演出：力強い太字サンセリフ
+          g.font = '900 18px sans-serif';
+          g.strokeStyle = '#020617';
+          g.lineWidth = 4;
+          g.strokeText(pop.text, pop.x, pop.y);
+          g.fillStyle = pop.color;
+          g.fillText(pop.text, pop.x, pop.y);
+        }
+        g.restore();
         if (pop.life <= 0) this.popups.splice(i, 1);
       }
       g.globalAlpha = 1;
